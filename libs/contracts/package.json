@@ -1,0 +1,17 @@
+{
+  "name": "@pantryloop/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "exports": {
+    ".": {
+      "@pantryloop/source": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./schemas/*": "./schemas/*"
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/schemas/event-envelope.schema.json",
+  "title": "EventEnvelope",
+  "description": "Envelope for every event published to RabbitMQ. The payload must not contain private addresses or contact details (enforced by the private-data guard in src/private-data-guard.ts).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "correlationId",
+    "causationId",
+    "producer",
+    "aggregateId",
+    "payload"
+  ],
+  "properties": {
+    "eventId": { "type": "string", "format": "uuid" },
+    "eventType": {
+      "description": "PascalCase event name, for example FulfillmentPickedUp.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Za-z0-9]*$",
+      "maxLength": 100
+    },
+    "schemaVersion": {
+      "description": "Positive integer. Additive changes keep the version; breaking changes bump it.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "correlationId": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,128}$" },
+    "causationId": {
+      "description": "eventId of the causing event, or null for a root event.",
+      "oneOf": [{ "type": "string", "format": "uuid" }, { "type": "null" }]
+    },
+    "producer": {
+      "type": "string",
+      "enum": [
+        "organization-service",
+        "donation-service",
+        "matching-service",
+        "reservation-service",
+        "fulfillment-service",
+        "notification-service",
+        "impact-service",
+        "ai-intelligence-service"
+      ]
+    },
+    "aggregateId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "payload": { "type": "object" }
+  }
+}

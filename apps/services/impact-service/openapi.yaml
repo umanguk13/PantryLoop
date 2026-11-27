@@ -1,0 +1,164 @@
+openapi: 3.0.3
+info:
+  title: PantryLoop Impact Service
+  version: 0.1.0
+  description: |
+    Projections from verified completion events, reports and dashboard read models.
+
+    This skeleton documents the operational endpoints and the safe error envelope only.
+    Domain endpoints under /api/v1 are added by the owning feature spec.
+    Any request to an undocumented route returns 404 with the error envelope.
+servers:
+  - url: /
+    description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+tags:
+  - name: operations
+    description: Liveness, readiness and metrics. Not part of the versioned public API.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [operations]
+      security: []
+      summary: Liveness probe
+      description: Returns 200 while the process is running. It does not call dependencies.
+      responses:
+        "200":
+          description: The process is alive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /ready:
+    get:
+      operationId: getReady
+      tags: [operations]
+      security: []
+      summary: Readiness probe
+      description: |
+        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
+        Only dependency names and up/down are returned, never error text.
+      responses:
+        "200":
+          description: Ready (status ok) or ready with an optional dependency down (status degraded).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Not ready (status fail).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [operations]
+      security: []
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Metrics are disabled. Empty body.
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  headers:
+    CorrelationId:
+      description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+  responses:
+    Error:
+      description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: impact-service
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, fail]
+        service:
+          type: string
+          example: impact-service
+        checks:
+          type: object
+          description: Dependency name to state. Empty when no dependency is configured.
+          additionalProperties:
+            type: string
+            enum: [up, down]
+    ErrorEnvelope:
+      description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code:
+              description: Stable machine-readable code, UPPER_SNAKE_CASE.
+              type: string
+              pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+              maxLength: 100
+              example: NOT_FOUND
+            message:
+              description: Safe human-readable message.
+              type: string
+              minLength: 1
+              maxLength: 500
+            correlationId:
+              description: Value of the x-correlation-id header for this request.
+              type: string
+              pattern: "^[A-Za-z0-9._-]{1,128}$"
+            details:
+              description: Optional safe structured details. Must not contain private data.
+              type: object
+              additionalProperties: true

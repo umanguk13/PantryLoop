@@ -1,0 +1,14 @@
+packages:
+  - "apps/*"
+  - "apps/frontend/*"
+  - "apps/services/*"
+  - "libs/*"
+  - "libs/contracts/*"
+  - "libs/backend/*"
+  - "tools/*"
+
+allowBuilds:
+  nx: true
+  # Prisma CLI and engines download the schema engine binary on install (task 16).
+  prisma: true
+  "@prisma/engines": true

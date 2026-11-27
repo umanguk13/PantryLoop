@@ -1,0 +1,30 @@
+# syntax=docker/dockerfile:1
+# Impact Service. Build from the repository root:
+#   docker build -f apps/services/impact-service/Dockerfile -t pantryloop/impact-service:dev .
+# Node 24 runs the TypeScript sources directly (type stripping), as in development.
+FROM node:24-alpine
+
+ENV NODE_ENV=production \
+    SERVICE_NAME=impact-service \
+    PORT=3007
+
+WORKDIR /app
+RUN corepack enable
+
+# Manifests first so the dependency layer is cached until a package.json or the lockfile changes.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY libs/contracts/package.json libs/contracts/package.json
+COPY libs/backend/common/package.json libs/backend/common/package.json
+COPY apps/services/impact-service/package.json apps/services/impact-service/package.json
+RUN pnpm install --frozen-lockfile --prod --filter "@pantryloop/impact-service..."
+
+COPY libs/contracts libs/contracts
+COPY libs/backend/common libs/backend/common
+COPY apps/services/impact-service/src apps/services/impact-service/src
+
+USER node
+WORKDIR /app/apps/services/impact-service
+EXPOSE 3007
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD wget -q -O /dev/null http://127.0.0.1:${PORT}/health || exit 1
+CMD ["node", "src/server.ts"]

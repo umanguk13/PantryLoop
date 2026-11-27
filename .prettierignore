@@ -1,0 +1,8 @@
+# Lockfile and generated output are not hand formatted.
+pnpm-lock.yaml
+.nx/
+dist/
+coverage/
+# Editor and Kiro managed files (steering, specs, hooks).
+.kiro/
+.vscode/

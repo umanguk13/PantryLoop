@@ -1,0 +1,179 @@
+name: CI
+
+# PL-000 task 20. Gates follow design.md "CI plan". No secrets are used: every
+# credential below is a throwaway value that exists only inside the job.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NX_NO_CLOUD: "true"
+  CI: "true"
+
+jobs:
+  # Format, lint, strict typecheck, unit tests and builds on affected projects.
+  # The Python service is an Nx project, so `nx affected` includes its ruff,
+  # mypy, pytest and compile targets.
+  affected:
+    name: Affected (format, lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4 # version comes from the packageManager field
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: services/ai-intelligence-service/pyproject.toml
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Python dependencies
+        run: python -m pip install -e "services/ai-intelligence-service[dev]"
+      - uses: nrwl/nx-set-shas@v4
+      - name: Format check
+        run: pnpm format
+      - name: Lint, typecheck, test, build (affected)
+        run: pnpm exec nx affected -t lint typecheck test build --parallel=3
+      - name: Workspace checks (boundary lint fixture, generators, .kiro tracked)
+        run: |
+          pnpm test:boundaries
+          pnpm generate:prisma:check
+          pnpm generate:services:check
+          test -n "$(git ls-files .kiro)"
+          ! git check-ignore -q .kiro/specs .kiro/steering .kiro/hooks
+
+  # OpenAPI lint and runtime check, event schema validation, contract tests.
+  contracts:
+    name: Contracts (OpenAPI and event schemas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: OpenAPI lint and shared-schema validation
+        run: pnpm validate:openapi
+      - name: OpenAPI validator tests
+        run: pnpm test:openapi
+      - name: Event and schema validation
+        run: pnpm exec nx run contracts:validate --skip-nx-cache
+
+  # Migration validation and database role tests. Both scripts start their own
+  # throwaway PostGIS container through Docker, which ubuntu-latest provides.
+  database:
+    name: Database (migrations and role isolation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migration validation against PostGIS
+        run: pnpm db:validate-migrations
+      - name: Database role tests
+        run: pnpm test:db
+
+  # RabbitMQ correlation ID, idempotent consumer and dead-letter tests against
+  # a real broker loaded with infrastructure/rabbitmq/definitions.json.
+  rabbitmq:
+    name: RabbitMQ integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Throwaway broker credentials, valid only for this job.
+      RABBITMQ_CI_USER: ci
+      RABBITMQ_CI_PASS: ci-throwaway-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start RabbitMQ with the PantryLoop definitions
+        run: |
+          docker run -d --name rabbitmq -p 127.0.0.1:5672:5672 \
+            -e RABBITMQ_DEFAULT_USER="$RABBITMQ_CI_USER" \
+            -e RABBITMQ_DEFAULT_PASS="$RABBITMQ_CI_PASS" \
+            -v "$PWD/infrastructure/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro" \
+            rabbitmq:4-management
+          for i in $(seq 1 30); do
+            docker exec rabbitmq rabbitmq-diagnostics -q check_running && break
+            sleep 2
+          done
+          # Import after start: load_definitions at boot would skip creating the default user.
+          docker exec rabbitmq rabbitmqctl import_definitions /etc/rabbitmq/definitions.json \
+            || { docker logs rabbitmq; exit 1; }
+      - name: Messaging tests (real broker)
+        run: pnpm exec nx run backend-common:test --skip-nx-cache
+        env:
+          RABBITMQ_URL: amqp://ci:ci-throwaway-not-a-secret@127.0.0.1:5672
+
+  # Python lint, strict typecheck and tests always run, not only when affected.
+  python:
+    name: Python (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: services/ai-intelligence-service/pyproject.toml
+      - run: pnpm install --frozen-lockfile
+      - run: python -m pip install -e "services/ai-intelligence-service[dev]"
+      - name: Ruff, mypy and pytest through Nx
+        run: pnpm exec nx run-many -t lint typecheck test -p ai-intelligence-service --skip-nx-cache
+
+  # Dependency and security checks.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: pnpm install --frozen-lockfile
+      - name: Node dependency audit (high and critical fail the build)
+        run: pnpm audit --audit-level=high
+      - name: Python dependency audit
+        run: |
+          python -m pip install pip-audit
+          pip-audit --strict --progress-spinner off services/ai-intelligence-service

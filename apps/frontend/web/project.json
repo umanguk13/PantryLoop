@@ -1,0 +1,13 @@
+{
+  "name": "web",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/frontend/web",
+  "tags": ["type:app", "scope:frontend"],
+  "targets": {
+    "build": {
+      "executor": "nx:noop",
+      "cache": false
+    }
+  }
+}

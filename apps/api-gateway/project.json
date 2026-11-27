@@ -1,0 +1,36 @@
+{
+  "name": "api-gateway",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/api-gateway/src",
+  "tags": ["type:app", "scope:api-gateway"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"tests/**/*.test.ts\"",
+        "cwd": "apps/api-gateway"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "node src/server.ts",
+        "cwd": "apps/api-gateway",
+        "env": {
+          "SERVICE_NAME": "api-gateway",
+          "PORT": "3000"
+        }
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/api-gateway/Dockerfile -t pantryloop/api-gateway:dev .",
+        "cwd": "."
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../..",
+    "outDir": "../../../dist/out-tsc/libs/backend/common",
+    "tsBuildInfoFile": "../../../dist/out-tsc/libs/backend/common/tsconfig.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "../../contracts/src/**/*.ts",
+    "../../contracts/schemas/*.json"
+  ]
+}

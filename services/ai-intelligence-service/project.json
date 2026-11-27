@@ -1,0 +1,83 @@
+{
+  "name": "ai-intelligence-service",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "services/ai-intelligence-service/app",
+  "tags": ["type:service", "scope:ai-intelligence"],
+  "implicitDependencies": ["contracts"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "inputs": [
+        "{projectRoot}/app/**/*",
+        "{projectRoot}/tests/**/*",
+        "{projectRoot}/pyproject.toml",
+        "{workspaceRoot}/.python-version"
+      ],
+      "options": {
+        "cwd": "services/ai-intelligence-service",
+        "commands": [
+          "node ../../tools/scripts/python/run.mjs -m ruff check .",
+          "node ../../tools/scripts/python/run.mjs -m ruff format --check ."
+        ],
+        "parallel": false
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/app/**/*",
+        "{projectRoot}/tests/**/*",
+        "{projectRoot}/pyproject.toml",
+        "{workspaceRoot}/.python-version"
+      ],
+      "options": {
+        "cwd": "services/ai-intelligence-service",
+        "command": "node ../../tools/scripts/python/run.mjs -m mypy"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/app/**/*",
+        "{projectRoot}/tests/**/*",
+        "{projectRoot}/openapi.yaml",
+        "{workspaceRoot}/libs/contracts/schemas/**/*",
+        "{projectRoot}/pyproject.toml",
+        "{workspaceRoot}/.python-version"
+      ],
+      "options": {
+        "cwd": "services/ai-intelligence-service",
+        "command": "node ../../tools/scripts/python/run.mjs -m pytest -q"
+      }
+    },
+    "build": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "dependsOn": [],
+      "inputs": [
+        "{projectRoot}/app/**/*",
+        "{projectRoot}/pyproject.toml",
+        "{projectRoot}/Dockerfile",
+        "{workspaceRoot}/.python-version"
+      ],
+      "options": {
+        "cwd": "services/ai-intelligence-service",
+        "command": "node ../../tools/scripts/python/run.mjs -m compileall -q app"
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f services/ai-intelligence-service/Dockerfile -t pantryloop/ai-intelligence-service:dev services/ai-intelligence-service",
+        "cwd": "."
+      }
+    }
+  }
+}

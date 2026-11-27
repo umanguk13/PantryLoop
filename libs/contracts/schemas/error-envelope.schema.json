@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/schemas/error-envelope.schema.json",
+  "title": "ErrorEnvelope",
+  "description": "Safe error envelope returned by the gateway and every Node service. No stack traces, private addresses or contact data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error"],
+  "properties": {
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "correlationId"],
+      "properties": {
+        "code": {
+          "description": "Stable machine-readable code, UPPER_SNAKE_CASE.",
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$",
+          "maxLength": 100
+        },
+        "message": {
+          "description": "Safe human-readable message.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "correlationId": {
+          "description": "Value of the x-correlation-id header for this request.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,128}$"
+        },
+        "details": {
+          "description": "Optional safe structured details (for example field validation failures). Must not contain private data.",
+          "type": "object"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "name": "impact-service",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/services/impact-service/src",
+  "tags": ["type:service", "scope:impact"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"tests/**/*.test.ts\"",
+        "cwd": "apps/services/impact-service"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "node src/server.ts",
+        "cwd": "apps/services/impact-service",
+        "env": {
+          "SERVICE_NAME": "impact-service",
+          "PORT": "3007"
+        }
+      }
+    },
+    "db:migrate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/db/migrate.mjs impact",
+        "cwd": "."
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/services/impact-service/Dockerfile -t pantryloop/impact-service:dev .",
+        "cwd": "."
+      }
+    }
+  }
+}

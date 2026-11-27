@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Validate OpenAPI on save",
+      "trigger": "PostFileSave",
+      "description": "Read-only OpenAPI/contract validation when a spec or contract file is saved.",
+      "matcher": "(openapi\\.ya?ml|libs[\\\\/]contracts[\\\\/].*)$",
+      "action": {
+        "type": "command",
+        "command": "pnpm validate:openapi",
+        "timeout": 90
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck uncommitted changes",
+      "trigger": "Stop",
+      "description": "Read-only typecheck of projects affected by uncommitted changes.",
+      "action": {
+        "type": "command",
+        "command": "pnpm exec nx affected -t typecheck --uncommitted",
+        "timeout": 300
+      }
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "pantryloop",
+  "private": true,
+  "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=24 <25",
+    "pnpm": "12.5.1"
+  },
+  "devDependencies": {
+    "@nx/eslint": "^24.0.6",
+    "@nx/eslint-plugin": "^24.0.6",
+    "@nx/js": "^24.0.6",
+    "@redocly/cli": "^2.82.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.2",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "eslint": "^9.39.5",
+    "jiti": "^2.7.0",
+    "nx": "^24.0.6",
+    "pg": "^8.23.1",
+    "prettier": "^3.10.1",
+    "prisma": "7.10.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "yaml": "^2.9.1"
+  },
+  "scripts": {
+    "nx": "nx",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "lint": "nx run-many -t lint",
+    "typecheck": "nx run-many -t typecheck",
+    "test": "nx run-many -t test",
+    "test:boundaries": "node --test tools/scripts/boundary-fixture.test.mjs",
+    "validate:openapi": "node tools/scripts/openapi/validate-openapi.mjs",
+    "test:openapi": "node --test tools/scripts/openapi/openapi-validation.test.mjs",
+    "rabbitmq:bootstrap": "node tools/scripts/rabbitmq/bootstrap.mjs",
+    "db:bootstrap": "node tools/scripts/db/bootstrap.mjs",
+    "db:migrate": "node tools/scripts/db/migrate.mjs",
+    "test:db": "node --test --test-concurrency=1 tools/scripts/db/database-privileges.test.mjs",
+    "db:validate-migrations": "node tools/scripts/db/validate-migrations.mjs",
+    "generate:prisma": "node tools/generators/prisma-baseline/generate.mjs",
+    "generate:prisma:check": "node tools/generators/prisma-baseline/generate.mjs --check",
+    "generate:services": "node tools/generators/node-service/generate.mjs",
+    "generate:services:check": "node tools/generators/node-service/generate.mjs --check",
+    "build": "nx run-many -t build"
+  }
+}
