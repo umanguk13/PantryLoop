@@ -12,3 +12,6 @@ A decision that changes a LOCKED blueprint item follows the change-control rule 
 | 0005 | Microservice boundaries and data ownership                              | Proposed                                                           | PL-000 task 22           |
 | 0006 | Reservation integrity                                                   | Proposed                                                           | PL-000 task 22           |
 | 0007 | Event reliability (outbox, inbox, retries, dead-letter)                 | Proposed                                                           | PL-000 task 22           |
+| 0008 | Frontend session model and token storage                               | Proposed                                                            | PL-001/PL-002 package    |
+| 0009 | Frontend state management, i18n library and PWA caching policy          | Proposed                                                            | PL-001 package           |
+| 0010 | Electron and Capacitor security baseline                                | Proposed                                                            | PL-001 package           |
