@@ -470,3 +470,241 @@ Populated fully in `tasks.md`'s own traceability table, since tasks are the leve
 | S4 | Header propagation allowlist; downstream proxy (no-store preservation); Property 19 |
 | S5 | Rate limiting |
 | S6 | Service-to-service token mechanism (keys from configuration) |
+
+
+---
+
+# Amendment A1
+
+Status: Proposed, waiting for Product Owner approval. This amendment is additive and pairs with Amendment A1 of `requirements.md` (sections A1.1 to A1.11). Nothing above this heading is deleted or reworded. Where this amendment extends an approved design element, the approved default behavior stays the default. Items marked (proposal) wait for the open decision named next to them.
+
+## A1.D1 Overview of the changes
+
+The approved design routes by path prefix and evaluates a `RoutePolicy` with `requiresAuth`, `allowedRoles` and `requiresActiveOrganization`. Review against PL-003 to PL-011 shows that model is too narrow in four places: it cannot express "authenticated, any role or none" (C-01), it has no precedence rule or method awareness (C-06), it has one body limit, one timeout and two rate classes for all routes (C-03, C-04, C-13), and it has no definition for the cross-language service token (C-09). Amendment A1 replaces the policy table with a route registry that carries the extra attributes. It does not move any decision into the Gateway that the Gateway did not already take.
+
+## A1.D2 Route registry (extends "AuthZ middleware and route policy")
+
+The registry is one typed constant, `apps/api-gateway/src/authorization/route-registry.ts`, whose rows equal requirements section A1.4. The existing `ROUTE_POLICIES` map and its `RoutePolicy` interface stay valid as a subset: a `RoutePolicy` entry is a registry entry with access mode `ROLES` (or `PUBLIC` when `requiresAuth` is false) and all classes at their defaults.
+
+```ts
+type AccessMode =
+  | { readonly kind: "PUBLIC" }
+  | { readonly kind: "ANY_AUTHENTICATED" }
+  | { readonly kind: "ROLES"; readonly roles: readonly PlatformRole[] }
+  | { readonly kind: "PLATFORM_ADMIN" };
+
+interface RouteEntry {
+  readonly id: string;                         // "RT-21", used in logs and audit events (R63)
+  readonly methods: readonly HttpMethod[] | "ALL";
+  readonly pattern: string;                    // "/api/v1/reservations/{id}/pickup-details"
+  readonly owner: ServiceName | "gateway";
+  readonly access: AccessMode;
+  readonly activeOrganization: "OPTIONAL";     // the only mode in Phase 1; the Gateway never requires it
+  readonly suspendedMode: "BLOCK_ALL" | "BLOCK_UNSAFE_METHODS"; // default BLOCK_ALL (R17, R48)
+  readonly rateClass: "general" | "sensitive"; // further classes need OD-12
+  readonly bodyClass: "default" | "upload-document" | "upload-image" | "upload-evidence";
+  readonly timeoutClass: "default" | "ai" | "upload";
+}
+```
+
+`activeOrganization` stays a single-valued field so the approved `requiresActiveOrganization` capability is not lost. No downstream spec asks for `REQUIRED`, so adding it later is a registry edit.
+
+Resolution is a pure function `resolveRoute(method, normalizedPath): RouteEntry | undefined`. It splits the path into segments, compares each registry pattern segment by segment (a `{parameter}` segment matches any single non-empty segment, a `**` tail matches the rest), ranks matches by the count of literal segments (more is better, and a literal beats a parameter at the same position), and returns the best match whose method list contains the request method. No match returns `undefined`, which the router turns into the existing `notFoundHandler()`. A prefix entry such as `/api/v1/reservations/**` therefore never shadows `/api/v1/reservations/{id}/pickup-details`, and `/api/v1/organizations/invitations/accept` outranks `/api/v1/organizations/{id}/...`.
+
+Middleware order for A1 (supersedes only the ordering lines of tasks 6.1 and 10.1, including the position of the body-size limit, which moves from before AuthN to after AuthZ; all middleware named there keep their behavior):
+
+```mermaid
+flowchart LR
+    CORR[Correlation ID] --> NORM[Version and path normalization]
+    NORM --> CORS[CORS and security headers]
+    CORS --> RES[resolveRoute]
+    RES -->|no entry| NF[404 NOT_FOUND]
+    RES --> RL[Rate limiter by entry class]
+    RL --> AUTHN[AuthN unless PUBLIC]
+    AUTHN --> CTX[Request context]
+    CTX --> AUTHZ[AuthZ by access mode]
+    AUTHZ --> BODY[Streaming body limit by entry class]
+    BODY --> PROXY[Streaming proxy with timeout class]
+```
+
+`NORM` runs second so that every later step sees one path string. `RES` runs before the rate limiter so the limiter uses the entry's class, and an unmatched request is limited as `general` by client address before it returns 404. `BODY` sits after `AUTHZ` so an unauthorized caller cannot make the Gateway read a large upload, and it counts bytes while streaming and aborts the stream with `PAYLOAD_TOO_LARGE` when the class limit is exceeded. The `Content-Length` header is checked first as an early rejection but is never trusted alone.
+
+## A1.D3 Version and path normalization (R42, R43)
+
+`normalizePath` rejects before route lookup any path with a NUL byte, an invalid percent-encoding, an encoded `/` or `\` (`%2f`, `%5c`, any case), a dot segment (decoded or encoded), or a duplicate slash, with `BAD_REQUEST`. It then percent-decodes unreserved characters once, lowercases nothing (path matching is case-sensitive), and returns a single string used by `resolveRoute`, by the policy check and by the downstream request builder. The `/internal` check of R2 runs on both the raw and decoded forms first and returns 404, so the specific R2 result wins over the generic 400. Only `/api/v1` has a route table, so `/api/v2/...` resolves to nothing (R42).
+
+The single normalized string removes the class of bypass where the policy matches one spelling and the downstream service receives another.
+
+## A1.D4 Authorization decision order v2 (extends "AuthZ steps")
+
+The approved order (0 disabled account, 1 authentication, 2 role, 3 suspended organization, 4 active organization) stays. A1 changes how step 2 and step 3 read the entry:
+
+| Step | Rule |
+|---|---|
+| 0 | Account `DISABLED` gives `FORBIDDEN` (R31). Skipped for `PUBLIC`. |
+| 1 | `PUBLIC` skips authentication. Every other mode requires a verified identity. |
+| 2 | `ANY_AUTHENTICATED` passes. `ROLES` passes when the caller's role in the active organization, or any role in `platformRoles`, is in the entry's list. `PLATFORM_ADMIN` passes when `platformRoles` contains `PLATFORM_ADMIN`. Otherwise `FORBIDDEN`. For `ANY_AUTHENTICATED` and a caller with no active organization, steps 3 and 4 do not apply. |
+| 3 | When the active organization is `SUSPENDED`: `BLOCK_ALL` gives `ORGANIZATION_SUSPENDED` for every method (R17). `BLOCK_UNSAFE_METHODS` (R48, OD-11) gives it only for a method other than GET, HEAD and OPTIONS. |
+| 4 | When the entry's `activeOrganization` is `REQUIRED` (unused in Phase 1) and none resolved, `FORBIDDEN`. |
+
+Membership snapshot additions (R47):
+
+```ts
+interface MembershipSnapshot {
+  readonly accountStatus: "ACTIVE" | "DISABLED";
+  readonly memberships: readonly Membership[];
+  readonly platformRoles: readonly "PLATFORM_ADMIN"[]; // added by A1, empty array when none
+}
+```
+
+`GET /api/v1/me` gains `platformRoles` (the response field is additive, so existing clients are unaffected). A caller whose only role is `PLATFORM_ADMIN` has `memberships: []`. For such a caller the context has `activeOrganizationId: undefined`, the Gateway derives no organization (R68), and `RequestContext.roles` holds `["PLATFORM_ADMIN"]`. `RequestContext.permissions` is always `[]` in Phase 1 (OD-10).
+
+Cache bypass (proposal, OD-15, R67): `OrganizationContext.get(userId, { fresh })` skips the TTL cache when the matched entry's rate class is `sensitive`. The default stays the cached read.
+
+Header forwarding (R68): the proxy sets `X-Active-Organization-Id` from the validated value or omits it. The implicit single-membership selection of the approved design stays. PL-003's registration route ignores the header, which is consistent with its own authorization (C-19).
+
+## A1.D5 Traffic classes, streaming proxy and response handling (R49 to R55)
+
+- **Rate classes.** The limiter reads `entry.rateClass`. Keys: `userId` for authenticated requests, client address for `PUBLIC` and unmatched requests. Client address comes from `req.socket.remoteAddress` and `TRUSTED_PROXY_HOPS`: with N trusted hops the key is the Nth entry from the right of `X-Forwarded-For`, and any entry further left is ignored (R50). With zero hops the header is ignored. Thresholds stay under OD-6.
+- **Body classes.** Config variables `BODY_LIMIT_DEFAULT_BYTES` (the existing R24 value), and one variable per override class (`BODY_LIMIT_UPLOAD_DOCUMENT_BYTES`, `BODY_LIMIT_UPLOAD_IMAGE_BYTES`, `BODY_LIMIT_UPLOAD_EVIDENCE_BYTES`). An unset override falls back to the default. The owning services return `POLICY_NOT_CONFIGURED` when their own value is unset, so a fallback limit never makes an upload succeed that the service would refuse.
+- **Streaming proxy.** On registry routes the proxy pipes the incoming request stream to the downstream request. The Gateway parses a body only on its own routes (`/me/active-organization`, `/auth/*`), using the existing Zod path. This removes the risk of an Express JSON parser rewriting a multipart body.
+- **Timeout classes.** `UPSTREAM_TIMEOUT_MS` (default), `UPSTREAM_TIMEOUT_AI_MS`, `UPSTREAM_TIMEOUT_UPLOAD_MS`. The AI value must be at least the worst-case duration of the PL-005 provider chain (maximum attempts times per-provider timeout, summed over the chain). PL-005 publishes that figure, the Gateway config reads it, and a startup warning fires when the AI timeout is below `UPSTREAM_TIMEOUT_MS`.
+- **No retry (R53).** The proxy makes one downstream attempt. Idempotency stays with the owning service through `Idempotency-Key`.
+- **Response headers (R54).** An allowlist copies `Content-Type`, `Cache-Control`, `Retry-After`, `ETag`, `Content-Disposition` and `x-correlation-id`. The proxy drops `Set-Cookie`, `Server`, `X-Powered-By` and hop-by-hop headers. A 429 from a service keeps its status, code and `Retry-After`.
+- **Invalid upstream response (R55, proposal OD-13).** For a downstream status of 400 or above, the proxy buffers up to a small fixed size (an engineering limit, not a Product Owner value), validates against the error envelope schema, and either forwards unchanged or returns `UPSTREAM_INVALID_RESPONSE` (502). Responses below 400 are streamed and never buffered. A response with `Cache-Control: no-store` is never buffered into a log (R30).
+
+## A1.D6 Service identity: wire format, rotation and catalog (R56 to R58)
+
+The signer and verifier of the approved design (`ServiceIdentitySigner`, `JwtServiceIdentityVerifier`) keep their interface. A1 fixes the wire format so the Python service can implement the same contract:
+
+| Element | Definition |
+|---|---|
+| Container | Compact JWS with a JSON payload |
+| Header | `alg` from a configured asymmetric allowlist (same discipline as R5), `kid`, `typ: "service+jwt"` |
+| Claims | `caller`, `audience`, `scopes` (array), `expiresAt` (epoch seconds), mapped one to one to `ServiceIdentity` |
+| Key lookup | `SERVICE_IDENTITY_PUBLIC_KEYS` maps `caller` to a list of `{ kid, publicKey }` (one or two entries). Verification uses the entry whose `kid` matches and fails closed on an unknown `kid` or `caller`. |
+| Rotation | Publish the new public key beside the old one, switch the signer's `SERVICE_IDENTITY_PRIVATE_KEY` and `kid`, then remove the old public key after the maximum token lifetime has passed. No restart ordering is required between services. |
+| Specification | `libs/contracts/schemas/service-token.schema.json` (claims) and `libs/contracts/schemas/service-scopes.json` (audiences and scopes of requirements A1.5). A contract test in `libs/contracts` validates the scope catalog and fails when a service's declared scopes are absent from it. |
+
+The Gateway signs tokens for exactly one call (R57): audience `organization-service`, scope `organization:read-membership`. The Gateway verifies no service tokens because it routes no `/internal` request. The Gateway holds no other scope, so a compromised Gateway cannot read donation, reservation or fulfillment snapshots.
+
+## A1.D7 JWKS hardening (R61)
+
+`jwks-cache.ts` (task 2.1) and `JwksAuthProvider` (task 2.2) gain: a `lastRefreshAt` timestamp and a minimum refresh interval (a `kid` miss inside the interval rejects as `UNAUTHENTICATED` without a fetch), a single in-flight refresh promise shared by concurrent misses, a fetch timeout, a rule that the URL scheme is `https` unless `NODE_ENV` is `development` or `test`, and an `nbf` check using the existing clock-skew value. When a refresh fails and no unexpired key exists, the existing `AUTH_PROVIDER_UNAVAILABLE` path applies. The approved behavior of R6 (one refresh then retry) is the first miss after the interval elapses.
+
+## A1.D8 Audit transport, readiness and secrets (R59, R62, R64)
+
+- **Audit.** `apps/api-gateway/src/audit/audit-emitter.ts` (task 16.1) publishes through a small `AuditPublisher` port with a RabbitMQ implementation (exchange and routing key follow the PL-000 topology) and an in-memory test double. The publisher is best-effort: it never blocks or fails the request, retries with bounded backoff in the background, drops the event with a counted metric after the bound, and logs only the event type and correlation ID. The payload is validated against `AuditEventRecorded.v1.schema.json` (blocked until PL-011 CR-CON-1 delivers it) and passes through `redact`. The Gateway owns no outbox (OD-8), so an event can be lost on a crash. That residual risk is recorded below.
+- **Readiness.** Checks: JWKS (critical, existing), `organization-service` (critical, TCP or `/health` reachability, new), Redis (non-critical, existing), RabbitMQ (non-critical, new). No other downstream domain service appears in `/ready`, so one service's outage does not make the Gateway unready for unrelated routes.
+- **Secrets.** `loadConfigOrExit` validates `SERVICE_IDENTITY_PRIVATE_KEY` by parsing it as a key at startup and `SERVICE_IDENTITY_PUBLIC_KEYS` as a map of the format in A1.D6, and names the variable in the exit message with no value. Config objects are never logged. The metrics registry carries no label derived from a secret or identity value.
+
+## A1.D9 Logging (R63)
+
+The request logger records the registry entry `id`, the path template (`/api/v1/reservations/{id}/pickup-details`), method, status, latency and correlation ID. It does not record the raw URL, the query string or expanded parameters. The authorization decision log adds `accessMode`, `outcome` (`ALLOW` or `DENY`), `reasonCode` and the caller's opaque `userId`. This keeps opaque cursors and any future identifier-bearing query value out of logs without per-route exceptions.
+
+## A1.D10 Domain boundary check (R60)
+
+Requirements section A1.7 holds the table. Design consequences: the registry contains no field that names a resource, status or business value (the type above has none); `Membership` and `MembershipSnapshot` are read models rebuilt from the Organization Service response each time the TTL expires; the Gateway adds no route that calls two services; and `X-User-Id`, `X-User-Roles` stay hints. The `/api/v1/me` route is the only Gateway-owned read of domain data, and it returns the Organization Service's answer unchanged.
+
+## A1.D11 Correctness Properties (additions)
+
+Numbering continues from Property 21. Properties 22 to 29 extend the existing set and do not replace any property.
+
+### Property 22: Route resolution is deterministic and precedence-correct
+
+For any normalized path and HTTP method, `resolveRoute` SHALL return at most one registry entry; the returned entry SHALL have the most literal segments among all entries that match the path and list the method; a path with an ADR-0002 exact entry SHALL resolve to `fulfillment-service` and never to the `/api/v1/reservations` prefix entry; and a path or method with no matching entry SHALL resolve to nothing and the Gateway SHALL answer 404.
+**Validates: R44, R45, R14**
+
+### Property 23: Path spelling cannot change the route decision
+
+For any request path built from a registry path by inserting dot segments, duplicate slashes, encoded slashes, mixed-case percent-encodings or NUL bytes, the Gateway SHALL either reject it with 400, or (for any variant that contains `/internal` in raw or decoded form) with 404, and SHALL never forward a request whose normalized path differs from the path used for the policy decision.
+**Validates: R43, R2, R42**
+
+### Property 24: Access decisions follow the access mode
+
+For any account status, set of memberships, set of platform roles, active organization status, entry access mode, entry suspended mode and HTTP method, the Gateway SHALL forward the request if and only if the account is active, the access mode is satisfied under the A1.D4 rules, and the suspended-organization rule of the entry does not apply; every other combination SHALL be rejected with `FORBIDDEN` or `ORGANIZATION_SUSPENDED`. For an entry with the default suspended mode, the result SHALL equal the approved Property 9 and Property 10 results.
+**Validates: R46, R47, R48, R16, R17, R31**
+
+### Property 25: Body size boundary holds per class
+
+For any registry entry and any streamed body size, the Gateway SHALL accept the request if and only if the size does not exceed the limit of the entry's body class, where an unset override equals the default limit, and SHALL reject the excess with `PAYLOAD_TOO_LARGE` without forwarding more than the limit plus one chunk.
+**Validates: R51, R24**
+
+### Property 26: Service token verification follows the key set
+
+For any set of active public keys per caller (one or two), and any token signed by any private key and carrying any `kid`, the verifier SHALL accept the token if and only if the `kid` names an active key of the claimed caller, the signature verifies under that key, and the audience, scopes and expiry checks of the approved verifier pass; and signing then verifying SHALL round-trip the claims for every key in the set.
+**Validates: R56, R19, R20**
+
+### Property 27: Client address derivation ignores spoofed entries
+
+For any `X-Forwarded-For` list and any configured trusted-hop count N, the rate-limit key SHALL equal the Nth entry from the right when the list holds at least N entries and the connection address otherwise, and SHALL NOT depend on any entry to the left of that position.
+**Validates: R50**
+
+### Property 28: JWKS refresh is bounded
+
+For any sequence of tokens with arbitrary `kid` values arriving at arbitrary times within a window of length T, the number of JWKS fetches SHALL NOT exceed the floor of T divided by the minimum refresh interval, plus one, and concurrent misses SHALL share one fetch.
+**Validates: R61, R6, R7**
+
+### Property 29: One downstream attempt and faithful or normalized response
+
+For any downstream response (any status, any header set, valid or invalid error body) the Gateway SHALL make exactly one downstream attempt; and for any status of 400 or above with a valid error envelope SHALL return the same status, code and `Retry-After`; and (proposal, OD-13) with an invalid body SHALL return 502 `UPSTREAM_INVALID_RESPONSE` with no downstream body content.
+**Validates: R53, R54, R55**
+
+Property reflection. Property 22 and Property 23 stay separate because one tests resolution among valid spellings and the other tests that invalid or disguised spellings never reach resolution. Property 24 extends Properties 9 and 10 with new inputs rather than replacing them, so the earlier two remain the regression anchor for the default suspended mode. Requirements R49 and R52 (class assignment) are checked by the registry consistency test (R65) as examples, because a class table has no input space to quantify over. R59, R62 and R64 are integration or smoke checks, not properties.
+
+## A1.D12 Error handling additions
+
+| Failure | Behavior |
+|---|---|
+| Path with dot segment, duplicate slash, NUL, encoded slash or invalid encoding | 400 `BAD_REQUEST`, no route lookup |
+| `/internal` in any form | 404 `NOT_FOUND` (R2 wins over the generic 400) |
+| Path outside `/api/v1`, or method not declared on the entry | 404 `NOT_FOUND` |
+| Body over the class limit during streaming | 413 `PAYLOAD_TOO_LARGE`, request stream destroyed |
+| Downstream body at status 400 or above that is not an error envelope (proposal, OD-13) | 502 `UPSTREAM_INVALID_RESPONSE` |
+| RabbitMQ unavailable | Request unaffected, event retried in the background, `/ready` degraded |
+| Organization Service unreachable | 503 `UPSTREAM_UNAVAILABLE` (approved), `/ready` fail |
+| Service-identity key missing or unparsable | Process exits at startup with the variable name |
+
+## A1.D13 Testing strategy additions
+
+- **Registry consistency test** (R65): load each owning service's `openapi.yaml` where it exists, expand its public paths, and assert each has a registry entry owned by that service and each registry entry has an OpenAPI path. For services without an `openapi.yaml` yet, assert against the owning spec's route inventory fixture kept in `apps/api-gateway/tests/fixtures/` (the fixtures PL-003, PL-004, PL-005, PL-006, PL-011 already plan to produce are the input).
+- **Negative security suite** (R66, A40 to A43): algorithm confusion (HS256 over the public key text), `alg: none`, `jku`/`x5u`/`jwk` injection, `kid` flood, forged trusted headers on every registry route, path-spelling bypass of policy and of `/internal`, CORS reflection and `null` origin, `X-Forwarded-For` spoofing against the sensitive limit, oversize upload on an override route and on a default route, `Retry-After` pass-through from a downstream 429, and a downstream 500 with HTML.
+- **Streaming proxy test:** a multipart body of a size above the default limit and below the upload override reaches a stub downstream byte for byte.
+- **Audit publisher test:** broker down leaves the response unchanged and the event is retried; the event carries the request's correlation ID in header and envelope.
+- **Property tests** for Properties 22 to 29 follow the existing `fast-check` convention, at least 100 iterations, tagged `// Feature: pl-002-api-gateway-auth-authorization, Property <n>: <title>`.
+- **CI gate:** the dependency and security check required by `testing.md` runs for `api-gateway` and `libs/backend/common` (task 28.3).
+
+## A1.D14 Risks and trade-offs added
+
+- A single registry is one more place that must stay equal to nine specs. The R65 test turns a drift into a failing build, and the registry is the one reference downstream specs raise change requests against.
+- Counting bytes in a streamed proxy cannot reject a request before its first bytes are sent downstream when `Content-Length` is absent. The Gateway therefore aborts the stream at the limit. The downstream service sees a truncated request and must treat it as failed. Services validate content independently (PL-003, PL-004, PL-008), so a truncated upload stores nothing.
+- Audit publication from the Gateway is best-effort without an outbox (OD-8). A crash can lose an authentication-failure audit event. Domain audit remains complete because each service writes its own append-only audit table.
+- Coarse role lists at prefix level mean a role that can reach no valid route in a prefix (for example `NGO_STAFF` on `/api/v1/donations`, where only the public view is valid) still passes the Gateway for the other routes of that prefix. The owning service rejects it with its own `FORBIDDEN`. This is deliberate: narrowing it further in the Gateway would copy service rules into the Gateway.
+- Raising the AI timeout class lengthens the time an AI request holds a Gateway connection. The `sensitive` limit and the PL-005 quota bound the exposure.
+- The `PLATFORM_ADMIN`-only entries (RT-18, RT-30 to RT-33) depend on `platformRoles` from the Organization Service. Until PL-003 confirms OD-07, the stub returns it, and a real mismatch fails closed because an absent `platformRoles` means no platform role.
+
+## A1.D15 Traceability additions (requirement, design section)
+
+| Requirement(s) | Design section |
+|---|---|
+| R42, R43 | A1.D3; Properties 23 |
+| R44, R45, R46 | A1.D2, A1.D4; Properties 22, 24 |
+| R47, R68 | A1.D4; Property 24 |
+| R48 | A1.D4; Property 24 |
+| R49, R50 | A1.D5; Property 27 |
+| R51, R52, R53 | A1.D5; Properties 25, 29 |
+| R54, R55 | A1.D5; Property 29 |
+| R56, R57, R58 | A1.D6; Property 26 |
+| R59, R64 | A1.D8 |
+| R60 | A1.D10 |
+| R61 | A1.D7; Property 28 |
+| R62 | A1.D8 |
+| R63 | A1.D9 |
+| R65, R66 | A1.D13 |
+| R67 | A1.D4 (proposal, OD-15) |
+
+## A1.D16 Change log
+
+| Revision | Date | Change | Approved content altered |
+|---|---|---|---|
+| A1 | 2026-11-30 | Added route registry model and resolution, path normalization, authorization order v2, traffic classes and streaming proxy, service token wire format and rotation, JWKS hardening, audit transport, readiness and secret checks, logging rules, domain-boundary design consequences, Properties 22 to 29, error handling, testing and risk additions, traceability | None. The approved `RoutePolicy`, AuthZ steps 0 to 4, Properties 1 to 21 and every section above this heading are unchanged. The middleware ordering lines of tasks 6.1 and 10.1 are superseded for the position of the new steps and of the body-size limit, as stated in A1.D2 |

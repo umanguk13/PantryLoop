@@ -338,3 +338,230 @@ Acceptance criteria to verifying tasks (A):
 | A28 | 6.2 |
 | A29 | 9.7 |
 | A30 | 3.3 |
+
+
+---
+
+# Amendment A1
+
+Status: Proposed, waiting for Product Owner approval. This amendment is additive. Tasks 1 to 18, their checkbox states (`[x]` and `[~]` as recorded above), the Task Dependency Graph above and both traceability tables are unchanged. New tasks use new IDs 19 to 31 and all start unchecked. It implements Amendment A1 of `requirements.md` (R42 to R68, A31 to A45) and of `design.md` (A1.D1 to A1.D16).
+
+No task here installs a package, edits `package.json`, provisions a cloud resource or edits another spec. Tasks that change a file created by an earlier unchecked task say so under "Depends on" and run after it. If the Product Owner rejects an open decision (OD-11 to OD-16), only the task named for it changes.
+
+## Amendment A1 Tasks
+
+- [ ] 19. Extend gateway configuration for Amendment A1
+  - Depends on: 1 (done). Extend `apps/api-gateway/src/config/config.ts` and `.env.example` (placeholders only) with: `TRUSTED_PROXY_HOPS`, `JWKS_REFRESH_MIN_INTERVAL_SECONDS`, `JWKS_FETCH_TIMEOUT_MS`, `BODY_LIMIT_UPLOAD_DOCUMENT_BYTES`, `BODY_LIMIT_UPLOAD_IMAGE_BYTES`, `BODY_LIMIT_UPLOAD_EVIDENCE_BYTES`, `UPSTREAM_TIMEOUT_AI_MS`, `UPSTREAM_TIMEOUT_UPLOAD_MS`, `RABBITMQ_URL` (optional URL, same pattern as `REDIS_URL`). Override and class values stay optional and unset by default. No numeric default is invented. Add the startup warning of A1.D5 when `UPSTREAM_TIMEOUT_AI_MS` is set below `UPSTREAM_TIMEOUT_MS`
+  - _Requirements: R50, R51, R52, R59, R61, R62_
+
+- [ ] 20. Implement the route registry, version check and path normalization
+  - [ ] 20.1 Create `apps/api-gateway/src/authorization/route-registry.ts`
+    - Depends on: 19. Define `AccessMode`, `RouteEntry` and `resolveRoute` per A1.D2, and populate the registry from requirements section A1.4, rows RT-01 to RT-34 (candidate rows stay `general` until the owning spec confirms them). Entries carry no field that names a resource, status or business value. Keep the existing `RoutePolicy`/`ROUTE_POLICIES` of task 10.1 as a view derived from the registry so task 10.1's tests keep passing
+    - _Requirements: R44, R45, R46, R14, R1_
+  - [ ] 20.2 Create `apps/api-gateway/src/middleware/path-normalization.ts`
+    - Depends on: 19. Implement `normalizePath` and the `/api/v1`-only check of A1.D3. The `/internal` check of R2 runs first and returns 404. Export the middleware only. Task 28 mounts it
+    - _Requirements: R42, R43, R2_
+  - [ ]* 20.3 Write property test for route resolution
+    - **Property 22: Route resolution is deterministic and precedence-correct**
+    - **Validates: R44, R45, R14**
+  - [ ]* 20.4 Write property test for path-spelling bypass
+    - **Property 23: Path spelling cannot change the route decision**
+    - **Validates: R43, R2, R42**
+  - [ ] 20.5 Write the registry consistency test and fixtures
+    - Depends on: 20.1. Create `apps/api-gateway/tests/registry-consistency.test.ts` and `apps/api-gateway/tests/fixtures/<service>-routes.json` (one fixture per owning service, copied from each spec's route inventory, replaced by `openapi.yaml` parsing automatically when that file exists). The test fails when a registry entry has no matching path or a fixture or OpenAPI path has no entry. It also asserts that the exact entries RT-21 and RT-26 resolve to `fulfillment-service`
+    - _Requirements: R65, R45, A33_
+
+- [ ] 21. Implement access modes, platform roles and the suspended-organization mode
+  - [ ] 21.1 Add `platformRoles` to the Membership snapshot and `/api/v1/me`
+    - Depends on: 8.1, 9.1 (unchecked above). Extend `MembershipSnapshot` and `StubOrganizationServiceClient` in `apps/api-gateway/src/clients/organization-service-client.ts`, the Zod response parser of `HttpOrganizationServiceClient`, and the `GET /api/v1/me` response in `routes/me.ts`. An absent `platformRoles` parses as an empty array. For a caller with only platform roles the context has no active organization (R68)
+    - _Requirements: R47, R68, R11_
+  - [ ] 21.2 Extend `apps/api-gateway/src/middleware/authz.ts` to evaluate access modes
+    - Depends on: 21.1, 20.1, 10.1. Implement the decision order of A1.D4: `PUBLIC`, `ANY_AUTHENTICATED`, `ROLES`, `PLATFORM_ADMIN`, the suspended modes `BLOCK_ALL` (default, R17) and `BLOCK_UNSAFE_METHODS` (R48), and a `fresh` option on the organization-context read for `sensitive` entries (R67, gated by OD-15: the code path exists, the flag defaults to the cached read). No registry entry uses `BLOCK_UNSAFE_METHODS` until OD-11 is decided
+    - _Requirements: R46, R47, R48, R67, R16, R17, R31_
+  - [ ]* 21.3 Write property test for access decisions
+    - **Property 24: Access decisions follow the access mode**
+    - **Validates: R46, R47, R48, R16, R17, R31**
+  - [ ]* 21.4 Write unit tests for A34, A35 and A36
+    - Registration by a caller with no membership, `PLATFORM_ADMIN`-only audit route for a platform-only caller and an `NGO_ADMIN`, suspended organization with GET and POST under `BLOCK_UNSAFE_METHODS`
+    - _Requirements: R46, R47, R48_
+
+- [ ] 22. Implement per-entry rate classes and client address derivation
+  - [ ] 22.1 Extend `apps/api-gateway/src/middleware/rate-limit.ts`
+    - Depends on: 20.1, 6.1. Read the rate class from the resolved registry entry, limit unmatched requests as `general` by client address, and derive the client address from the connection address and `TRUSTED_PROXY_HOPS` (R50). Authenticated requests are keyed by `userId`
+    - _Requirements: R49, R50, R21, R22_
+  - [ ]* 22.2 Write property test for client address derivation
+    - **Property 27: Client address derivation ignores spoofed entries**
+    - **Validates: R50**
+
+- [ ] 23. Implement the streaming proxy, body and timeout classes, and response handling
+  - [ ] 23.1 Add the streaming body-limit middleware
+    - Depends on: 20.1, 19, 6.1. Create `apps/api-gateway/src/middleware/body-limit.ts`. It checks `Content-Length` early, counts streamed bytes, destroys the stream and returns `PAYLOAD_TOO_LARGE` over the class limit, and leaves the body unparsed on registry routes. Restrict JSON parsing to the Gateway's own routes. Extend `downstream-proxy.ts` to pipe the request stream
+    - _Requirements: R51, R24_
+  - [ ] 23.2 Apply timeout classes in `downstream-proxy.ts`
+    - Depends on: 23.1, 12.6. Read the timeout class from the resolved entry. Keep `UPSTREAM_TIMEOUT` (504) as the failure code
+    - _Requirements: R52, R25_
+  - [ ] 23.3 [PO-APPROVAL OD-13 for the 502 part] Implement no-retry, the response header allowlist and invalid-upstream normalization
+    - Depends on: 23.2, 16.2. Make exactly one downstream attempt (R53), copy only the allowlisted response headers and drop `Set-Cookie`, `Server`, `X-Powered-By` and hop-by-hop headers (R54). The `UPSTREAM_INVALID_RESPONSE` (502) behavior of R55 is built behind a config flag and stays off until OD-13 is decided. Preserve the `no-store` handling of task 16.2
+    - _Requirements: R53, R54, R55, R30_
+  - [ ]* 23.4 Write property test for the body boundary per class
+    - **Property 25: Body size boundary holds per class**
+    - **Validates: R51, R24**
+  - [ ]* 23.5 Write property test for one attempt and response fidelity
+    - **Property 29: One downstream attempt and faithful or normalized response**
+    - **Validates: R53, R54, R55**
+  - [ ]* 23.6 Write unit tests for A37, A38, A39 and A45
+    - Upload above the default limit and below the override reaches a stub downstream byte for byte, 429 with `Retry-After` is returned unchanged, a failing downstream is called once, and a 500 with a non-JSON body returns 502 when the flag is on
+    - _Requirements: R51, R53, R54, R55_
+
+- [ ] 24. Implement the service token wire format, scope catalog and key rotation
+  - [ ] 24.1 Add the contract files and the catalog test in `libs/contracts`
+    - Create `libs/contracts/schemas/service-token.schema.json` and `libs/contracts/schemas/service-scopes.json` from requirements A1.5 and A1.D6, and a test in `libs/contracts/src` that validates the catalog and fails when a scope or audience used by the Gateway code is absent. Records the C-08 name choices as the Product Owner decides OD-16 (until then the catalog holds the names in A1.5 as proposals)
+    - _Requirements: R56, R58_
+  - [ ] 24.2 Extend `JwtServiceIdentityVerifier` for `kid` and rotation
+    - Depends on: 24.1, 13.1. Select the public key by `kid` and `caller` from `SERVICE_IDENTITY_PUBLIC_KEYS` (one or two entries per caller), fail closed on an unknown `kid` or caller, and require `typ: "service+jwt"`. Keep `assertIdentityMatches` unchanged
+    - _Requirements: R56, R19, R20_
+  - [ ] 24.3 Restrict the Gateway's outbound token to one call
+    - Depends on: 24.2, 21.1. In `HttpOrganizationServiceClient`, sign only for `GET /internal/v1/users/{userId}/membership-snapshot` with audience `organization-service` and scope `organization:read-membership`, and fail with a startup error if code requests another scope
+    - _Requirements: R57_
+  - [ ]* 24.4 Write property test for service token verification and rotation
+    - **Property 26: Service token verification follows the key set**
+    - **Validates: R56, R19, R20**
+
+- [ ] 25. Implement the audit publisher and readiness additions
+  - [ ] 25.1 [BLOCKED on PL-011 CR-CON-1 for the schema] Create the `AuditPublisher` port with RabbitMQ and in-memory implementations
+    - Depends on: 19, 16.1. Create `apps/api-gateway/src/audit/audit-publisher.ts`. Best-effort publish with bounded background retry, the `correlationId` header and envelope field, redaction, and no effect on the client response. Until `libs/contracts/events/AuditEventRecorded.v1.schema.json` exists, validate against the event envelope schema plus a local payload type and mark the schema check as pending. Wire `audit-emitter.ts` (task 16.1) to the port
+    - _Requirements: R59, R28, A44_
+  - [ ] 25.2 Extend `apps/api-gateway/src/observability/dependency-checks.ts`
+    - Depends on: 15.1, 19. Add `organization-service` (critical) and RabbitMQ (non-critical). Add no other downstream service
+    - _Requirements: R64, R27_
+  - [ ]* 25.3 Write unit tests for A44 and the readiness combinations
+    - Broker down leaves the response unchanged and `/ready` degraded. Organization Service down makes `/ready` fail
+    - _Requirements: R59, R64_
+
+- [ ] 26. Harden JWKS refresh
+  - [ ] 26.1 Extend `libs/backend/common/src/auth/jwks-cache.ts` and `auth-provider.ts`
+    - Depends on: 2.1, 2.2, 19. Add the minimum refresh interval, the single in-flight refresh, the fetch timeout, the `https` rule outside development and test, and the `nbf` check. The first miss after the interval keeps the approved R6 behavior
+    - _Requirements: R61, R6, R7_
+  - [ ]* 26.2 Write property test for bounded refresh
+    - **Property 28: JWKS refresh is bounded**
+    - **Validates: R61, R6, R7**
+  - [ ]* 26.3 Write unit tests for A40 and A41
+    - Algorithm confusion, `alg: none`, header key references, and a flood of unknown `kid` values
+    - _Requirements: R61, R5_
+
+- [ ] 27. Implement secret validation and logging rules
+  - [ ] 27.1 Validate secrets at startup
+    - Depends on: 19, 13.1. Parse `SERVICE_IDENTITY_PRIVATE_KEY` and `SERVICE_IDENTITY_PUBLIC_KEYS` in `loadConfigOrExit`, and exit with a message that names the variable and holds no value. Add a test that the message and the config logger never contain the value
+    - _Requirements: R62, S6_
+  - [ ] 27.2 Add the access log and authorization decision fields
+    - Depends on: 20.1, 10.1. Log the entry `id`, path template, method, status, latency and correlation ID, and for each authorization decision the `accessMode`, `outcome`, `reasonCode` and opaque `userId`. Never log the raw URL or query string
+    - _Requirements: R63, N3_
+  - [ ]* 27.3 Write tests for log content
+    - Extend the redaction tests to assert that a request with a cursor query value and a path parameter leaves neither in any log line
+    - _Requirements: R63, A12_
+
+- [ ] 28. Wire the Amendment A1 middleware order in `app.ts`
+  - Depends on: 20.2, 21.2, 22.1, 23.3, 27.2 and tasks 3.1, 5.1, 9.1, 9.5, 10.1, 12.1. Mount in this order, as one change: correlation ID, path normalization, CORS and security headers, `resolveRoute`, rate limiter, authN (skipped for `PUBLIC`), request context, `/me` and auth routes, authZ, body limit, streaming proxy with timeout class. Replace the hardcoded route list with the registry. An unmatched request returns the existing `notFoundHandler()` after the `general` limiter
+  - _Requirements: R44, R45, R42, R43, R14_
+
+- [ ] 29. Security negative tests and CI gate
+  - [ ] 29.1 Write the negative security suite
+    - Depends on: 28. Cover A40 to A43 and the list in A1.D13 for every registry route where it applies
+    - _Requirements: R66, A40, A41, A42, A43_
+  - [ ] 29.2 Write the trusted-header spoof test over the whole registry
+    - Depends on: 28. For each registry entry send every trusted-context header with a forged value and assert the stub downstream receives only the Gateway's values (A42), including the omitted `X-Active-Organization-Id` for a platform-only caller (R68)
+    - _Requirements: R18, R68, R66_
+  - [ ] 29.3 Verify the dependency and security CI gate
+    - Check `.github/workflows/ci.yml` runs the dependency/security check of `testing.md` for `api-gateway` and `backend-common`, and add the missing step only if absent. Report the finding. Do not change other jobs
+    - _Requirements: R66_
+
+- [ ] 30. Extend `apps/api-gateway/openapi.yaml` for Amendment A1
+  - Depends on: 18, 28. Add `platformRoles` to the `/api/v1/me` response, the `BAD_REQUEST` 400 path-validation response, the 413 response with the class note, the `UPSTREAM_INVALID_RESPONSE` 502 response (marked proposal until OD-13), and a description of the pass-through of downstream 429 and `Retry-After`. Run `pnpm validate:openapi`
+  - _Requirements: R42, R43, R47, R51, R54, R55_
+
+- [ ] 31. Checkpoint - ensure all Amendment A1 tests pass
+  - Run `pnpm exec nx run api-gateway:test`, `pnpm exec nx run backend-common:test`, `pnpm exec nx run contracts:test`, lint and typecheck for the three projects. Ask the user if questions arise.
+
+## Amendment A1 Notes
+
+- Test sub-tasks marked `*` are optional. Tasks 20.5, 24.1, 29.1, 29.2 and 29.3 are not optional, because the registry consistency check, the scope catalog test and the negative security suite are CI gates under `testing.md`.
+- Tasks 20.1 and 21.2 change files that tasks 10.1 and 12.5 create. They run after those tasks. If task 10.1 lands first with the original `ROUTE_POLICIES` map, task 20.1 replaces its data source and leaves its tests passing.
+- The registry rows marked "(candidate)" in requirements A1.4 stay in the `general` class until the owning spec confirms them (C-16).
+- `tasks.meta.json` is keyed by the title text of tasks 1 to 18 and is not edited by this amendment.
+
+## Amendment A1 Task Dependency Graph
+
+This graph continues the Task Dependency Graph above. Waves 0 to 25 of that graph are unchanged and complete before wave 26 starts.
+
+```json
+{
+  "waves": [
+    { "id": 26, "tasks": ["19"] },
+    { "id": 27, "tasks": ["20.1", "20.2", "24.1", "26.1", "27.1"] },
+    { "id": 28, "tasks": ["20.3", "20.4", "21.1", "22.1", "23.1", "24.2", "25.2", "26.2", "26.3"] },
+    { "id": 29, "tasks": ["20.5", "21.2", "22.2", "23.2", "24.3", "24.4", "25.1", "27.2"] },
+    { "id": 30, "tasks": ["21.3", "21.4", "23.3", "25.3"] },
+    { "id": 31, "tasks": ["23.4", "23.5", "23.6", "27.3"] },
+    { "id": 32, "tasks": ["28"] },
+    { "id": 33, "tasks": ["29.1", "29.2", "29.3"] },
+    { "id": 34, "tasks": ["30"] },
+    { "id": 35, "tasks": ["31"] }
+  ]
+}
+```
+
+### Amendment A1 Traceability
+
+| Requirement | Tasks |
+|---|---|
+| R42 | 20.2, 20.4, 28, 30 |
+| R43 | 20.2, 20.4, 28, 30 |
+| R44 | 20.1, 20.3, 28 |
+| R45 | 20.1, 20.3, 20.5, 28 |
+| R46 | 20.1, 21.2, 21.3, 21.4 |
+| R47 | 21.1, 21.2, 21.3, 21.4, 30 |
+| R48 | 21.2, 21.3, 21.4 |
+| R49 | 22.1 |
+| R50 | 19, 22.1, 22.2 |
+| R51 | 19, 23.1, 23.4, 23.6, 30 |
+| R52 | 19, 23.2 |
+| R53 | 23.3, 23.5, 23.6 |
+| R54 | 23.3, 23.5, 23.6, 30 |
+| R55 | 23.3, 23.5, 23.6, 30 |
+| R56 | 24.1, 24.2, 24.4 |
+| R57 | 24.3 |
+| R58 | 24.1 |
+| R59 | 19, 25.1, 25.3 |
+| R60 | 20.1 (no resource-naming field), 29.1 |
+| R61 | 19, 26.1, 26.2, 26.3 |
+| R62 | 19, 27.1 |
+| R63 | 27.2, 27.3 |
+| R64 | 25.2, 25.3 |
+| R65 | 20.5 |
+| R66 | 29.1, 29.2, 29.3 |
+| R67 | 21.2 |
+| R68 | 21.1, 29.2 |
+
+| Criterion | Verified by |
+|---|---|
+| A31 | 20.3, 20.4 |
+| A32 | 20.4 |
+| A33 | 20.5 |
+| A34 | 21.4 |
+| A35 | 21.4 |
+| A36 | 21.4 |
+| A37 | 23.6 |
+| A38 | 23.6 |
+| A39 | 23.6 |
+| A40 | 26.3, 29.1 |
+| A41 | 26.3, 29.1 |
+| A42 | 29.2 |
+| A43 | 22.2, 29.1 |
+| A44 | 25.3 |
+| A45 | 23.6 |
+
+### Amendment A1 Change Log
+
+| Revision | Date | Change | Existing task states altered |
+|---|---|---|---|
+| A1 | 2026-11-30 | Added tasks 19 to 31 (configuration, registry and path normalization, access modes, rate classes, streaming proxy and classes, service token catalog and rotation, audit publisher and readiness, JWKS hardening, secrets and logging, wiring, security suite and CI gate, OpenAPI, checkpoint), the A1 dependency graph (waves 26 to 35) and the A1 traceability tables | None. Tasks 1 to 18 keep their `[x]`, `[~]` and `[ ]` states and titles |
