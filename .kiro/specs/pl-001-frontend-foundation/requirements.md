@@ -620,3 +620,129 @@ Each item lists options and a recommendation. None is approved. Details and trad
 | OD-F19 | How a `PLATFORM_ADMIN` and an account-disabled state appear in the `/me` response (PL-002 OD-9). The `Membership` type has an organization type that a platform admin does not have | PL-003 decides. PL-001 guards and the `RequestContext` type must tolerate a context with zero memberships and an optional top-level platform role. |
 | OD-F17 | Electron main process owns the session (stricter than ADR-0008 decision 3) | Accept. |
 | OD-F18 | Minimum supported OS and browser versions | Follow the Angular, Capacitor and Electron baselines of the pinned releases. |
+
+
+## Amendment A1 (post-implementation review)
+
+Status: DRAFT, proposal. Added after tasks 1 to 44 were implemented. Nothing above this heading has been edited. Where this amendment conflicts with text above, this amendment is the proposal and the earlier text stays in force until the Product Owner decides OD-F20. Nothing here is a Product Owner decision.
+
+### A1.1 Trigger
+
+The Product Owner's new brief makes the CUBA Angular Theme the mandatory primary UI foundation. PL-001 implemented Angular Material and CDK behind `libs/frontend/shared/ui` under OD-F3. The CUBA archive is not in the workspace (searched), so no CUBA source has been inspected. Every statement about CUBA in this amendment is therefore a question to be answered by inspection, not a finding. Locked decisions that stay in force: pnpm 12.5.1, Node 24, Angular 21.2.x (OD-F1), TypeScript 5.9.x.
+
+### A1.2 Additional glossary terms
+
+- **CUBA_Theme**: The CUBA Angular Theme named in the Product Owner's brief.
+- **CUBA_Archive**: The original ZIP file of the CUBA_Theme as supplied by the Product Owner.
+- **CUBA_Working_Copy**: An extracted copy of the CUBA_Archive stored outside the repository working tree, used only for inspection.
+- **Inspection_Report**: The document `docs/architecture/frontend-cuba-inspection.md` that records the findings of the CUBA source inspection.
+- **Reuse_Matrix**: The table inside the Inspection_Report that maps each CUBA layout and component to a reuse decision.
+- **Integration_Recommendation**: The section of the Inspection_Report that compares the three options of OD-F20 and recommends one.
+- **Design_System_Document**: The document `docs/architecture/frontend-design-system.md`.
+
+### A1.3 Brief coverage table
+
+Each row of the Product Owner's new brief was checked against the existing requirements. "Covered" means no new requirement is added.
+
+| Brief item | Existing requirement IDs | Existing tasks | Result |
+|---|---|---|---|
+| Branding (logo, icons, palette) | 9.1, 9.6, OD-F15 (placeholders until supplied) | 15.1, 15.3 | Covered for token and placeholder handling. Gap: no written guide for applying a brand and no mapping to the chosen UI foundation. Added as Requirement 41. |
+| Design system | 9.1 to 9.7, 35 (component gallery), OD-F12 | 15.x, 28.8 | Covered for tokens, themes and gallery. Gap: no design-system document. Added as Requirement 41. |
+| Header and sidebar navigation | 6.3, 7.1, 7.2, 7.3, 7.7, 10.2 | 25.1, 25.2, 25.5, 25.7 | Covered. Layout visuals may change under OD-F20, behavior requirements stay. |
+| Responsive layouts | 7.1, 7.5, 7.6, 13.9 | 25.5, 11.8 | Covered. |
+| Localization readiness en, gu, hi | 13.1 to 13.10, glossary Supported_Locale, OD-F5 | 11.x | Covered. |
+| PWA | 22.1 to 22.6 | 31.x | Covered. |
+| Offline | 23.1 to 23.8, 7.7 | 32.x, 33.x | Covered. |
+| Camera adapter | 24.1, 24.2, 24.4 | 10.1, 10.2, 40.4 | Covered. |
+| Location (geolocation) adapter | 24.1, 24.2, 24.4 | 10.1, 10.2, 40.4 | Covered. |
+| Secure-storage adapter | 24.1, 24.6, 16.x, OD-F8 | 10.2, 40.3, 37.4 | Covered. |
+| Notification adapter | 24.1 and 24.8 (push readiness: registration, permission state, received-notification event, no provider) | 10.1 | Partly covered. Local and in-app notification display scope is not decided (`business-rules.md` lists notification scope as not decided) and 23.8 excludes push-driven work. No requirement added. Recorded as OD-F22. |
+| Unit, component and E2E testing | 10.8, 30.1 to 30.5, 31.1 to 31.6, 32.1 to 32.5 | 3.7, 13.x, 42.x | Covered. |
+| CUBA as mandatory primary UI foundation | None. OD-F3 and Requirement 9.5 chose Angular Material. | 15.1 | Conflict. Added as Requirements 38 to 40 and 42. |
+| CUBA source inspection, reuse matrix, integration recommendation | None | None | Added as Requirements 39 and 40. BLOCKED until the CUBA_Archive is supplied. |
+
+### A1.4 Additional requirements
+
+### Requirement 38: Change control for the UI foundation conflict
+
+**User Story:** As the Product Owner, I want the conflict between the implemented Angular Material foundation and the mandatory CUBA foundation handled as a change-control item, so that a locked decision is not changed silently.
+
+#### Acceptance Criteria
+
+1. THE Workspace SHALL record the OD-F3 and CUBA_Theme conflict as change-control item CC-PL001-01 in the design amendment and in a Proposed ADR, stating why the change is requested, the affected requirements, libraries and tests, and the alternatives (adopt CUBA_Theme fully, use CUBA_Theme as a styling and layout reference over the existing Angular Material kit, keep Angular Material and document the exception).
+2. WHILE OD-F20 has no recorded Product Owner decision, THE Workspace SHALL keep Angular Material and the existing `libs/frontend/shared/ui` wrapper unchanged.
+3. WHILE OD-F20 has no recorded Product Owner decision, THE Workspace SHALL add no CUBA_Theme code, style, asset or dependency to any project.
+4. WHEN the Product Owner records a decision on OD-F20, THE Workspace SHALL record it as a further amendment that cites CC-PL001-01 and SHALL leave the original OD-F3 text unchanged.
+5. WHEN OD-F20 selects an option other than keeping Angular Material, THE Workspace SHALL add a migration task list as a further amendment before any code change.
+
+### Requirement 39: CUBA source inspection
+
+**User Story:** As a technical lead, I want a documented inspection of the CUBA source before any adoption decision, so that the decision rests on evidence about compatibility, licensing and quality.
+
+#### Acceptance Criteria
+
+1. WHILE the CUBA_Archive has not been supplied, THE Workspace SHALL treat Requirements 39 and 40 as BLOCKED and SHALL record no inspection finding.
+2. WHEN the Product Owner supplies the CUBA_Archive, THE Workspace SHALL record its file name, size in bytes and SHA-256 checksum in the Inspection_Report before extraction.
+3. THE Workspace SHALL keep the CUBA_Archive byte-identical to the supplied file, and SHALL perform every inspection step on the CUBA_Working_Copy.
+4. THE Workspace SHALL store the CUBA_Working_Copy outside the repository working tree and SHALL NOT commit CUBA_Theme files unless OD-F21 records that the licence permits it.
+5. THE Inspection_Report SHALL record, with file-path evidence, a finding for each of these dimensions: Angular version; TypeScript version and compatibility with 5.9.x; runtime and development dependencies with versions; licence terms (permitted use, redistribution, number of projects or seats, attribution); layouts; components; navigation; styling and theming mechanism; routing; state management; build configuration; Nx compatibility; Capacitor compatibility; Electron compatibility.
+6. THE Inspection_Report SHALL label each dimension `verified`, `not applicable` or `unverified`, and SHALL NOT label a dimension `verified` without file-path evidence.
+7. IF the CUBA_Theme Angular major version differs from the Angular version locked by OD-F1, THEN THE Inspection_Report SHALL record the difference as a conflict and SHALL NOT recommend changing the Angular version except through OD-F1 change control.
+8. THE Inspection_Report SHALL record the result of attempting an install and an Angular build of the CUBA_Working_Copy with pnpm 12.5.1 on Node 24.
+9. THE Inspection_Report SHALL list each CUBA_Theme characteristic that conflicts with an existing requirement, citing the requirement ID, for these checks: `NgModule` use (5.2), zone-based change detection (5.3), runtime requests to third-party hosts including fonts and scripts (NFR-6, 13.6), literal color values in component styles (9.1), WCAG 2.2 AA results (10.1), bundle size (33.1) and `localStorage` or `document.cookie` use (2.5).
+
+### Requirement 40: Reuse matrix and integration recommendation
+
+**User Story:** As the Product Owner, I want a reuse matrix and a recommendation with trade-offs, so that I can choose how CUBA is integrated.
+
+#### Acceptance Criteria
+
+1. THE Reuse_Matrix SHALL contain one row per CUBA_Theme layout and per CUBA_Theme component that the Shell, the authentication screens, the state components or the form fields of PL-001 need.
+2. THE Reuse_Matrix SHALL give for each row the existing PL-001 counterpart, the accessibility status against WCAG 2.2 AA, the mapping to Design_Tokens, the localization readiness for `en`, `gu` and `hi`, any Capacitor or Electron concern, and one decision from `reuse as is`, `adapt`, `reference only` or `reject`, with a rationale.
+3. THE Integration_Recommendation SHALL compare the three options of OD-F20 on correctness against existing requirements, accessibility, bundle size, licensing, effort, and reversibility, and SHALL recommend one option.
+4. THE Integration_Recommendation SHALL list every existing requirement, library, test and task that changes under each option, including at least Requirements 5.2, 5.3, 9, 10, 13.6, 33 and NFR-6 and the libraries `shared/ui`, `shared/forms` and `core/layout`.
+5. THE Integration_Recommendation SHALL state that it takes effect only after the Product Owner records a decision on OD-F20.
+6. WHILE the CUBA_Archive has not been supplied, THE Workspace SHALL record no Reuse_Matrix row and no Integration_Recommendation.
+
+### Requirement 41: Design system documentation
+
+**User Story:** As a developer and designer, I want one document describing the design system, so that components and brand assets are applied consistently.
+
+#### Acceptance Criteria
+
+1. THE Design_System_Document SHALL list the Design_Tokens, every exported `shared/ui` component with its states and usage rules, the accessibility rules of Requirement 10 as they apply to components, the placeholder status of each brand asset, and the name of the UI foundation in force.
+2. WHEN an exported component of `libs/frontend/shared/ui` is not named in the Design_System_Document, THE CI_Pipeline SHALL fail a documentation check.
+3. WHEN the Product Owner supplies brand assets, THE Workspace SHALL apply them only through Design_Tokens and the manifest, and SHALL update the placeholder status in the Design_System_Document.
+4. WHEN OD-F20 is decided, THE Workspace SHALL add to the Design_System_Document the mapping from the chosen UI foundation to Design_Tokens.
+
+### Requirement 42: Conformance after a UI foundation change
+
+**User Story:** As a maintainer, I want any UI foundation change to keep the approved guarantees, so that adopting CUBA does not weaken accessibility, privacy or performance.
+
+#### Acceptance Criteria
+
+1. WHERE OD-F20 selects an option other than keeping Angular Material, THE Workspace SHALL keep every acceptance criterion of Requirements 2, 5, 9, 10, 13 and 33 and of NFR-6 satisfied by the existing automated tests before the change merges.
+2. WHERE OD-F20 selects an option other than keeping Angular Material, THE `libs/frontend/shared/ui` library SHALL remain the only library that imports the UI foundation, so that feature libraries do not import CUBA_Theme code directly.
+3. WHERE OD-F20 selects an option other than keeping Angular Material, THE Workspace SHALL keep the dependency additions inside the pnpm catalog and SHALL keep `pnpm install --frozen-lockfile` passing for all existing projects.
+
+### A1.5 Additional open decisions
+
+| ID | Decision | Recommendation |
+|---|---|---|
+| OD-F20 | UI foundation: (a) adopt CUBA_Theme fully, (b) use CUBA_Theme as a styling and layout reference over the existing Angular Material kit, (c) keep Angular Material and document the exception to the brief. Supersedes OD-F3 only when decided. | No recommendation until the Inspection_Report exists. Option (b) is the lowest-risk default to evaluate first, because it keeps the implemented, tested accessibility and boundary work, but this is a hypothesis, not a finding. |
+| OD-F21 | Whether CUBA_Theme licence terms allow committing theme files to this repository and shipping them in web, Capacitor and Electron builds | Decide after the licence is read in the Inspection_Report. |
+| OD-F22 | Scope of the notification adapter beyond push readiness (local notifications, in-app notification center) | Defer to the first feature spec that defines notification content. No change in PL-001. |
+
+### A1.6 Change log
+
+| ID | Change | Location | Existing text edited |
+|---|---|---|---|
+| A1-R-1 | Added Amendment A1 section | End of file | No |
+| A1-R-2 | Added glossary terms CUBA_Theme, CUBA_Archive, CUBA_Working_Copy, Inspection_Report, Reuse_Matrix, Integration_Recommendation, Design_System_Document | A1.2 | No |
+| A1-R-3 | Added brief coverage table | A1.3 | No |
+| A1-R-4 | Added Requirement 38 (change control, CC-PL001-01) | A1.4 | No |
+| A1-R-5 | Added Requirement 39 (CUBA source inspection, BLOCKED) | A1.4 | No |
+| A1-R-6 | Added Requirement 40 (reuse matrix and integration recommendation, BLOCKED) | A1.4 | No |
+| A1-R-7 | Added Requirement 41 (design system documentation) | A1.4 | No |
+| A1-R-8 | Added Requirement 42 (conformance after a UI foundation change, conditional) | A1.4 | No |
+| A1-R-9 | Added open decisions OD-F20, OD-F21, OD-F22. OD-F3 is unchanged and is superseded only if OD-F20 selects (a) or (b). | A1.5 | No |

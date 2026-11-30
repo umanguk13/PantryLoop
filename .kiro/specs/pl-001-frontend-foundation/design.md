@@ -364,3 +364,109 @@ In addition to the Product-Owner-facing table in `requirements.md`, this section
 | 35 | Library Catalogue (`shared/ui`); component gallery noted as a development-only route |
 | 36 | Cross-spec change requests; Test_Kit row |
 | 37 | Overview; this document and `tasks.md` are the artifacts it requires |
+
+
+## Amendment A1 (post-implementation review)
+
+Status: DRAFT, proposal. Nothing above this heading has been edited. This amendment responds to the Product Owner's brief that makes the CUBA Angular Theme the mandatory primary UI foundation. The CUBA archive is not in the workspace (searched), so nothing here describes CUBA's contents. Open questions are marked "to verify". Requirements are in `requirements.md`, Amendment A1 (Requirements 38 to 42). Locked and unchanged: pnpm 12.5.1, Node 24, Angular 21.2.x, TypeScript 5.9.x.
+
+### A1.1 Change-control item CC-PL001-01: OD-F3 versus CUBA (per `.kiro/steering/architecture.md`)
+
+**Why the change is requested.** The Product Owner's new brief names the CUBA Angular Theme as the mandatory primary UI foundation. OD-F3 chose Angular Material and CDK wrapped by `libs/frontend/shared/ui`, and task 15.1 implemented that choice. Both cannot be the primary foundation. Widening or replacing the UI kit is a change to an approved decision, so it needs explicit Product Owner approval. `tech.md` does not name a UI kit, so the technology baseline table is not itself changed by this item.
+
+**Status of implemented work.** Tasks 1 to 44 are complete and stay complete. No code is changed by this amendment.
+
+**Affected items (what changes depending on the option).**
+
+| Area | Items | Notes |
+|---|---|---|
+| Requirements | 5.2, 5.3 (standalone, zoneless), 9.1 to 9.7 (tokens, themes, wrapper, contrast), 10.x (WCAG 2.2 AA), 13.6 and 13.9 (self-hosted fonts, 40 percent expansion), 33.x (budgets), 4.8 (gallery excluded from production), 2.5 (no direct storage APIs), NFR-6 (no third-party runtime calls) | Each is a constraint a CUBA integration must still meet. |
+| Libraries | `shared/ui` (primary), `shared/forms`, `core/layout` (Shell), `apps/frontend/web` styles and build config | Feature libraries are unaffected because they import only `shared/ui` (Requirement 9.5). |
+| Tests | 15.4 contrast test, 16.3 state component tests, 25.6 Shell tests, 28.7 bundle budgets, 28.8 gallery test, 42.3 axe E2E, 11.8 pseudo-locale, 3.6 template lint | Re-run unchanged after any foundation change. |
+| Tasks | 15.1 to 15.4, 16.x, 25.x, 28.7, 28.8 | Completion status is not changed by this amendment. |
+
+**Alternatives.**
+
+| Option | Description | Expected effect (hypotheses, not findings) |
+|---|---|---|
+| (a) Adopt CUBA fully | CUBA replaces Angular Material as the component and layout base inside `shared/ui`. | Meets the brief literally. Largest rework of `shared/ui`, `core/layout` and tests. Risks: Angular and TypeScript version mismatch with OD-F1, NgModule or zone.js dependence, third-party runtime assets, accessibility gaps, licence limits on redistribution. All to verify. |
+| (b) CUBA as reference | Keep the Material kit and wrapper. Reproduce CUBA's layout, navigation and visual language through Design_Tokens and `shared/ui` components. | Keeps tested accessibility and boundary work. Smaller change. Departs from "mandatory primary foundation" unless the Product Owner accepts reference use. |
+| (c) Keep Material and document | No CUBA integration. Record the exception. | No rework. Does not meet the brief. Needs explicit Product Owner acceptance of the exception. |
+
+**Decision owner and gate.** Product Owner, recorded as OD-F20. Until recorded, Requirement 38.2 and 38.3 apply: Material stays, no CUBA content enters the repository. No recommendation is made here because the CUBA source has not been inspected.
+
+**Proposed ADR.** `docs/architecture/adr/0011-frontend-ui-foundation-cuba.md`, status Proposed (confirm the number against existing ADRs at write time).
+
+### A1.2 Inspection protocol (BLOCKED until the ZIP is supplied)
+
+1. Intake: record file name, size and SHA-256 of the CUBA_Archive. Mark the original read-only. Never open it for writing.
+2. Extract to a CUBA_Working_Copy outside the repository working tree (path recorded in the report, for example a user-profile scratch folder). Do not commit it unless OD-F21 permits.
+3. Inspect each dimension and record file-path evidence. Dimensions and the question to answer:
+
+| Dimension | Question to answer |
+|---|---|
+| Angular version | Which major and minor? Does it equal 21.2.x? |
+| TypeScript compatibility | Which TypeScript range? Compatible with 5.9.x? |
+| Dependencies | Which runtime and dev packages and versions? Which are deprecated, unmaintained or loaded from a network host? |
+| Licensing | Permitted use, redistribution in a repository and in app bundles, project or seat limits, attribution, third-party licences inside the package. |
+| Layouts | Which layout shells exist (header, sidebar, footer, customizer)? |
+| Components | Which component set? Standalone or NgModule? |
+| Navigation | How are menus defined and role-filtered? Can they consume `FeatureRouteConfig`? |
+| Styling and theming | Preprocessor, CSS variables or SCSS variables, dark mode, how colors are defined. Can they map to Design_Tokens? |
+| Routing | Route structure, guards, lazy loading. |
+| State management | Any store library or service state? |
+| Build configuration | Builder, bundler, assets, budgets, scripts, i18n. |
+| Nx compatibility | Can the code live as `shared/ui` inside the existing Nx workspace with tags and boundary rules? |
+| Capacitor compatibility | Any browser-only assumptions, absolute paths, CDN use. |
+| Electron compatibility | Any `file://` or CSP-hostile inline scripts, remote resources. |
+
+4. Run the conflict checks listed in Requirement 39.9 and record each as pass, fail or unverified.
+5. Attempt `pnpm install` and an Angular build of the working copy with pnpm 12.5.1 on Node 24, and record the result.
+6. Produce the Inspection_Report at `docs/architecture/frontend-cuba-inspection.md`, then the Reuse_Matrix and the Integration_Recommendation.
+
+### A1.3 Reuse_Matrix template
+
+| CUBA layout or component | PL-001 counterpart | WCAG 2.2 AA status | Token mapping | en/gu/hi readiness | Capacitor/Electron concern | Decision | Rationale |
+|---|---|---|---|---|---|---|---|
+| (to fill after inspection) | e.g. `core/layout` Shell, `shared/ui` state components, `shared/forms` fields | | | | | reuse as is, adapt, reference only, reject | |
+
+### A1.4 Design constraints any CUBA integration must meet
+
+- All CUBA imports live inside `libs/frontend/shared/ui` (and styles referenced by `apps/frontend/web`); feature libraries never import them (Requirements 9.5, 42.2).
+- Boundary rules and restricted-import rules (Requirement 2) stay unchanged. CUBA code must not use `localStorage`, `document.cookie` or `window.open` outside `core/platform`.
+- No runtime request to a third-party host. Fonts and icon sets are self-hosted and subset (Requirement 13.6, NFR-6).
+- Component stylesheets use Design_Tokens only. CUBA theme variables are mapped into tokens in one file (Requirement 9.1).
+- Angular stays 21.2.x. If CUBA needs another major, that goes through OD-F1 change control, which already notes that Angular 22 needs TypeScript 6.
+- Nx tags, `project.json` targets and the Library_Catalogue are updated in the same change (Requirement 1.5).
+
+### A1.5 Design System Document (Requirement 41)
+
+`docs/architecture/frontend-design-system.md` describes tokens, components, states, accessibility rules, brand placeholder status and the UI foundation in force. A Node script compares the exported components of `libs/frontend/shared/ui` with the names in the document and fails when one is missing, reusing the pattern of `tools/scripts/frontend-catalogue.test.mjs`. This is not a property-based test target (fixed artifact comparison), consistent with the Correctness Properties reflection above. No new correctness property is added by this amendment.
+
+### A1.6 Items checked and left unchanged
+
+Branding placeholders, header and sidebar navigation, responsive layouts, en/gu/hi readiness, PWA, offline, camera, geolocation and secure-storage adapters, and the unit, component and E2E testing layers are already specified and implemented. See the coverage table in `requirements.md` A1.3. The notification adapter beyond push readiness is not extended (OD-F22).
+
+### A1.7 Traceability additions
+
+| Requirement(s) | Design section |
+|---|---|
+| 38 | A1.1 |
+| 39 | A1.2 |
+| 40 | A1.3 |
+| 41 | A1.5 |
+| 42 | A1.4 |
+
+### A1.8 Change log
+
+| ID | Change | Location | Existing text edited |
+|---|---|---|---|
+| A1-D-1 | Added Amendment A1 section | End of file | No |
+| A1-D-2 | Added change-control item CC-PL001-01 (OD-F3 versus CUBA) with why, affected items and alternatives | A1.1 | No |
+| A1-D-3 | Added inspection protocol | A1.2 | No |
+| A1-D-4 | Added Reuse_Matrix template | A1.3 | No |
+| A1-D-5 | Added integration constraints | A1.4 | No |
+| A1-D-6 | Added design-system document design and check | A1.5 | No |
+| A1-D-7 | Recorded unchanged items | A1.6 | No |
+| A1-D-8 | Added traceability rows for Requirements 38 to 42 | A1.7 | No |
+| A1-D-9 | OD-F3 text above is unchanged. It is superseded only if OD-F20 selects option (a) or (b). | A1.1 | No |

@@ -557,7 +557,17 @@ Tasks marked **independent of PL-002** can be implemented and tested now against
     { "id": 98, "tasks": ["46.1"] },
     { "id": 99, "tasks": ["46.2"] },
     { "id": 100, "tasks": ["47.1", "47.2", "47.3", "47.4"] },
-    { "id": 101, "tasks": ["48"] }
+    { "id": 101, "tasks": ["48"] },
+    { "id": 102, "tasks": ["49.1", "49.4", "50.1", "53.1"] },
+    { "id": 103, "tasks": ["49.2", "50.2", "51.1", "51.2", "51.3", "53.2"] },
+    { "id": 104, "tasks": ["51.4"] },
+    { "id": 105, "tasks": ["52.1"] },
+    { "id": 106, "tasks": ["52.2"] },
+    { "id": 107, "tasks": ["52.3"] },
+    { "id": 108, "tasks": ["49.3", "53.3"] },
+    { "id": 109, "tasks": ["54.1"] },
+    { "id": 110, "tasks": ["54.2"] },
+    { "id": 111, "tasks": ["55"] }
   ]
 }
 ```
@@ -611,3 +621,87 @@ Requirement to tasks. Generated from the `_Requirements:` and `Validates:` lines
 | NFR-3 | 3.6, 4.5 |
 | NFR-4 | 11.2 |
 | NFR-6 | 42.5, 44.5 |
+
+
+## Amendment A1 (post-implementation review)
+
+Status: DRAFT, proposal. Nothing above this heading has been edited, and no existing task status is changed. New tasks continue after task 48 and are all unchecked. Tags: `PO-APPROVAL` means the task needs a recorded Product Owner decision before it starts. `BLOCKED` means it cannot start until the CUBA ZIP is supplied. The CUBA archive is not in the workspace, so no CUBA inspection has been done. Spec authoring only: these tasks are for later execution, none was run by this amendment.
+
+Existing task 48 ("Final checkpoint — PL-001 complete") predates this amendment. Whether PL-001 can close before the A1 tasks finish is a Product Owner decision (OD-F20 gates tasks 49 to 54).
+
+### Added tasks
+
+- [ ] 49. Change-control item CC-PL001-01 (OD-F3 versus CUBA) — PO-APPROVAL
+  - [ ] 49.1 Write the Proposed ADR `docs/architecture/adr/0011-frontend-ui-foundation-cuba.md` from design.md A1.1: why, affected requirements/libraries/tests, three alternatives, no recommendation until the Inspection_Report exists
+    - _Requirements: 38.1_
+  - [ ] 49.2 PO-APPROVAL: record the Product Owner decision on OD-F20 and OD-F21 as a further amendment that cites CC-PL001-01, leaving the OD-F3 text unchanged
+    - _Requirements: 38.4_
+  - [ ] 49.3 BLOCKED (on 49.2): if the decision is option (a) or (b), add a migration task list as a further amendment before any code change
+    - _Requirements: 38.5_
+  - [ ] 49.4 Add a guard test asserting that no file under `apps`, `libs` or `tools` references CUBA package names or CUBA asset paths while OD-F20 is undecided, and that `libs/frontend/shared/ui` still imports Angular Material
+    - _Requirements: 38.2, 38.3_
+
+- [ ] 50. CUBA archive intake — BLOCKED (CUBA ZIP not supplied)
+  - [ ] 50.1 BLOCKED: record the archive file name, size and SHA-256 in `docs/architecture/frontend-cuba-inspection.md`, mark the original read-only, and extract a CUBA_Working_Copy outside the repository working tree
+    - _Requirements: 39.1, 39.2, 39.3, 39.4_
+  - [ ] 50.2 BLOCKED: add a script `tools/scripts/verify-cuba-archive.mjs` that recomputes the SHA-256 of the original archive and fails if it differs from the recorded value, and a note in the report stating the working copy path
+    - _Requirements: 39.3_
+
+- [ ] 51. CUBA source inspection — BLOCKED (depends on 50.1)
+  - [ ] 51.1 BLOCKED: record findings with file-path evidence for Angular version, TypeScript compatibility, dependencies and versions, and licensing, labelling each `verified`, `not applicable` or `unverified`
+    - _Requirements: 39.5, 39.6, 39.7_
+  - [ ] 51.2 BLOCKED: record findings for layouts, components, navigation, styling and theming, routing, and state management
+    - _Requirements: 39.5, 39.6_
+  - [ ] 51.3 BLOCKED: record findings for build configuration, Nx compatibility, Capacitor compatibility and Electron compatibility, and the result of an install and build attempt with pnpm 12.5.1 on Node 24
+    - _Requirements: 39.5, 39.8_
+  - [ ] 51.4 BLOCKED: record the conflict checks against Requirements 5.2, 5.3, NFR-6, 13.6, 9.1, 10.1, 33.1 and 2.5 as pass, fail or unverified
+    - _Requirements: 39.9_
+
+- [ ] 52. Reuse matrix and integration recommendation — BLOCKED (depends on 51)
+  - [ ] 52.1 BLOCKED: fill the Reuse_Matrix per design.md A1.3 for each layout and component the Shell, authentication screens, state components and form fields need
+    - _Requirements: 40.1, 40.2_
+  - [ ] 52.2 BLOCKED: write the Integration_Recommendation comparing options (a), (b), (c) on correctness, accessibility, bundle size, licensing, effort and reversibility, listing every affected requirement, library, test and task for each option
+    - _Requirements: 40.3, 40.4, 40.5_
+  - [ ] 52.3 BLOCKED, PO-APPROVAL: present the report to the Product Owner and request the OD-F20 and OD-F21 decision (feeds 49.2)
+    - _Requirements: 40.5, 38.4_
+
+- [ ] 53. Design system documentation
+  - [ ] 53.1 Write `docs/architecture/frontend-design-system.md` covering Design_Tokens, every exported `shared/ui` component with states and usage rules, accessibility rules, brand placeholder status, and the UI foundation in force (Angular Material until OD-F20 says otherwise)
+    - _Requirements: 41.1, 41.3_
+  - [ ] 53.2 Add `tools/scripts/design-system-doc.test.mjs` that fails when an exported component of `libs/frontend/shared/ui` is not named in the document, and wire it into the existing frontend CI job and the `nx` test target of `shared-ui`
+    - _Requirements: 41.2_
+  - [ ] 53.3 BLOCKED (on 49.2): add the mapping from the chosen UI foundation to Design_Tokens to the document
+    - _Requirements: 41.4_
+
+- [ ] 54. Conformance after a UI foundation change — BLOCKED, PO-APPROVAL (depends on 49.3)
+  - [ ] 54.1 BLOCKED: implement the migration task list produced by 49.3 inside `libs/frontend/shared/ui` only, adding dependencies through the pnpm catalog
+    - _Requirements: 42.2, 42.3_
+  - [ ] 54.2 BLOCKED: re-run the existing contrast, state-component, Shell, bundle-budget, gallery, axe E2E, pseudo-locale, template-lint, boundary and secret-scan tests unchanged and report actual output
+    - _Requirements: 42.1_
+
+- [ ] 55. Checkpoint — Amendment A1 complete
+  - Ensure all tests pass for the tasks that were runnable. List every BLOCKED task still open and the missing input (CUBA ZIP, OD-F20, OD-F21). Ask the user if questions arise.
+
+### Amendment A1 task dependency graph
+
+Waves 102 to 111 were appended to the single Task Dependency Graph above (the format validator reads one graph). Waves 0 to 101 are unchanged. Tasks 49.2, 49.3, 50.x to 52.x and 54.x cannot start until their BLOCKED or PO-APPROVAL condition is met, so the waves are ordering only.
+
+### Amendment A1 traceability
+
+| Requirement | Tasks |
+|---|---|
+| 38 | 49.1, 49.2, 49.3, 49.4, 52.3 |
+| 39 | 50.1, 50.2, 51.1, 51.2, 51.3, 51.4 |
+| 40 | 52.1, 52.2, 52.3 |
+| 41 | 53.1, 53.2, 53.3 |
+| 42 | 54.1, 54.2 |
+
+### Amendment A1 change log
+
+| ID | Change | Location | Existing text edited |
+|---|---|---|---|
+| A1-T-1 | Added Amendment A1 section | End of file | No |
+| A1-T-2 | Added tasks 49 to 55 (all unchecked), tagged PO-APPROVAL or BLOCKED where they depend on a decision or the CUBA ZIP | Added tasks | No |
+| A1-T-3 | Appended dependency waves 102 to 111 to the existing graph JSON (additive only, waves 0 to 101 untouched) | Task Dependency Graph | Additive edit only |
+| A1-T-4 | Added traceability rows for Requirements 38 to 42 | A1 traceability | No |
+| A1-T-5 | Existing task statuses (including 45 in progress, 46, 47, 48) unchanged | None | No |
