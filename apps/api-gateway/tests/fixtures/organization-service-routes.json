@@ -1,0 +1,154 @@
+{
+  "service": "organization-service",
+  "source": "pl-003 requirements.md, API route inventory (ellipsis paths spelled out; document paths follow registry RT-07/RT-08, see C-17). /organizations/ping is the gateway routing probe from apps/api-gateway/openapi.yaml.",
+  "routes": [
+    {
+      "path": "/api/v1/organizations",
+      "methods": ["POST", "GET"]
+    },
+    {
+      "path": "/api/v1/organizations/ping",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/public-profile",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/profile",
+      "methods": ["PATCH"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/contacts",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/contacts/{contactId}",
+      "methods": ["PATCH", "DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/locations",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/locations/{locationId}",
+      "methods": ["PATCH", "DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/locations/{locationId}/storefront-designation",
+      "methods": ["PUT", "DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/service-areas",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/service-areas/{areaId}",
+      "methods": ["PATCH", "DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/capabilities",
+      "methods": ["GET", "PUT"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/capabilities/versions",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/members",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/members/{membershipId}",
+      "methods": ["PATCH", "DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/members/me/leave",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/invitations",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/invitations/{invitationId}",
+      "methods": ["DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/invitations/accept",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/verification",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/verification-cases",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/verification-cases/{caseId}/documents",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/documents/{documentId}",
+      "methods": ["DELETE"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/verification-cases/{caseId}/submit",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/documents/{documentId}/access",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/verification-cases",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/verification-cases/{caseId}/start-review",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/verification-cases/{caseId}/approve",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/verification-cases/{caseId}/reject",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/verification-cases/{caseId}/private-contacts",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/suspend",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/reactivate",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/status-history",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/organizations/accounts/{userId}/disable",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/accounts/{userId}/enable",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/organizations/{id}/audit-events",
+      "methods": ["GET"]
+    }
+  ]
+}

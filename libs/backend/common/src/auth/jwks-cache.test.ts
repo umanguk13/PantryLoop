@@ -128,3 +128,15 @@ test("rejects a non-positive ttl", () => {
     RangeError,
   );
 });
+
+test("inside the interval after a failed fetch with no unexpired key, getKey rethrows without fetching", async () => {
+  const s = setup(["a"], 60, 30);
+  s.setFail(true);
+  await assert.rejects(s.cache.getKey("a"), /jwks down/);
+  await assert.rejects(s.cache.getKey("b"), /jwks down/);
+  assert.equal(s.calls(), 1);
+  s.setFail(false);
+  s.advance(30_000);
+  assert.deepEqual(await s.cache.getKey("a"), { id: "a-material" });
+  assert.equal(s.calls(), 2);
+});

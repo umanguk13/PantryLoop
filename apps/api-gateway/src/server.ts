@@ -1,17 +1,27 @@
 import { registerGracefulShutdown } from "@pantryloop/backend-common";
-import { createApp } from "./app.ts";
-import { loadServiceConfig } from "./config/config.ts";
+import { buildAuthProvider, createApp } from "./app.ts";
+import { createAuditPublisher } from "./audit/audit-publisher.ts";
+import { collectConfigWarnings, loadServiceConfig } from "./config/config.ts";
 import { buildDependencyChecks } from "./observability/dependency-checks.ts";
 import { createObservability } from "./observability/observability.ts";
 
 const config = loadServiceConfig();
 const { logger, metrics } = createObservability(config);
+for (const warning of collectConfigWarnings(config)) logger.warn(warning);
+
+// One provider, so the app and the readiness check share the same JWKS cache.
+const authProvider = buildAuthProvider(config);
+
+// RabbitMQ publisher when RABBITMQ_URL is set, otherwise the log fallback (task 25.1).
+const auditPublisher = createAuditPublisher(config.RABBITMQ_URL, logger);
 
 const app = createApp({
   config,
   logger,
   metrics,
-  checks: buildDependencyChecks(config),
+  authProvider,
+  auditPublisher,
+  checks: buildDependencyChecks(config, authProvider),
   // Read only after the server is listening, so the later declaration is safe.
   isShuttingDown: () => shutdown.isShuttingDown(),
 });

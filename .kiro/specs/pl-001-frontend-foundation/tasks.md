@@ -415,26 +415,26 @@ Tasks marked **independent of PL-002** can be implemented and tested now against
   - [x] 44.8 Create `tools/scripts/frontend-secret-scan.mjs` and a Node test: scan the built web bundle, the Capacitor web assets and the Electron package for service-role key names, private key headers, bearer token literals and `SERVICE_IDENTITY` names, and fail on a match
     - _Requirements: 4.6_
 
-- [-] 45. Checkpoint — full CI green
+- [ ] 45. Checkpoint — full CI green
   - Run the complete CI workflow (or its local equivalent) end to end and confirm every gate from task 44 passes alongside the unchanged existing backend jobs. Ask the user if questions arise.
 
 - [ ] 46. Reconciliation task against the published PL-002 contract (runs once PL-002 publishes its OpenAPI delta)
-  - [~] 46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2
+  - [ ] 46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2
     - _Requirements: 36.3_
-  - [~] 46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome
+  - [ ] 46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome
     - _Requirements: 36.3, 36.4_
 
 - [ ] 47. Documentation
-  - [~] 47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites
+  - [ ] 47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites
     - _Requirements: 37.1_
-  - [~] 47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it
+  - [ ] 47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it
     - _Requirements: 37.2, 10.9, 35.1_
-  - [~] 47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder
+  - [ ] 47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder
     - _Requirements: 37.3_
-  - [~] 47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`
+  - [ ] 47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`
     - _Requirements: 37.4_
 
-- [~] 48. Final checkpoint — PL-001 complete
+- [ ] 48. Final checkpoint — PL-001 complete
   - Run the full workspace verification (`pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, the frontend-specific scripts from task 44, and the E2E suite). Report actual output. Ask the user if questions arise before closing the spec.
 
 ## Notes

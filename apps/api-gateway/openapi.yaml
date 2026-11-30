@@ -5,16 +5,198 @@ info:
   description: |
     Token validation, routing, request IDs, rate limits, versioning and the safe error envelope. No domain logic and no domain data.
 
-    This skeleton documents the operational endpoints and the safe error envelope only.
+    This document covers the operational endpoints, the identity endpoints (/api/v1/me, /api/v1/auth),
+    the shared request headers, the pagination convention and the safe error envelope.
     Domain endpoints under /api/v1 are added by the owning feature spec.
     Any request to an undocumented route returns 404 with the error envelope.
+
+    Stable error codes: UNAUTHENTICATED (401), TOKEN_EXPIRED (401), FORBIDDEN (403),
+    ORGANIZATION_SUSPENDED (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PAYLOAD_TOO_LARGE (413),
+    UNSUPPORTED_MEDIA_TYPE (415), VALIDATION_FAILED (400), BAD_REQUEST (400), RATE_LIMITED (429),
+    INTERNAL_ERROR (500), UPSTREAM_UNAVAILABLE (503), AUTH_PROVIDER_UNAVAILABLE (503), UPSTREAM_TIMEOUT (504).
+    A downstream service may return its own codes, which pass through unchanged.
 servers:
   - url: /
     description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
 tags:
   - name: operations
     description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: identity
+    description: Verified identity, memberships and active organization.
+  - name: auth
+    description: Session sign-in, refresh and logout, proxied to Supabase Auth.
 paths:
+  /api/v1/me:
+    get:
+      operationId: getMe
+      tags: [identity]
+      security:
+        - bearerAuth: []
+      summary: Current identity and memberships
+      description: |
+        Returns the verified user, the membership snapshot and the active organization.
+        `activeOrganizationId` comes from a valid `X-Active-Organization-Id` header, or from the
+        caller's only membership, otherwise it is null. An `X-Active-Organization-Id` value outside
+        the caller's memberships gives 403 FORBIDDEN. The response is never cacheable.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+        - $ref: "#/components/parameters/AcceptLanguage"
+      responses:
+        "200":
+          description: The caller's identity.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/me/active-organization:
+    post:
+      operationId: selectActiveOrganization
+      tags: [identity]
+      security:
+        - bearerAuth: []
+      summary: Validate an active organization
+      description: |
+        Stateless. Checks that the organization is one of the caller's memberships and returns the
+        `/api/v1/me` shape with it active. Nothing is stored. The client sends the value in
+        `X-Active-Organization-Id` on later requests. A non-member organization gives 403 FORBIDDEN.
+        This route is rate limited in the sensitive class.
+      parameters:
+        - $ref: "#/components/parameters/AcceptLanguage"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActiveOrganizationRequest"
+      responses:
+        "200":
+          description: The organization is a membership. Identity with that organization active.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/session:
+    post:
+      operationId: createSession
+      tags: [auth]
+      security: []
+      summary: Sign in
+      description: |
+        Exchanges credentials with Supabase Auth. `X-Client-Platform` selects the credential delivery mode.
+        Web (default) sets the refresh credential in an HttpOnly cookie and omits it from the body.
+        `capacitor` and `electron` receive it as `refreshToken` in the body.
+        Invalid credentials give 401 UNAUTHENTICATED. A provider outage or provider rate limit gives
+        503 AUTH_PROVIDER_UNAVAILABLE. Rate limited in the sensitive class. Never logs passwords or tokens.
+      parameters:
+        - $ref: "#/components/parameters/ClientPlatform"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignInRequest"
+      responses:
+        "200":
+          description: Session created.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            Set-Cookie:
+              $ref: "#/components/headers/RefreshCookie"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/refresh:
+    post:
+      operationId: refreshSession
+      tags: [auth]
+      security: []
+      summary: Refresh the session
+      description: |
+        Web mode: the refresh credential comes from the cookie, the body must be empty, and the
+        `Origin` header must exactly match an allowed origin (otherwise 403 FORBIDDEN). The new
+        refresh credential is set by cookie and is never returned in the body.
+        Capacitor and Electron mode: the body carries `refreshToken`, and the new one is returned in the body.
+        A missing cookie or a rejected credential gives 401 UNAUTHENTICATED.
+        A provider outage gives 503 AUTH_PROVIDER_UNAVAILABLE and leaves the session intact.
+      parameters:
+        - $ref: "#/components/parameters/ClientPlatform"
+      requestBody:
+        required: false
+        description: Required for capacitor and electron. Must be empty for web.
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+      responses:
+        "200":
+          description: Session refreshed.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            Set-Cookie:
+              $ref: "#/components/headers/RefreshCookie"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      security: []
+      summary: Sign out
+      description: |
+        Web mode requires an exact-match `Origin` and clears the refresh cookie. If a bearer access token
+        is sent, the Supabase session is signed out. An already invalid token is not an error.
+        The body must be empty.
+      parameters:
+        - $ref: "#/components/parameters/ClientPlatform"
+      responses:
+        "204":
+          description: Signed out. No body.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            Set-Cookie:
+              $ref: "#/components/headers/ClearedRefreshCookie"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+        default:
+          $ref: "#/components/responses/Error"
   /health:
     get:
       operationId: getHealth
@@ -108,7 +290,89 @@ paths:
         default:
           $ref: "#/components/responses/Error"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token. Missing or invalid gives 401 UNAUTHENTICATED, expired gives 401 TOKEN_EXPIRED.
+  parameters:
+    ActiveOrganizationId:
+      name: X-Active-Organization-Id
+      in: header
+      required: false
+      description: |
+        Active organization for organization-scoped routes. Validated against the caller's memberships
+        (403 FORBIDDEN otherwise). The gateway replaces any client value with the server-derived one
+        before forwarding. A suspended organization gives 403 ORGANIZATION_SUSPENDED on routes that need it.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        Sent on every mutating domain call, one value per user submission, reused on a retry.
+        Forwarded unchanged. The owning service validates and enforces it. Not interpreted by the gateway.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    AcceptLanguage:
+      name: Accept-Language
+      in: header
+      required: false
+      description: Active locale (en, gu, hi, optionally with region). Forwarded unchanged. Error messages are not localized, clients choose text by code.
+      schema:
+        type: string
+        example: gu-IN
+    ClientPlatform:
+      name: X-Client-Platform
+      in: header
+      required: false
+      description: Auth endpoints only. Selects the credential delivery mode. Missing or unknown means web. Never an authorization input.
+      schema:
+        type: string
+        enum: [web, capacitor, electron]
+        default: web
+    PageLimit:
+      name: limit
+      in: query
+      required: false
+      description: Page size, a positive integer. Default and maximum are set by the owning endpoint.
+      schema:
+        type: integer
+        minimum: 1
+    PageCursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from the previous page's nextCursor. Clients never parse it.
+      schema:
+        type: string
   headers:
+    NoStore:
+      description: Always no-store. The response must not be cached.
+      schema:
+        type: string
+        enum: [no-store]
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+        minimum: 0
+    RefreshCookie:
+      description: |
+        Web mode only. Sets the refresh credential cookie: HttpOnly, SameSite per configuration,
+        Secure outside local development, Path=/api/v1/auth. The name comes from AUTH_REFRESH_COOKIE_NAME.
+      schema:
+        type: string
+    ClearedRefreshCookie:
+      description: Web mode only. Clears the refresh credential cookie.
+      schema:
+        type: string
     CorrelationId:
       description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
       schema:
@@ -124,7 +388,140 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    RateLimited:
+      description: Rate limit exceeded. Code RATE_LIMITED. Retry after the number of seconds in Retry-After.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
   schemas:
+    Membership:
+      type: object
+      additionalProperties: false
+      required: [organizationId, organizationType, role, organizationStatus]
+      properties:
+        organizationId:
+          type: string
+        organizationType:
+          type: string
+          enum: [DONOR, NGO, DELIVERY_PARTNER]
+        role:
+          type: string
+          enum:
+            - PLATFORM_ADMIN
+            - DONOR_ADMIN
+            - DONOR_STAFF
+            - NGO_ADMIN
+            - NGO_STAFF
+            - DELIVERY_ADMIN
+            - DELIVERY_OPERATOR
+        organizationStatus:
+          type: string
+          enum: [PENDING, VERIFIED, REJECTED, SUSPENDED]
+    MeResponse:
+      type: object
+      additionalProperties: false
+      required:
+        [userId, provider, memberships, platformRoles, activeOrganizationId]
+      properties:
+        userId:
+          type: string
+        provider:
+          type: string
+        memberships:
+          type: array
+          items:
+            $ref: "#/components/schemas/Membership"
+        platformRoles:
+          type: array
+          description: >-
+            Membership-less platform roles (Amendment A1, R47). Empty when the caller holds none.
+            A caller with only `PLATFORM_ADMIN` has no memberships and a null activeOrganizationId.
+          items:
+            type: string
+            enum: [PLATFORM_ADMIN]
+        activeOrganizationId:
+          type: string
+          nullable: true
+    ActiveOrganizationRequest:
+      type: object
+      additionalProperties: false
+      required: [organizationId]
+      properties:
+        organizationId:
+          type: string
+          minLength: 1
+          maxLength: 128
+    SignInRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          minLength: 1
+          maxLength: 320
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 1024
+    RefreshRequest:
+      type: object
+      additionalProperties: false
+      description: Body mode (capacitor, electron) requires refreshToken. Web mode requires an empty object or no body.
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+          maxLength: 4096
+    SessionResponse:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiresAt]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          enum: [Bearer]
+        expiresAt:
+          type: string
+          description: Access token expiry.
+        refreshToken:
+          type: string
+          description: Only in body mode (capacitor, electron). Never present when the web cookie mode is used.
+    PageQuery:
+      description: |
+        Pagination convention (integration contract section 18, proposal). Reuse the PageLimit and
+        PageCursor parameters on list endpoints. Ordering is stable and defined by the owning service.
+        Cursors are opaque and are never placed in logged disclosure URLs.
+      type: object
+      properties:
+        limit:
+          type: integer
+          minimum: 1
+        cursor:
+          type: string
+    Page:
+      description: |
+        Pagination response envelope. A non-null nextCursor means more data exists. There is no total count.
+        Compose with allOf and a typed items array on each list endpoint.
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: {}
+        nextCursor:
+          type: string
+          nullable: true
     PingResponse:
       type: object
       additionalProperties: false

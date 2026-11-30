@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/schemas/service-token.schema.json",
+  "title": "ServiceTokenClaims",
+  "description": "Payload claims of a service token (compact JWS, typ service+jwt). Language-neutral contract for the Node and Python implementations (PL-002 R56, A1.D6). The protected header is described by $defs/header. Claims map one to one to ServiceIdentity.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["caller", "audience", "scopes", "expiresAt"],
+  "properties": {
+    "caller": {
+      "description": "Service directory name of the calling service, for example api-gateway.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "audience": {
+      "description": "Service directory name of the receiving service. Must be listed in service-scopes.json.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "maxLength": 64
+    },
+    "scopes": {
+      "description": "Scopes granted for this call. Each must be listed in service-scopes.json.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 16,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/scope" }
+    },
+    "expiresAt": {
+      "description": "Expiry as epoch seconds (UTC).",
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "$defs": {
+    "scope": {
+      "type": "string",
+      "pattern": "^[a-z]+:[a-z]+(-[a-z]+)*$",
+      "maxLength": 64
+    },
+    "header": {
+      "title": "ServiceTokenHeader",
+      "description": "Protected JWS header. alg comes from an asymmetric allowlist (HS* and none are never accepted). kid selects the verification key from SERVICE_IDENTITY_PUBLIC_KEYS.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["alg", "kid", "typ"],
+      "properties": {
+        "alg": { "enum": ["ES256"] },
+        "kid": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._-]{1,64}$"
+        },
+        "typ": { "const": "service+jwt" }
+      }
+    }
+  }
+}

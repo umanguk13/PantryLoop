@@ -8,7 +8,7 @@
     "test": {
       "executor": "nx:run-commands",
       "options": {
-        "command": "node --test src/contracts.test.ts",
+        "command": "node --test src/contracts.test.ts src/service-scopes.test.ts",
         "cwd": "libs/contracts"
       }
     },

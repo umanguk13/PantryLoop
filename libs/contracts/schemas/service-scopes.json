@@ -1,0 +1,127 @@
+{
+  "$comment": "Service identity catalog, equal to PL-002 requirements A1.5 (R58). Every scope is a PROPOSAL of its owning spec until the Product Owner accepts it (PL-003 OD-17, PL-007 OD-10, PL-008 OD-14 and OD-16, PL-002 OD-16). Names resolve C-08 as proposals only. Audiences and callers use service directory names.",
+  "version": 1,
+  "audiences": [
+    "organization-service",
+    "donation-service",
+    "matching-service",
+    "reservation-service",
+    "fulfillment-service",
+    "notification-service",
+    "impact-service",
+    "ai-intelligence-service"
+  ],
+  "callers": [
+    "api-gateway",
+    "organization-service",
+    "donation-service",
+    "matching-service",
+    "reservation-service",
+    "fulfillment-service",
+    "notification-service",
+    "impact-service",
+    "ai-intelligence-service"
+  ],
+  "scopes": [
+    {
+      "id": "SC-01",
+      "scope": "organization:read-membership",
+      "audiences": ["organization-service"],
+      "callers": [
+        "api-gateway",
+        "reservation-service",
+        "fulfillment-service",
+        "donation-service"
+      ],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-02",
+      "scope": "organization:read-snapshot",
+      "audiences": ["organization-service"],
+      "callers": ["reservation-service", "matching-service"],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-03",
+      "scope": "location:read-private",
+      "audiences": ["organization-service", "donation-service"],
+      "callers": ["fulfillment-service"],
+      "status": "blocked",
+      "blockedBy": "ADR-0002 is not Accepted"
+    },
+    {
+      "id": "SC-04",
+      "scope": "donation:read-reservability",
+      "audiences": ["donation-service"],
+      "callers": ["reservation-service"],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-05",
+      "scope": "donation:read-snapshot",
+      "audiences": ["donation-service"],
+      "callers": [
+        "reservation-service",
+        "matching-service",
+        "fulfillment-service",
+        "impact-service"
+      ],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-06",
+      "scope": "matching:evaluate",
+      "audiences": ["matching-service"],
+      "callers": ["reservation-service"],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-07",
+      "scope": "matching:read-policy",
+      "audiences": ["matching-service"],
+      "callers": ["reservation-service"],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-08",
+      "scope": "reservation:read-snapshot",
+      "audiences": ["reservation-service"],
+      "callers": [
+        "donation-service",
+        "matching-service",
+        "fulfillment-service"
+      ],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-09",
+      "scope": "fulfillment:read-snapshot",
+      "audiences": ["fulfillment-service"],
+      "callers": ["reservation-service", "impact-service"],
+      "status": "proposal"
+    },
+    {
+      "id": "SC-10",
+      "scope": "audit:read-bulk",
+      "audiences": [
+        "organization-service",
+        "donation-service",
+        "matching-service",
+        "reservation-service",
+        "fulfillment-service",
+        "notification-service"
+      ],
+      "callers": ["impact-service"],
+      "status": "proposal",
+      "note": "A1.5 says every Node domain service that owns an audit table. impact-service is the caller, so it is not listed as an audience. PL-009 API-002 and PL-010 define no internal route yet (C-10)."
+    }
+  ],
+  "gatewayOutbound": {
+    "$comment": "R57: the only call the Gateway signs a token for.",
+    "method": "GET",
+    "path": "/internal/v1/users/{userId}/membership-snapshot",
+    "audience": "organization-service",
+    "scopes": ["organization:read-membership"]
+  }
+}

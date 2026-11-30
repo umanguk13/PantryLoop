@@ -1,0 +1,34 @@
+{
+  "service": "ai-intelligence-service",
+  "source": "pl-005 requirements.md, API route inventory",
+  "routes": [
+    {
+      "path": "/api/v1/ai/analyze-food-image",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/ai/suggest-name-category",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/ai/generate-description",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/ai/suggest-listing",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/ai/analyses/{analysisId}/confirmation",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/ai/analyses",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/ai/analyses/{analysisId}",
+      "methods": ["GET"]
+    }
+  ]
+}

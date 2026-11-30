@@ -1,0 +1,78 @@
+{
+  "service": "impact-service",
+  "source": "pl-010 requirements.md and pl-011 requirements.md, API route inventories (audit and admin prefixes hosted here per registry RT-30 to RT-33)",
+  "routes": [
+    {
+      "path": "/api/v1/dashboards/donor",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/dashboards/ngo",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/dashboards/delivery",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/dashboards/platform",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/impact/summary",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/impact/time-series",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/impact/geography",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/impact/completed-donations",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/impact/exceptions",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/impact/audit-events",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/audit/events",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/audit/events/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/audit/sources",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/admin/cases",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/admin/cases/{caseKey}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/admin/restrictions",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/admin/dashboard/summary",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/admin/read-models/backfill",
+      "methods": ["POST"]
+    }
+  ]
+}

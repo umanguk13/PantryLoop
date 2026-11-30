@@ -1,0 +1,38 @@
+{
+  "service": "matching-service",
+  "source": "pl-006 requirements.md, API route inventory, plus the rebuild route of pl-006 tasks.md 8.3",
+  "routes": [
+    {
+      "path": "/api/v1/marketplace",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/marketplace/{donationId}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/matches/for-ngo",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/matches/for-donation/{donationId}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/match-policies",
+      "methods": ["GET", "POST"]
+    },
+    {
+      "path": "/api/v1/match-policies/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/match-policies/{id}/activate",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/match-policies/rebuild-projections",
+      "methods": ["POST"]
+    }
+  ]
+}

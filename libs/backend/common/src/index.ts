@@ -1,4 +1,6 @@
+export * from "./auth/auth-provider.ts";
 export * from "./auth/jwks-cache.ts";
+export * from "./auth/user-token-middleware.ts";
 export * from "./config.ts";
 export * from "./correlation.ts";
 export * from "./dependency-checks.ts";
@@ -13,4 +15,5 @@ export * from "./metrics.ts";
 export * from "./outbox.ts";
 export * from "./redaction.ts";
 export * from "./service-identity.ts";
+export * from "./service-identity-signer.ts";
 export * from "./shutdown.ts";

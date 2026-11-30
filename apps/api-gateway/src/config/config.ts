@@ -1,5 +1,6 @@
 import { baseConfigSchema, loadConfigOrExit } from "@pantryloop/backend-common";
 import { z } from "zod";
+import { assertSecretsOrExit } from "./secrets.ts";
 
 /** An empty value counts as not set, so Compose files can leave variables blank. */
 const optionalUrl = z.preprocess(
@@ -75,7 +76,11 @@ const algorithmList = z.preprocess(
     .optional(),
 );
 
-/** JSON map of service name to public key (PEM or JWK string). Values never appear in errors. */
+/**
+ * JSON map of service name to a list of `{ kid, publicKey }` (one or two
+ * entries, A1.D6), or to a single PEM string (legacy, kid "default"). Values
+ * never appear in errors.
+ */
 const publicKeyMap = z.preprocess(
   emptyToUndefined,
   z
@@ -88,7 +93,23 @@ const publicKeyMap = z.preprocess(
         return z.NEVER;
       }
     })
-    .pipe(z.record(z.string().min(1), z.string().min(1)))
+    .pipe(
+      z.record(
+        z.string().min(1),
+        z.union([
+          z.string().min(1),
+          z
+            .array(
+              z.object({
+                kid: z.string().regex(/^[A-Za-z0-9._-]{1,64}$/),
+                publicKey: z.string().min(1),
+              }),
+            )
+            .min(1)
+            .max(2),
+        ]),
+      ),
+    )
     .optional(),
 );
 
@@ -102,6 +123,11 @@ const publicKeyMap = z.preprocess(
  */
 export const serviceConfigSchema = baseConfigSchema.extend({
   REDIS_URL: optionalUrl,
+  RABBITMQ_URL: optionalUrl,
+
+  // Number of trusted reverse-proxy hops for X-Forwarded-For (R50). Unset means zero hops
+  // (the header is ignored). No value is invented here.
+  TRUSTED_PROXY_HOPS: optionalInt(0, 10),
 
   // Downstream base URLs, one per service (route table, R1)
   ORGANIZATION_SERVICE_URL: optionalUrl,
@@ -122,6 +148,19 @@ export const serviceConfigSchema = baseConfigSchema.extend({
     .default(5000),
   UPSTREAM_TIMEOUT_GENERAL_MS: optionalInt(100, 60000),
   UPSTREAM_TIMEOUT_SENSITIVE_MS: optionalInt(100, 60000),
+  // Timeout classes of Amendment A1 (R52). Unset falls back to UPSTREAM_TIMEOUT_MS.
+  UPSTREAM_TIMEOUT_AI_MS: optionalInt(100, 600000),
+  UPSTREAM_TIMEOUT_UPLOAD_MS: optionalInt(100, 600000),
+
+  // R55 (proposal, OD-13): 502 UPSTREAM_INVALID_RESPONSE for non-envelope 4xx/5xx bodies.
+  // Off until the Product Owner decides OD-13.
+  UPSTREAM_INVALID_RESPONSE_ENABLED: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
+  ),
 
   // Supabase Auth, server side only (R4, R35)
   SUPABASE_URL: optionalUrl,
@@ -132,6 +171,8 @@ export const serviceConfigSchema = baseConfigSchema.extend({
   JWT_ALGORITHMS_ALLOWED: algorithmList,
   JWT_CLOCK_SKEW_SECONDS: optionalInt(0, 300),
   JWKS_CACHE_TTL_SECONDS: optionalInt(1, 86400),
+  JWKS_REFRESH_MIN_INTERVAL_SECONDS: optionalInt(1, 86400),
+  JWKS_FETCH_TIMEOUT_MS: optionalInt(100, 60000),
 
   // Auth cookie (R37)
   AUTH_REFRESH_COOKIE_NAME: optionalString,
@@ -149,6 +190,14 @@ export const serviceConfigSchema = baseConfigSchema.extend({
   RATE_LIMIT_SENSITIVE_WINDOW_SECONDS: optionalInt(1, 86400),
   RATE_LIMIT_SENSITIVE_MAX: optionalInt(1, 1000000),
 
+  // Default JSON body limit in bytes (R24). No value is invented here; when unset the
+  // gateway falls back to the named constant in app.ts (Express's own 100kb default).
+  BODY_LIMIT_DEFAULT_BYTES: optionalInt(1, 104857600),
+  // Body override classes (R51). Unset falls back to the default limit.
+  BODY_LIMIT_UPLOAD_DOCUMENT_BYTES: optionalInt(1, 1073741824),
+  BODY_LIMIT_UPLOAD_IMAGE_BYTES: optionalInt(1, 1073741824),
+  BODY_LIMIT_UPLOAD_EVIDENCE_BYTES: optionalInt(1, 1073741824),
+
   // Organization context cache (R39)
   ORGANIZATION_CONTEXT_CACHE_TTL_SECONDS: optionalInt(0, 3600),
 
@@ -160,6 +209,26 @@ export const serviceConfigSchema = baseConfigSchema.extend({
 
 export type ServiceConfig = z.output<typeof serviceConfigSchema>;
 
-/** Validate the environment. Invalid configuration blocks startup. */
-export const loadServiceConfig = (): ServiceConfig =>
-  loadConfigOrExit(serviceConfigSchema);
+/**
+ * Startup warnings that do not block boot (A1.D5). The AI timeout must cover the
+ * worst-case provider chain, so a value below the default timeout is suspicious.
+ */
+export const collectConfigWarnings = (config: ServiceConfig): string[] => {
+  const warnings: string[] = [];
+  if (
+    config.UPSTREAM_TIMEOUT_AI_MS !== undefined &&
+    config.UPSTREAM_TIMEOUT_AI_MS < config.UPSTREAM_TIMEOUT_MS
+  ) {
+    warnings.push(
+      "UPSTREAM_TIMEOUT_AI_MS is below UPSTREAM_TIMEOUT_MS. It must be at least the worst-case duration of the AI provider chain published by PL-005.",
+    );
+  }
+  return warnings;
+};
+
+/** Validate the environment and secrets. Invalid configuration blocks startup. */
+export const loadServiceConfig = (): ServiceConfig => {
+  const config = loadConfigOrExit(serviceConfigSchema);
+  assertSecretsOrExit(config);
+  return config;
+};

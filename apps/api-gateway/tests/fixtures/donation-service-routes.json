@@ -1,0 +1,70 @@
+{
+  "service": "donation-service",
+  "source": "pl-004 requirements.md, API route inventory",
+  "routes": [
+    {
+      "path": "/api/v1/donations",
+      "methods": ["POST", "GET"]
+    },
+    {
+      "path": "/api/v1/donations/reference-data",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/donations/{id}",
+      "methods": ["GET", "PATCH"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/public",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/pickup-location",
+      "methods": ["PUT", "GET"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/images",
+      "methods": ["POST", "GET"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/images/{imageId}",
+      "methods": ["DELETE"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/images/{imageId}/access",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/publish",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/pause",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/resume",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/cancel",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/holds",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/holds/{holdId}",
+      "methods": ["DELETE"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/history",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/donations/{id}/audit-events",
+      "methods": ["GET"]
+    }
+  ]
+}

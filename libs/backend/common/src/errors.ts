@@ -33,10 +33,37 @@ export const badRequest = (
 ) => new AppError(400, "VALIDATION_FAILED", message, details);
 export const unauthorized = (message = "Authentication is required.") =>
   new AppError(401, "UNAUTHENTICATED", message);
+export const tokenExpired = (message = "The access token has expired.") =>
+  new AppError(401, "TOKEN_EXPIRED", message);
+export const authProviderUnavailable = (
+  message = "Authentication is temporarily unavailable.",
+) => new AppError(503, "AUTH_PROVIDER_UNAVAILABLE", message);
+export const rateLimited = (
+  message = "Too many requests. Try again later.",
+  details?: Record<string, unknown>,
+) => new AppError(429, "RATE_LIMITED", message, details);
 export const forbidden = (message = "You are not allowed to do this.") =>
   new AppError(403, "FORBIDDEN", message);
+export const organizationSuspended = (
+  message = "The organization is suspended.",
+) => new AppError(403, "ORGANIZATION_SUSPENDED", message);
 export const notFound = (message = "The resource was not found.") =>
   new AppError(404, "NOT_FOUND", message);
+
+/**
+ * Stable code for a downstream error response whose body is not the error envelope
+ * (PL-002 R55, proposal OD-13). The message never carries downstream content.
+ */
+export const UPSTREAM_INVALID_RESPONSE_CODE = "UPSTREAM_INVALID_RESPONSE";
+export const upstreamInvalidResponse = (
+  message = "The service returned an invalid response.",
+) => new AppError(502, UPSTREAM_INVALID_RESPONSE_CODE, message);
+
+/**
+ * `res.locals` key for the matched route template (for example `/api/v1/donations/{id}`).
+ * When set, `errorHandler` logs it instead of the expanded request path (PL-002 R63).
+ */
+export const ROUTE_TEMPLATE_LOCALS_KEY = "routeTemplate";
 
 const GENERIC_MESSAGE = "An unexpected error occurred.";
 
@@ -122,9 +149,11 @@ export function errorHandler(logger: Logger) {
     }
     const mapped = mapError(error);
     const correlationId = correlationIdOf(res);
+    const template: unknown = res.locals[ROUTE_TEMPLATE_LOCALS_KEY];
     const fields = {
       method: req.method,
-      path: req.path,
+      // A route template (set by a gateway) keeps expanded path parameters out of the log.
+      path: typeof template === "string" ? template : req.path,
       status: mapped.status,
       code: mapped.code,
     };

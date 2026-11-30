@@ -18,6 +18,7 @@ import {
   metricsMiddleware,
   notFoundHandler,
   requireServiceIdentity,
+  ROUTE_TEMPLATE_LOCALS_KEY,
 } from "./index.ts";
 import type { DependencyCheck } from "./index.ts";
 import { capturingLogger, closeServer, listen } from "./test-helpers.ts";
@@ -161,7 +162,12 @@ test("error envelope: contracts-valid, stable codes, no stack or internal text",
         assert.ok(!text.includes(leak), `${path} leaked ${leak}`);
       }
     }
-    const zod = await (await fetch(`${url}/zod?qty=-3`)).text();
+    // Fixed correlation id: a generated UUID could contain "-3" by chance.
+    const zod = await (
+      await fetch(`${url}/zod?qty=-3`, {
+        headers: { "x-correlation-id": "cid-9" },
+      })
+    ).text();
     assert.ok(!zod.includes("-3"), "submitted value echoed");
   });
   assert.ok(!raw.join("").includes("hunter2"));
@@ -282,4 +288,26 @@ test("service identity verifier double checks audience and scope", async () => {
   await assert.rejects(verifier.verify("t", { audience: "b" }), {
     reason: "unknown",
   });
+});
+
+test("errorHandler logs the route template from res.locals when set, else the request path", async () => {
+  const { logger, raw } = capturingLogger();
+  const app = express();
+  app.use(correlationIdMiddleware());
+  app.get("/with-template/:id", (_req, res, next) => {
+    res.locals[ROUTE_TEMPLATE_LOCALS_KEY] = "/with-template/{id}";
+    next(forbidden());
+  });
+  app.get("/plain/:id", (_req, _res, next) => {
+    next(forbidden());
+  });
+  app.use(errorHandler(logger));
+  await withApp(app, async (url) => {
+    await fetch(`${url}/with-template/SECRET-ID-1?x=1`);
+    await fetch(`${url}/plain/ID-2`);
+  });
+  const lines = raw.map((l) => JSON.parse(l) as Record<string, unknown>);
+  assert.equal(lines[0]?.["path"], "/with-template/{id}");
+  assert.ok(!raw[0]?.includes("SECRET-ID-1"));
+  assert.equal(lines[1]?.["path"], "/plain/ID-2");
 });

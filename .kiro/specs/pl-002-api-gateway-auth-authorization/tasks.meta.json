@@ -1,5 +1,34 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "2.4 Write property test for JWKS key rotation and cache-hit behavior": {
+      "status": "passed",
+      "lastRunTimestamp": 1796048970828
+    },
+    "10.4 Write property test for suspended-organization blocking": {
+      "status": "passed",
+      "lastRunTimestamp": 1796051426433
+    },
+    "20.3 Write property test for route resolution": {
+      "status": "passed",
+      "lastRunTimestamp": 1796053975890
+    },
+    "21.3 Write property test for access decisions": {
+      "status": "passed",
+      "lastRunTimestamp": 1796055690538
+    },
+    "22.2 Write property test for client address derivation": {
+      "status": "passed",
+      "lastRunTimestamp": 1796056032467
+    },
+    "23.4 Write property test for the body boundary per class": {
+      "status": "passed",
+      "lastRunTimestamp": 1796057823214
+    },
+    "26.2 Write property test for bounded refresh": {
+      "status": "passed",
+      "lastRunTimestamp": 1796060032286
+    }
+  },
   "executionHistory": {
     "1. Add gateway configuration for JWKS, CORS, rate limiting and service routing": [
       {
@@ -40,6 +69,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924775616
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048684411
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048913018
       }
     ],
     "2.3 Write property test for token classification and invalid-token uniformity": [
@@ -47,6 +86,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924775805
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048917628
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049042701
       }
     ],
     "2.4 Write property test for JWKS key rotation and cache-hit behavior": [
@@ -54,6 +103,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924776013
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048917842
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049043481
       }
     ],
     "2.5 Write unit test for the missing-`Authorization`-header scenario": [
@@ -61,6 +120,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924776217
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048918396
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049043917
       }
     ],
     "3.1 Create `apps/api-gateway/src/middleware/authn.ts` using the `AuthProvider` from task 2, attaching `VerifiedIdentity` to `res.locals.identity`, returning `unauthorized()`/`tokenExpired()` (new `AppError` helper for `TOKEN_EXPIRED`, added to `libs/backend/common/src/errors.ts`) per the design's AuthN sequence": [
@@ -68,6 +137,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924776524
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049130265
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049240303
       }
     ],
     "3.2 Create `libs/backend/common/src/auth/user-token-middleware.ts`: an Express middleware factory that takes an `AuthProvider`, extracts the bearer token, and attaches the verified identity or fails with `UNAUTHENTICATED` or `TOKEN_EXPIRED`, so each service can re-validate the user token itself (`security.md`). Export from `index.ts`. Task 3.1's `authn` reuses the same token-extraction function": [
@@ -75,6 +154,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924776984
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049051445
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049129248
       }
     ],
     "3.3 Write unit tests mounting the middleware in a throwaway Express app: valid token, missing header, expired token, wrong-role token, direct call without the Gateway": [
@@ -82,6 +171,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924777263
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049244316
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049394088
       }
     ],
     "4. Checkpoint — ensure authentication tests pass": [
@@ -89,6 +188,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924777453
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049398273
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049590095
       }
     ],
     "5.1 Create `apps/api-gateway/src/middleware/cors.ts` and `apps/api-gateway/src/middleware/security-headers.ts`": [
@@ -96,6 +205,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924777641
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049596676
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049790624
       }
     ],
     "5.2 Write property test for CORS allowlist exactness": [
@@ -103,6 +222,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924777825
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050008503
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050173633
       }
     ],
     "6.1 Create `apps/api-gateway/src/middleware/rate-limit.ts` and add a request body size limit": [
@@ -110,6 +239,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924778018
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049801098
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050002034
       }
     ],
     "6.2 Write property test for rate-limit threshold enforcement": [
@@ -117,6 +256,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924778216
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050008849
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050174474
       }
     ],
     "6.3 Write property test for the request body size boundary": [
@@ -124,6 +273,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924778422
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050009391
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050175190
       }
     ],
     "7. Checkpoint — ensure CORS, security header and rate-limit tests pass": [
@@ -131,6 +290,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924778592
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050274517
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050339455
       }
     ],
     "8.1 Create `apps/api-gateway/src/clients/organization-service-client.ts`": [
@@ -138,6 +307,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924778784
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049597123
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049791424
       }
     ],
     "8.2 Write property test for active-organization membership binding": [
@@ -145,6 +324,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924779022
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050009728
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050175876
       }
     ],
     "8.3 Create `apps/api-gateway/src/authorization/organization-context.ts`": [
@@ -152,6 +341,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924779247
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049801778
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050002670
       }
     ],
     "9.1 Create `apps/api-gateway/src/middleware/request-context.ts` and `apps/api-gateway/src/routes/me.ts`": [
@@ -159,6 +358,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924779414
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050343639
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050554920
       }
     ],
     "9.2 Write property test for `/api/v1/me` response correctness": [
@@ -166,6 +375,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924779613
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050561556
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050849884
       }
     ],
     "9.3 Write unit tests for the documented `/api/v1/me` and `/api/v1/me/active-organization` response shapes, including the zero-membership case": [
@@ -173,6 +392,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924779795
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050562571
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050850924
       }
     ],
     "9.4 Create `apps/api-gateway/src/auth/supabase-auth-client.ts`: a port with `signIn`, `refresh` and `signOut`, an HTTP implementation that calls Supabase Auth with `SUPABASE_URL` and `SUPABASE_ANON_KEY` (never the service-role key), and a test double. Supabase 4xx maps to `UNAUTHENTICATED`, network failure or 5xx maps to `AUTH_PROVIDER_UNAVAILABLE`. No request or response body reaches a log line": [
@@ -180,6 +409,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924779978
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050344883
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050556234
       }
     ],
     "9.5 Create `apps/api-gateway/src/routes/auth.ts` and `apps/api-gateway/src/auth/session-cookie.ts`: `POST /api/v1/auth/session`, `/refresh`, `/logout` with Zod-validated bodies, the `X-Client-Platform` mode selection (missing or unknown means `web`), cookie issuance (`HttpOnly`, `Secure` outside local dev, `SameSite`, path `/api/v1/auth`), the exact-match `Origin` check for cookie-mode refresh and logout, the rule that a cookie-presented refresh credential is never returned in a body, and `Cache-Control: no-store` on every response. Export the route factory. Task 10.1 mounts it and assigns the `sensitive` rate-limit class": [
@@ -187,6 +426,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924780211
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050564089
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050852556
       }
     ],
     "9.6 Write property test for credential delivery": [
@@ -194,6 +443,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924780435
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051230840
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051439129
       }
     ],
     "9.7 Write unit tests for the auth endpoints: sign-in, refresh and logout in both modes, Supabase rejection, Supabase outage, `no-store` header, and a log-capture assertion that no password or token value appears": [
@@ -201,6 +460,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924780619
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051231826
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051438886
       }
     ],
     "10.1 Create `apps/api-gateway/src/authorization/route-policy.ts` and `apps/api-gateway/src/middleware/authz.ts`": [
@@ -208,6 +477,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924780855
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050858397
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051226144
       }
     ],
     "10.2 Write property test for default-deny on unconfigured routes": [
@@ -215,6 +494,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924781073
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051232630
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051439489
       }
     ],
     "10.3 Write property test for RBAC decisions against declared policy": [
@@ -222,6 +511,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924781267
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051233279
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051440033
       }
     ],
     "10.4 Write property test for suspended-organization blocking": [
@@ -229,6 +528,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924781426
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051233890
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051440691
       }
     ],
     "11. Checkpoint — ensure authorization tests pass": [
@@ -236,6 +545,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924781629
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051444654
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051495187
       }
     ],
     "12.1 Extend `apps/api-gateway/src/middleware/downstream-proxy.ts` with the header allowlist": [
@@ -243,6 +562,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924781844
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051499381
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051653568
       }
     ],
     "12.2 Write property test for trusted-header server-derivation": [
@@ -250,6 +579,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924782065
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051973892
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052135986
       }
     ],
     "12.3 Write property test for the per-route timeout boundary": [
@@ -257,6 +596,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924782239
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051974560
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052136427
       }
     ],
     "12.4 Write unit tests extending the existing downstream-unavailable/timeout coverage to the new routes, and a test confirming any `/internal`-containing path (including percent-encoded) is rejected with 404 regardless of route configuration, and extend `tests/correlation.test.ts` so the correlation ID is echoed and forwarded on the new routes": [
@@ -264,6 +613,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924782410
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051975844
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052134396
       }
     ],
     "12.5 Extend the proxy to the full route table in `app.ts`": [
@@ -271,6 +630,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924782618
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051665653
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051873608
       }
     ],
     "12.6 Make the downstream timeout per-route": [
@@ -278,6 +647,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924782801
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051878241
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051970058
       }
     ],
     "13.1 Create `libs/backend/common/src/service-identity-signer.ts`": [
@@ -285,6 +664,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924782980
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049597514
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049791945
       }
     ],
     "13.2 Write property test for service-identity sign/verify round-trip and tamper detection": [
@@ -292,6 +681,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924783187
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050010139
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050176573
       }
     ],
     "13.3 Write property test for audience and scope matching exactness": [
@@ -299,6 +698,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924783386
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050177211
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050269945
       }
     ],
     "14. Checkpoint — ensure routing and service-identity tests pass": [
@@ -306,6 +715,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924783568
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052142238
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052218456
       }
     ],
     "15.1 Extend `apps/api-gateway/src/observability/dependency-checks.ts`": [
@@ -313,6 +732,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924783768
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051499879
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051653873
       }
     ],
     "15.2 Write property test for readiness aggregation by dependency criticality": [
@@ -320,6 +749,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924783986
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051976325
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052135148
       }
     ],
     "16.1 Create `apps/api-gateway/src/audit/audit-emitter.ts` and wire it into AuthN/AuthZ failures and admin actions": [
@@ -327,6 +766,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924784319
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052222681
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052473830
       }
     ],
     "16.2 Extend `downstream-proxy.ts` (task 12) to preserve `Cache-Control: no-store` and exclude such responses from logging": [
@@ -334,6 +783,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924784526
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052477846
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052572323
       }
     ],
     "16.3 Write property test for sensitive-value redaction across log, audit and no-store output channels": [
@@ -341,6 +800,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924784718
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052577057
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052727171
       }
     ],
     "16.4 Write property test for admin-action actor attribution": [
@@ -348,6 +817,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924784909
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052577482
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052728014
       }
     ],
     "17. Final checkpoint — ensure all gateway and common-library tests pass": [
@@ -355,6 +834,16 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924785072
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052728647
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052910887
       }
     ],
     "18. Update `apps/api-gateway/openapi.yaml` with the new paths and error codes": [
@@ -362,6 +851,706 @@
         "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
         "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
         "timestamp": 1795924785239
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052915231
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053136696
+      }
+    ],
+    "19. Extend gateway configuration for Amendment A1": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048668446
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053144440
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053305160
+      }
+    ],
+    "20.1 Create `apps/api-gateway/src/authorization/route-registry.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048668955
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053314989
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053737115
+      }
+    ],
+    "20.2 Create `apps/api-gateway/src/middleware/path-normalization.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048669175
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053741276
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053909772
+      }
+    ],
+    "20.3 Write property test for route resolution": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048669431
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796053918974
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054024056
+      }
+    ],
+    "20.4 Write property test for path-spelling bypass": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048669629
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054028475
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054129623
+      }
+    ],
+    "20.5 Write the registry consistency test and fixtures": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048670012
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054134910
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054466754
+      }
+    ],
+    "21.1 Add `platformRoles` to the Membership snapshot and `/api/v1/me`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048670271
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054471316
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054999908
+      }
+    ],
+    "21.2 Extend `apps/api-gateway/src/middleware/authz.ts` to evaluate access modes": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048670456
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055004347
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055589323
+      }
+    ],
+    "21.3 Write property test for access decisions": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048670666
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055593625
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055701400
+      }
+    ],
+    "21.4 Write unit tests for A34, A35 and A36": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048670878
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055705570
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055816079
+      }
+    ],
+    "22.1 Extend `apps/api-gateway/src/middleware/rate-limit.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048671099
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055820548
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055972563
+      }
+    ],
+    "22.2 Write property test for client address derivation": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048671428
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055976409
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796056043552
+      }
+    ],
+    "23.1 Add the streaming body-limit middleware": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048671608
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796056048120
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057201546
+      }
+    ],
+    "23.2 Apply timeout classes in `downstream-proxy.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048671812
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057206229
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057465678
+      }
+    ],
+    "23.3 [PO-APPROVAL OD-13 for the 502 part] Implement no-retry, the response header allowlist and invalid-upstream normalization": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048672005
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057477905
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057753039
+      }
+    ],
+    "23.4 Write property test for the body boundary per class": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048672223
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057760893
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057840132
+      }
+    ],
+    "23.5 Write property test for one attempt and response fidelity": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048672545
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796057845663
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058189933
+      }
+    ],
+    "23.6 Write unit tests for A37, A38, A39 and A45": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048672744
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058193681
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058429757
+      }
+    ],
+    "24.1 Add the contract files and the catalog test in `libs/contracts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048672944
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058435519
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058691745
+      }
+    ],
+    "24.2 Extend `JwtServiceIdentityVerifier` for `kid` and rotation": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048673128
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058695905
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058939190
+      }
+    ],
+    "24.3 Restrict the Gateway's outbound token to one call": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048673378
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058944084
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059125057
+      }
+    ],
+    "24.4 Write property test for service token verification and rotation": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048673552
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059129064
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059258621
+      }
+    ],
+    "25.1 [BLOCKED on PL-011 CR-CON-1 for the schema] Create the `AuditPublisher` port with RabbitMQ and in-memory implementations": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048673740
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059270538
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059462569
+      }
+    ],
+    "25.2 Extend `apps/api-gateway/src/observability/dependency-checks.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048673941
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059467030
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059648535
+      }
+    ],
+    "25.3 Write unit tests for A44 and the readiness combinations": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048674159
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059652434
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059744013
+      }
+    ],
+    "26.1 Extend `libs/backend/common/src/auth/jwks-cache.ts` and `auth-provider.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048674395
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059748635
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059956697
+      }
+    ],
+    "26.2 Write property test for bounded refresh": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048674591
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059961466
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060044022
+      }
+    ],
+    "26.3 Write unit tests for A40 and A41": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048674755
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060048607
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060309981
+      }
+    ],
+    "27.1 Validate secrets at startup": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048674945
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060314055
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060619769
+      }
+    ],
+    "27.2 Add the access log and authorization decision fields": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048675070
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060623807
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796061041590
+      }
+    ],
+    "27.3 Write tests for log content": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048675194
+      },
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796061045457
+      }
+    ],
+    "28. Wire the Amendment A1 middleware order in `app.ts`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048675335
+      }
+    ],
+    "29.1 Write the negative security suite": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048675507
+      }
+    ],
+    "29.2 Write the trusted-header spoof test over the whole registry": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048675694
+      }
+    ],
+    "29.3 Verify the dependency and security CI gate": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048675978
+      }
+    ],
+    "30. Extend `apps/api-gateway/openapi.yaml` for Amendment A1": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048676142
+      }
+    ],
+    "31. Checkpoint - ensure all Amendment A1 tests pass": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796048676309
+      }
+    ],
+    "2. Implement the `AuthProvider` port and JWKS-backed verifier": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049044030
+      }
+    ],
+    "3. Implement AuthN middleware (gateway) and the user-token middleware (shared)": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796049394426
+      }
+    ],
+    "5. Implement CORS and security headers": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050174055
+      }
+    ],
+    "6. Implement Redis-backed rate limiting and request size limits": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050175508
+      }
+    ],
+    "8. Implement the Organization Service consumer interface and the organization-context resolver": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050176185
+      }
+    ],
+    "13. Implement the real `ServiceIdentityVerifier` (signer + verifier) in `libs/backend/common`": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796050270447
+      }
+    ],
+    "9. Implement the request context builder, the `/api/v1/me` routes and the auth endpoints": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051439247
+      }
+    ],
+    "10. Implement the route policy table and AuthZ middleware": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796051440809
+      }
+    ],
+    "15. Extend readiness checks for JWKS and Redis": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052135269
+      }
+    ],
+    "12. Implement the header propagation allowlist and extend the downstream proxy to the full route table": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052136563
+      }
+    ],
+    "16. Implement the audit emitter and `Cache-Control: no-store` preservation": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796052728265
+      }
+    ],
+    "20. Implement the route registry, version check and path normalization": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796054466996
+      }
+    ],
+    "21. Implement access modes, platform roles and the suspended-organization mode": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796055816234
+      }
+    ],
+    "22. Implement per-entry rate classes and client address derivation": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796056043654
+      }
+    ],
+    "23. Implement the streaming proxy, body and timeout classes, and response handling": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796058429911
+      }
+    ],
+    "24. Implement the service token wire format, scope catalog and key rotation": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059258724
+      }
+    ],
+    "25. Implement the audit publisher and readiness additions": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796059744102
+      }
+    ],
+    "26. Harden JWKS refresh": [
+      {
+        "executionId": "cd5d591a-c102-453e-a23c-9db6d3b3791b",
+        "chatSessionId": "sess_a599f4d8-01a0-4894-8c91-e81efe72111c",
+        "timestamp": 1796060310166
       }
     ]
   }

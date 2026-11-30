@@ -225,6 +225,17 @@ CMD ["node", "src/server.ts"]
 }
 
 function configTs(p) {
+  // The gateway config grew in PL-002 (CORS, JWT, rate limits, service identity), so it is kept as a full template.
+  if (p.kind === "gateway") {
+    return readFileSync(
+      join(
+        repoRoot,
+        "tools/generators/node-service/templates",
+        "gateway-config.ts.tpl",
+      ),
+      "utf8",
+    );
+  }
   const optional = (key) => `  ${key}: optionalUrl,`;
   const keys =
     p.kind === "gateway"

@@ -17,3 +17,12 @@ rules:
   operation-operationId-unique: error
   operation-summary: error
   tag-description: error
+
+apis:
+  # The gateway document holds shared components (Idempotency-Key, pagination) for domain
+  # endpoints that the owning specs add later. No gateway operation consumes them yet
+  # (PL-002 task 18). Every other spec keeps no-unused-components as an error.
+  api-gateway@v1:
+    root: apps/api-gateway/openapi.yaml
+    rules:
+      no-unused-components: off

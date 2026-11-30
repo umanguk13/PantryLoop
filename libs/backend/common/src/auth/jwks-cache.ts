@@ -12,6 +12,8 @@
  * - A refresh replaces the whole key set, so keys removed upstream stop being served.
  * - `minRefreshIntervalSeconds` (default 0 = off) limits how often unknown `kid`
  *   values can force a network fetch.
+ * - Inside the interval after a failed fetch, with no unexpired key left, `getKey`
+ *   rethrows the last fetch error without fetching (provider unavailable, R61).
  * - Fetch failures are not swallowed. `getKey` rejects, so the caller can map the
  *   failure to an "auth provider unavailable" outcome instead of "invalid token".
  */
@@ -72,12 +74,22 @@ export function createJwksCache<K>(options: JwksCacheOptions<K>): JwksCache<K> {
   let inFlight: Promise<void> | undefined;
   let lastFetchAt: number | undefined;
   let fetchCount = 0;
+  // Last fetch error, kept until a fetch succeeds. Wrapped so a falsy error still counts.
+  let lastFailure: { readonly error: unknown } | undefined;
 
   const lookup = (kid: string): K | undefined => {
     const entry = entries.get(kid);
     return entry !== undefined && entry.expiresAt > now()
       ? entry.key
       : undefined;
+  };
+
+  const anyUnexpired = (): boolean => {
+    const t = now();
+    for (const entry of entries.values()) {
+      if (entry.expiresAt > t) return true;
+    }
+    return false;
   };
 
   const doFetch = async (): Promise<void> => {
@@ -88,9 +100,11 @@ export function createJwksCache<K>(options: JwksCacheOptions<K>): JwksCache<K> {
     try {
       fetched = await fetchKeys();
     } catch (error) {
+      lastFailure = { error };
       onFetch?.({ at: startedAt, ok: false, keyCount: 0 });
       throw error;
     }
+    lastFailure = undefined;
     const expiresAt = now() + ttlSeconds * 1000;
     const next = new Map<string, CachedEntry<K>>();
     for (const { kid, key } of fetched) {
@@ -117,18 +131,18 @@ export function createJwksCache<K>(options: JwksCacheOptions<K>): JwksCache<K> {
         minRefreshMs > 0 &&
         now() - lastFetchAt < minRefreshMs
       ) {
+        // Inside the interval no fetch happens. If the last fetch failed and no
+        // unexpired key remains, the key source is down: report that (provider
+        // unavailable) instead of a misleading "unknown key".
+        if (lastFailure !== undefined && !anyUnexpired()) {
+          throw lastFailure.error;
+        }
         return undefined;
       }
       await refresh();
       return lookup(kid);
     },
-    hasUnexpiredKey() {
-      const t = now();
-      for (const entry of entries.values()) {
-        if (entry.expiresAt > t) return true;
-      }
-      return false;
-    },
+    hasUnexpiredKey: anyUnexpired,
     refresh,
     get fetchCount() {
       return fetchCount;
