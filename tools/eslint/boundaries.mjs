@@ -15,6 +15,22 @@ const SERVICE_SCOPES = [
   "ai-intelligence",
 ];
 
+/**
+ * Frontend feature names (structure.md, libs/frontend/features). Add a name here
+ * when the frontend-feature generator creates a new feature library.
+ */
+export const FRONTEND_FEATURES = [
+  "donor",
+  "ngo",
+  "delivery",
+  "admin",
+  "donations",
+  "marketplace",
+  "reservations",
+  "fulfillment",
+  "impact",
+];
+
 const scopeConstraints = (scopes) =>
   scopes.map((scope) => ({
     sourceTag: `scope:${scope}`,
@@ -25,11 +41,38 @@ export const depConstraints = [
   // Cross-service isolation: one scope never imports another.
   ...scopeConstraints(SERVICE_SCOPES),
   ...scopeConstraints(["fixture-a", "fixture-b"]),
-  // Frontend placeholders (PL-001 replaces them with real projects).
+  // Frontend: no reach into libs/backend/common or libs/contracts (scope:shared).
   {
     sourceTag: "scope:frontend",
-    onlyDependOnLibsWithTags: ["scope:frontend", "scope:shared"],
+    onlyDependOnLibsWithTags: ["scope:frontend"],
   },
+  // Frontend layering: shared -> core -> feature -> app. Each layer may depend
+  // on itself and lower layers only. Mobile and desktop apps carry no layer tag.
+  { sourceTag: "layer:shared", onlyDependOnLibsWithTags: ["layer:shared"] },
+  {
+    sourceTag: "layer:core",
+    onlyDependOnLibsWithTags: ["layer:shared", "layer:core"],
+  },
+  {
+    sourceTag: "layer:feature",
+    onlyDependOnLibsWithTags: ["layer:shared", "layer:core", "layer:feature"],
+  },
+  {
+    sourceTag: "layer:app",
+    onlyDependOnLibsWithTags: [
+      "layer:shared",
+      "layer:core",
+      "layer:feature",
+      "layer:app",
+    ],
+  },
+  // Feature isolation: feature:<name> must not depend on another feature:<name>.
+  ...FRONTEND_FEATURES.map((name) => ({
+    sourceTag: `feature:${name}`,
+    notDependOnLibsWithTags: FRONTEND_FEATURES.filter(
+      (other) => other !== name,
+    ).map((other) => `feature:${other}`),
+  })),
   // Layering by type.
   { sourceTag: "type:lib", onlyDependOnLibsWithTags: ["type:lib"] },
   { sourceTag: "type:service", onlyDependOnLibsWithTags: ["type:lib"] },

@@ -7,8 +7,42 @@ packages:
   - "libs/backend/*"
   - "tools/*"
 
+# Single source for every @angular/* version (PL-001 Requirement 3.6). Bump all entries together.
+# Reference from package.json as "catalog:". Verified 2026-11-27 against the npm registry.
+catalog:
+  "@angular/animations": 21.2.26
+  "@angular/build": 21.2.26
+  "@angular/cli": 21.2.26
+  "@angular/common": 21.2.26
+  "@angular/compiler": 21.2.26
+  "@angular/compiler-cli": 21.2.26
+  "@angular/core": 21.2.26
+  "@angular/forms": 21.2.26
+  # Material and CDK are released on their own patch cadence (latest 21.2.x is 21.2.14, no 21.2.26). They track the core major.minor (21.2) and must match each other exactly.
+  "@angular/cdk": 21.2.14
+  "@angular/material": 21.2.14
+  "@angular/platform-browser": 21.2.26
+  "@angular/router": 21.2.26
+  "@angular/service-worker": 21.2.26
+  "@angular-devkit/core": 21.2.26
+  "@angular-devkit/schematics": 21.2.26
+  "@schematics/angular": 21.2.26
+
+# Transitive security pins. basic-ftp comes in through lighthouse > puppeteer-core > @puppeteer/browsers
+# > proxy-agent (PL-001 task 44.7); the patched release is API compatible.
+overrides:
+  basic-ftp: ">=6.2.1"
+
 allowBuilds:
   nx: true
   # Prisma CLI and engines download the schema engine binary on install (task 16).
   prisma: true
   "@prisma/engines": true
+  # Angular toolchain (PL-001 task 1). Install scripts denied: these packages ship prebuilt
+  # binaries through optional platform dependencies. Revisit if an Angular build fails without them.
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false
+  "@parcel/watcher": false
+  # Squirrel.Windows installer helper, unused (NSIS targets only).
+  electron-winstaller: false

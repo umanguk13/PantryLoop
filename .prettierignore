@@ -3,6 +3,10 @@ pnpm-lock.yaml
 .nx/
 dist/
 coverage/
+# Generated native projects and generated API types (PL-001).
+apps/frontend/mobile/android/
+apps/frontend/mobile/ios/
+libs/frontend/core/api/src/generated/
 # Editor and Kiro managed files (steering, specs, hooks).
 .kiro/
 .vscode/

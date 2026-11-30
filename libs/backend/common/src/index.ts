@@ -1,3 +1,4 @@
+export * from "./auth/jwks-cache.ts";
 export * from "./config.ts";
 export * from "./correlation.ts";
 export * from "./dependency-checks.ts";

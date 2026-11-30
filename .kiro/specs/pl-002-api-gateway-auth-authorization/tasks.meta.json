@@ -1,0 +1,368 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Add gateway configuration for JWKS, CORS, rate limiting and service routing": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924775083
+      },
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924797713
+      },
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795925079617
+      }
+    ],
+    "2.1 Create `libs/backend/common/src/auth/jwks-cache.ts` (shared so every service can verify user tokens): a `kid`-keyed cache with configurable TTL, a refresh-on-miss function, and a hook point for counting fetch calls (used by tests)": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924775432
+      },
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795925085656
+      },
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795925220671
+      }
+    ],
+    "2.2 Create `libs/backend/common/src/auth/auth-provider.ts`: the `AuthProvider` interface, `JwksAuthProvider` (verifies signature, issuer, audience, expiry, algorithm allowlist, clock skew using `jwks-cache.ts`, then requires a non-empty `sub` and `role` equal to `authenticated`, and ignores `jku`/`x5u`/`jwk` header values), and `TestAuthProvider` (generates an in-process test keypair and issues tokens for tests, no network calls, no production credentials). Export both from `libs/backend/common/src/index.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924775616
+      }
+    ],
+    "2.3 Write property test for token classification and invalid-token uniformity": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924775805
+      }
+    ],
+    "2.4 Write property test for JWKS key rotation and cache-hit behavior": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924776013
+      }
+    ],
+    "2.5 Write unit test for the missing-`Authorization`-header scenario": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924776217
+      }
+    ],
+    "3.1 Create `apps/api-gateway/src/middleware/authn.ts` using the `AuthProvider` from task 2, attaching `VerifiedIdentity` to `res.locals.identity`, returning `unauthorized()`/`tokenExpired()` (new `AppError` helper for `TOKEN_EXPIRED`, added to `libs/backend/common/src/errors.ts`) per the design's AuthN sequence": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924776524
+      }
+    ],
+    "3.2 Create `libs/backend/common/src/auth/user-token-middleware.ts`: an Express middleware factory that takes an `AuthProvider`, extracts the bearer token, and attaches the verified identity or fails with `UNAUTHENTICATED` or `TOKEN_EXPIRED`, so each service can re-validate the user token itself (`security.md`). Export from `index.ts`. Task 3.1's `authn` reuses the same token-extraction function": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924776984
+      }
+    ],
+    "3.3 Write unit tests mounting the middleware in a throwaway Express app: valid token, missing header, expired token, wrong-role token, direct call without the Gateway": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924777263
+      }
+    ],
+    "4. Checkpoint — ensure authentication tests pass": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924777453
+      }
+    ],
+    "5.1 Create `apps/api-gateway/src/middleware/cors.ts` and `apps/api-gateway/src/middleware/security-headers.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924777641
+      }
+    ],
+    "5.2 Write property test for CORS allowlist exactness": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924777825
+      }
+    ],
+    "6.1 Create `apps/api-gateway/src/middleware/rate-limit.ts` and add a request body size limit": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924778018
+      }
+    ],
+    "6.2 Write property test for rate-limit threshold enforcement": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924778216
+      }
+    ],
+    "6.3 Write property test for the request body size boundary": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924778422
+      }
+    ],
+    "7. Checkpoint — ensure CORS, security header and rate-limit tests pass": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924778592
+      }
+    ],
+    "8.1 Create `apps/api-gateway/src/clients/organization-service-client.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924778784
+      }
+    ],
+    "8.2 Write property test for active-organization membership binding": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924779022
+      }
+    ],
+    "8.3 Create `apps/api-gateway/src/authorization/organization-context.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924779247
+      }
+    ],
+    "9.1 Create `apps/api-gateway/src/middleware/request-context.ts` and `apps/api-gateway/src/routes/me.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924779414
+      }
+    ],
+    "9.2 Write property test for `/api/v1/me` response correctness": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924779613
+      }
+    ],
+    "9.3 Write unit tests for the documented `/api/v1/me` and `/api/v1/me/active-organization` response shapes, including the zero-membership case": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924779795
+      }
+    ],
+    "9.4 Create `apps/api-gateway/src/auth/supabase-auth-client.ts`: a port with `signIn`, `refresh` and `signOut`, an HTTP implementation that calls Supabase Auth with `SUPABASE_URL` and `SUPABASE_ANON_KEY` (never the service-role key), and a test double. Supabase 4xx maps to `UNAUTHENTICATED`, network failure or 5xx maps to `AUTH_PROVIDER_UNAVAILABLE`. No request or response body reaches a log line": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924779978
+      }
+    ],
+    "9.5 Create `apps/api-gateway/src/routes/auth.ts` and `apps/api-gateway/src/auth/session-cookie.ts`: `POST /api/v1/auth/session`, `/refresh`, `/logout` with Zod-validated bodies, the `X-Client-Platform` mode selection (missing or unknown means `web`), cookie issuance (`HttpOnly`, `Secure` outside local dev, `SameSite`, path `/api/v1/auth`), the exact-match `Origin` check for cookie-mode refresh and logout, the rule that a cookie-presented refresh credential is never returned in a body, and `Cache-Control: no-store` on every response. Export the route factory. Task 10.1 mounts it and assigns the `sensitive` rate-limit class": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924780211
+      }
+    ],
+    "9.6 Write property test for credential delivery": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924780435
+      }
+    ],
+    "9.7 Write unit tests for the auth endpoints: sign-in, refresh and logout in both modes, Supabase rejection, Supabase outage, `no-store` header, and a log-capture assertion that no password or token value appears": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924780619
+      }
+    ],
+    "10.1 Create `apps/api-gateway/src/authorization/route-policy.ts` and `apps/api-gateway/src/middleware/authz.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924780855
+      }
+    ],
+    "10.2 Write property test for default-deny on unconfigured routes": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924781073
+      }
+    ],
+    "10.3 Write property test for RBAC decisions against declared policy": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924781267
+      }
+    ],
+    "10.4 Write property test for suspended-organization blocking": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924781426
+      }
+    ],
+    "11. Checkpoint — ensure authorization tests pass": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924781629
+      }
+    ],
+    "12.1 Extend `apps/api-gateway/src/middleware/downstream-proxy.ts` with the header allowlist": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924781844
+      }
+    ],
+    "12.2 Write property test for trusted-header server-derivation": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924782065
+      }
+    ],
+    "12.3 Write property test for the per-route timeout boundary": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924782239
+      }
+    ],
+    "12.4 Write unit tests extending the existing downstream-unavailable/timeout coverage to the new routes, and a test confirming any `/internal`-containing path (including percent-encoded) is rejected with 404 regardless of route configuration, and extend `tests/correlation.test.ts` so the correlation ID is echoed and forwarded on the new routes": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924782410
+      }
+    ],
+    "12.5 Extend the proxy to the full route table in `app.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924782618
+      }
+    ],
+    "12.6 Make the downstream timeout per-route": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924782801
+      }
+    ],
+    "13.1 Create `libs/backend/common/src/service-identity-signer.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924782980
+      }
+    ],
+    "13.2 Write property test for service-identity sign/verify round-trip and tamper detection": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924783187
+      }
+    ],
+    "13.3 Write property test for audience and scope matching exactness": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924783386
+      }
+    ],
+    "14. Checkpoint — ensure routing and service-identity tests pass": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924783568
+      }
+    ],
+    "15.1 Extend `apps/api-gateway/src/observability/dependency-checks.ts`": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924783768
+      }
+    ],
+    "15.2 Write property test for readiness aggregation by dependency criticality": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924783986
+      }
+    ],
+    "16.1 Create `apps/api-gateway/src/audit/audit-emitter.ts` and wire it into AuthN/AuthZ failures and admin actions": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924784319
+      }
+    ],
+    "16.2 Extend `downstream-proxy.ts` (task 12) to preserve `Cache-Control: no-store` and exclude such responses from logging": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924784526
+      }
+    ],
+    "16.3 Write property test for sensitive-value redaction across log, audit and no-store output channels": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924784718
+      }
+    ],
+    "16.4 Write property test for admin-action actor attribution": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924784909
+      }
+    ],
+    "17. Final checkpoint — ensure all gateway and common-library tests pass": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924785072
+      }
+    ],
+    "18. Update `apps/api-gateway/openapi.yaml` with the new paths and error codes": [
+      {
+        "executionId": "6442bf5e-f50b-4fec-9d1d-95ed4583470c",
+        "chatSessionId": "sess_8992d257-85dc-40e4-9579-c9fdff58d5f2",
+        "timestamp": 1795924785239
+      }
+    ]
+  }
+}

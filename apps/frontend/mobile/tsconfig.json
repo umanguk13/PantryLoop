@@ -1,0 +1,12 @@
+{
+  "extends": "../../../tsconfig.frontend.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "module": "ESNext",
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": ["capacitor.config.ts", "src/**/*.ts"]
+}

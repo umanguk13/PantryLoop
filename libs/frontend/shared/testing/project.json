@@ -1,0 +1,30 @@
+{
+  "name": "shared-testing",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/frontend/shared/testing/src",
+  "tags": ["type:lib", "scope:frontend", "layer:core", "testOnly:true"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "libs/frontend/shared/testing"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "libs/frontend/shared/testing"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs",
+        "cwd": "libs/frontend/shared/testing"
+      }
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "extends": "../../../tsconfig.frontend.base.json",
+  "compilerOptions": {
+    "outDir": "../../../dist/out-tsc/apps/frontend/web-spec",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"]
+}

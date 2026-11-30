@@ -10,431 +10,431 @@ Tasks marked **independent of PL-002** can be implemented and tested now against
 
 ## Tasks
 
-- [ ] 1. Spike: confirm the Angular 21.2.x baseline and pin frontend tooling versions
+- [x] 1. Spike: confirm the Angular 21.2.x baseline and pin frontend tooling versions
   - Install `@angular/core`, `@angular/cli`, `@angular/build`, `@angular/compiler`, `@angular/compiler-cli`, `@angular/platform-browser`, `@angular/router`, `@angular/forms`, `@angular/common`, `@angular/animations`, `@angular/service-worker`, `rxjs`, `zone.js` at the versions resolved by OD-F1 (21.2.x), plus `@nx/angular` at a compatible version, in an isolated branch/commit
   - Run `pnpm install --frozen-lockfile=false` once to resolve the lockfile, then run `pnpm exec nx run-many -t typecheck lint test` for every existing backend project and confirm no regression
   - Record the exact resolved versions, the Node/TypeScript compatibility check, the installed Capacitor and Electron major versions, and the resulting Capacitor renderer origins on Android and iOS (for OD-F9 and the Gateway CORS allowlist) in `design.md`'s Open decisions section
   - Add a single pnpm catalog entry (or equivalent single-source version list) for all `@angular/*` packages per Requirement 3.6
   - _Requirements: 5.1, 5.4, 5.5, 3.6, 3.9_
 
-- [ ] 2. Checkpoint — confirm toolchain spike
+- [x] 2. Checkpoint — confirm toolchain spike
   - Run `pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test` for the whole workspace and confirm the existing backend suite is unaffected by the new frontend dependencies. Ask the user if questions arise before writing any Angular source file.
 
-- [ ] 3. Create the frontend tsconfig base and Nx generator scaffolding
-  - [ ] 3.1 Create `tsconfig.frontend.base.json` extending `tsconfig.base.json`, overriding only `module`, `moduleResolution`, `target`, `lib` (add `DOM`, `DOM.Iterable`), `composite`, `useDefineForClassFields` and `experimentalDecorators`/`angularCompilerOptions` as Angular requires, keeping every `strict*`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` flag
+- [x] 3. Create the frontend tsconfig base and Nx generator scaffolding
+  - [x] 3.1 Create `tsconfig.frontend.base.json` extending `tsconfig.base.json`, overriding only `module`, `moduleResolution`, `target`, `lib` (add `DOM`, `DOM.Iterable`), `composite`, `useDefineForClassFields` and `experimentalDecorators`/`angularCompilerOptions` as Angular requires, keeping every `strict*`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` flag
     - _Requirements: 3.2_
-  - [ ] 3.2 Add the `apps/frontend/web`, `libs/frontend/**` folder skeleton with `project.json` files declaring `tags: ["type:app"|"type:lib", "scope:frontend", "layer:<x>"]` per the Library Catalogue, each with `lint`, `typecheck`, `test` targets (and `build` only for `apps/frontend/web`)
+  - [x] 3.2 Add the `apps/frontend/web`, `libs/frontend/**` folder skeleton with `project.json` files declaring `tags: ["type:app"|"type:lib", "scope:frontend", "layer:<x>"]` per the Library Catalogue, each with `lint`, `typecheck`, `test` targets (and `build` only for `apps/frontend/web`)
     - _Requirements: 1.1, 1.2, 3.1, 1.3, 1.4, 5.6_
-  - [ ]* 3.3 Write a configuration test asserting every flag present in `tsconfig.base.json`'s `strict` family also appears, unweakened, in `tsconfig.frontend.base.json`
+  - [x] 3.3 Write a configuration test asserting every flag present in `tsconfig.base.json`'s `strict` family also appears, unweakened, in `tsconfig.frontend.base.json`
     - _Requirements: 3.3_
-  - [ ] 3.4 Create `tools/generators/frontend-feature/generate.mjs`, an Nx generator that scaffolds a new `libs/frontend/features/<name>` library with correct tags, alias, a `routes.ts` stub, a translation scope folder and a test file
+  - [x] 3.4 Create `tools/generators/frontend-feature/generate.mjs`, an Nx generator that scaffolds a new `libs/frontend/features/<name>` library with correct tags, alias, a `routes.ts` stub, a translation scope folder and a test file
     - _Requirements: 14.5_
-  - [ ] 3.5 Create `tools/scripts/frontend-catalogue.test.mjs`: compare the Nx project list under `apps/frontend`, `libs/frontend` and `tools/fixtures/boundary` with the Library_Catalogue table in `design.md`, check each library has a README with the six required headings, check each project declares the three required tags and a single `src/index.ts` public entry point (plus the named secondary entry points), and compare each library's exports with the catalogue's public API column
+  - [x] 3.5 Create `tools/scripts/frontend-catalogue.test.mjs`: compare the Nx project list under `apps/frontend`, `libs/frontend` and `tools/fixtures/boundary` with the Library_Catalogue table in `design.md`, check each library has a README with the six required headings, check each project declares the three required tags and a single `src/index.ts` public entry point (plus the named secondary entry points), and compare each library's exports with the catalogue's public API column
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 14.2, 14.6_
-  - [ ] 3.6 Enable Angular strict templates, strict injection parameters and strict input access modifiers in the frontend tsconfig, add the `angular-eslint` template accessibility rule set at error severity, and add generated native projects and generated API types to `.prettierignore`
+  - [x] 3.6 Enable Angular strict templates, strict injection parameters and strict input access modifiers in the frontend tsconfig, add the `angular-eslint` template accessibility rule set at error severity, and add generated native projects and generated API types to `.prettierignore`
     - _Requirements: 3.4, 3.5, 3.8_
-  - [ ] 3.7 Configure the Angular unit-test builder with Vitest and a shared `fast-check` helper that sets the minimum of 100 iterations, and enable a per-library coverage report without a numeric gate
+  - [x] 3.7 Configure the Angular unit-test builder with Vitest and a shared `fast-check` helper that sets the minimum of 100 iterations, and enable a per-library coverage report without a numeric gate
     - _Requirements: 30.1, 30.5_
 
-- [ ] 4. Extend Nx module boundary rules for the frontend
-  - [ ] 4.1 Extend `tools/eslint/boundaries.mjs`: remove `scope:shared` from `scope:frontend`'s `onlyDependOnLibsWithTags` (so frontend can no longer reach `libs/backend/common` or `libs/contracts`), add `layer:shared` → `layer:core` → `layer:feature` → `layer:app` ordering constraints, and add a `feature:<name>` isolation constraint. The import restrictions are task 4.5
+- [x] 4. Extend Nx module boundary rules for the frontend
+  - [x] 4.1 Extend `tools/eslint/boundaries.mjs`: remove `scope:shared` from `scope:frontend`'s `onlyDependOnLibsWithTags` (so frontend can no longer reach `libs/backend/common` or `libs/contracts`), add `layer:shared` → `layer:core` → `layer:feature` → `layer:app` ordering constraints, and add a `feature:<name>` isolation constraint. The import restrictions are task 4.5
     - _Requirements: 2.1, 2.2, 2.3, 21.6_
-  - [ ] 4.5 Add the restricted-import and restricted-API ESLint rules to the frontend lint configuration, forbidding `@capacitor/*` outside `libs/frontend/core/platform` and `apps/frontend/mobile`, `electron` outside `apps/frontend/desktop`, any `@supabase/*` import in the frontend, direct `localStorage`/`sessionStorage`/`indexedDB`/`document.cookie`/`window.open`/`window.location` assignment outside `libs/frontend/core/platform`, `HttpClient` outside `libs/frontend/core/api`, `libs/frontend/shared/testing` outside test files, and `@angular/*` in the `desktop-contract` entry point and `apps/frontend/desktop`
+  - [x] 4.5 Add the restricted-import and restricted-API ESLint rules to the frontend lint configuration, forbidding `@capacitor/*` outside `libs/frontend/core/platform` and `apps/frontend/mobile`, `electron` outside `apps/frontend/desktop`, any `@supabase/*` import in the frontend, direct `localStorage`/`sessionStorage`/`indexedDB`/`document.cookie`/`window.open`/`window.location` assignment outside `libs/frontend/core/platform`, `HttpClient` outside `libs/frontend/core/api`, `libs/frontend/shared/testing` outside test files, and `@angular/*` in the `desktop-contract` entry point and `apps/frontend/desktop`
     - _Requirements: 2.4, 2.5, 2.6, 2.7, 2.8_
-  - [ ] 4.2 Create ten deliberate-violation fixture pairs under `tools/fixtures/boundary/frontend-*` (one violating file, one compliant file, per rule in task 4.1) following the existing `tools/fixtures/boundary/{a,b}` pattern
+  - [x] 4.2 Create ten deliberate-violation fixture pairs under `tools/fixtures/boundary/frontend-*` (one violating file, one compliant file, per rule in task 4.1) following the existing `tools/fixtures/boundary/{a,b}` pattern
     - _Requirements: 2.9, 14.2_
-  - [ ] 4.3 Extend `tools/scripts/boundary-fixture.test.mjs` (or add a sibling `boundary-fixture-frontend.test.mjs`) asserting every new fixture fails lint with the expected rule and every compliant counterpart passes, and confirm the existing backend fixture assertions in the original file are unchanged
+  - [x] 4.3 Extend `tools/scripts/boundary-fixture.test.mjs` (or add a sibling `boundary-fixture-frontend.test.mjs`) asserting every new fixture fails lint with the expected rule and every compliant counterpart passes, and confirm the existing backend fixture assertions in the original file are unchanged
     - _Requirements: 2.9, 2.10_
-  - [ ] 4.4 Add a project-graph test asserting the frontend portion of the Nx dependency graph has no cycle
+  - [x] 4.4 Add a project-graph test asserting the frontend portion of the Nx dependency graph has no cycle
     - _Requirements: 14.1_
 
-- [ ] 5. Checkpoint — boundary rules enforced
+- [x] 5. Checkpoint — boundary rules enforced
   - Run `pnpm test:boundaries` (extended) and the graph-cycle test; ensure all pass before any frontend library gains real content. Ask the user if questions arise.
 
-- [ ] 6. Build `libs/frontend/shared/models`
-  - [ ] 6.1 Implement `ApiError`, `ApiErrorKind`, `Page<T>`, `PublicLocation`, `PrivateLocationDisclosure`, `Membership`, `RequestContext`, `PlatformRole`, `RuntimeConfig`, `AuthState` exactly as specified in `design.md`'s Data Models section, with no Angular import
+- [x] 6. Build `libs/frontend/shared/models`
+  - [x] 6.1 Implement `ApiError`, `ApiErrorKind`, `Page<T>`, `PublicLocation`, `PrivateLocationDisclosure`, `Membership`, `RequestContext`, `PlatformRole`, `RuntimeConfig`, `AuthState` exactly as specified in `design.md`'s Data Models section, with no Angular import
     - _Requirements: 29.2, 14.3, 29.1, 29.7_
-  - [ ]* 6.2 Write unit tests for type-guard/factory helpers on these models
+  - [x] 6.2 Write unit tests for type-guard/factory helpers on these models
     - _Requirements: 14.3_
-  - [ ] 6.3 Write unit tests asserting the marketplace view-model types contain no address, private coordinate, contact person, phone or email field, that no exported type combines public and private location fields, and that no component in `shared/ui` or `shared/forms` renders a phone number or email by default
+  - [x] 6.3 Write unit tests asserting the marketplace view-model types contain no address, private coordinate, contact person, phone or email field, that no exported type combines public and private location fields, and that no component in `shared/ui` or `shared/forms` renders a phone number or email by default
     - _Requirements: 29.1, 29.2, 29.7_
 
-- [ ] 7. Build `libs/frontend/shared/utilities`
-  - [ ] 7.1 Implement the redaction function (token/email/phone/address-like pattern matching, mirroring `libs/backend/common/src/redaction.ts`'s approach without importing it), a correlation-id generator, and the retry/backoff decision function described in `design.md`
+- [x] 7. Build `libs/frontend/shared/utilities`
+  - [x] 7.1 Implement the redaction function (token/email/phone/address-like pattern matching, mirroring `libs/backend/common/src/redaction.ts`'s approach without importing it), a correlation-id generator, and the retry/backoff decision function described in `design.md`
     - _Requirements: 18.3, 20.3, 20.4, 29.6, 14.4_
-  - [ ]* 7.2 Write property test for redaction soundness
+  - [x] 7.2 Write property test for redaction soundness
     - **Property 4: Sensitive values never survive redaction**
     - **Validates: Requirements 29.6**
-  - [ ]* 7.3 Write property test for the retry decision function
+  - [x] 7.3 Write property test for the retry decision function
     - **Property 7: Retry decisions depend only on method, status and attempt count**
     - **Validates: Requirements 20.3, 20.4**
 
-- [ ] 8. Build `libs/frontend/shared/validation`
-  - [ ] 8.1 Implement Zod schemas for `RuntimeConfig` and for the form-validation bridge contract used by task 14
+- [x] 8. Build `libs/frontend/shared/validation`
+  - [x] 8.1 Implement Zod schemas for `RuntimeConfig` and for the form-validation bridge contract used by task 14
     - _Requirements: 4.1, 11.1_
-  - [ ]* 8.2 Write unit tests for valid/invalid `RuntimeConfig` payloads
+  - [x] 8.2 Write unit tests for valid/invalid `RuntimeConfig` payloads
     - _Requirements: 4.2_
 
-- [ ] 9. Checkpoint — shared layer complete
+- [x] 9. Checkpoint — shared layer complete
   - Run `pnpm exec nx run-many -t lint typecheck test -p shared-models shared-utilities shared-validation` (or equivalent project names). Ask the user if questions arise.
 
-- [ ] 10. Build `libs/frontend/core/platform`: ports and web implementations
-  - [ ] 10.1 Define every Platform_Port interface and injection token listed in Requirement 24.1 (platform detection, secure storage, preferences, camera, geolocation, network status, permissions, external links, push readiness, lifecycle, window/safe-area)
+- [x] 10. Build `libs/frontend/core/platform`: ports and web implementations
+  - [x] 10.1 Define every Platform_Port interface and injection token listed in Requirement 24.1 (platform detection, secure storage, preferences, camera, geolocation, network status, permissions, external links, push readiness, lifecycle, window/safe-area)
     - _Requirements: 24.1, 24.8_
-  - [ ] 10.2 Implement the web adapter for every port (secure storage reporting `security-level: "none"`, preferences backed by a allowlisted-key wrapper over `localStorage` isolated inside this library, network status via `navigator.onLine`/online/offline events, external links via `window.open` with `noopener`, camera/geolocation via browser APIs, push readiness as `unsupported` by default)
+  - [x] 10.2 Implement the web adapter for every port (secure storage reporting `security-level: "none"`, preferences backed by a allowlisted-key wrapper over `localStorage` isolated inside this library, network status via `navigator.onLine`/online/offline events, external links via `window.open` with `noopener`, camera/geolocation via browser APIs, push readiness as `unsupported` by default)
     - _Requirements: 24.2, 24.4, 24.5, 24.6, 24.7_
-  - [ ] 10.3 Implement platform detection that selects the web implementation by default and dynamically imports a Capacitor or Electron implementation only when running on that platform
+  - [x] 10.3 Implement platform detection that selects the web implementation by default and dynamically imports a Capacitor or Electron implementation only when running on that platform
     - _Requirements: 24.2, 24.3_
-  - [ ] 10.5 Define the `Telemetry_Port` with a closed list of typed events (route templates only, never concrete URLs with identifiers), a no-op default implementation, redaction applied to every event by the function from task 7.1, and a structured JSON console logger that redacts and carries the request correlation ID
+  - [x] 10.5 Define the `Telemetry_Port` with a closed list of typed events (route templates only, never concrete URLs with identifiers), a no-op default implementation, redaction applied to every event by the function from task 7.1, and a structured JSON console logger that redacts and carries the request correlation ID
     - _Requirements: 8.1, 29.6, 33.4, 33.5, NFR-5_
-  - [ ]* 10.4 Write the shared port-contract test suite (one suite, parameterized over the web implementation now, extended to Capacitor and Electron fakes in tasks 40.6 and 37.5)
+  - [x] 10.4 Write the shared port-contract test suite (one suite, parameterized over the web implementation now, extended to Capacitor and Electron fakes in tasks 40.6 and 37.5)
     - _Requirements: 32.5_
 
-- [ ] 11. Build `libs/frontend/core/i18n`
-  - [ ] 11.1 Install and configure the chosen i18n library (Transloco, OD-F5) with lazy per-scope catalog loading, ICU plugin, an English `shell` scope catalog, and setting the document `lang` attribute on every locale change
+- [x] 11. Build `libs/frontend/core/i18n`
+  - [x] 11.1 Install and configure the chosen i18n library (Transloco, OD-F5) with lazy per-scope catalog loading, ICU plugin, an English `shell` scope catalog, and setting the document `lang` attribute on every locale change
     - _Requirements: 13.1, 13.3, 10.5_
-  - [ ] 11.2 Implement `Format_Service` using `Intl` for `en-IN`, `gu-IN`, `hi-IN`, defaulting the time zone to `Asia/Kolkata` from `RuntimeConfig`, with UTC parse/emit helpers at the display/input boundary
+  - [x] 11.2 Implement `Format_Service` using `Intl` for `en-IN`, `gu-IN`, `hi-IN`, defaulting the time zone to `Asia/Kolkata` from `RuntimeConfig`, with UTC parse/emit helpers at the display/input boundary
     - _Requirements: 13.7, 13.8_
-  - [ ] 11.3 Implement the missing-key fallback-to-English behavior, the non-production missing-key Telemetry_Port event, and a language selector model that lists only the locales present in `RuntimeConfig.enabledLocales`
+  - [x] 11.3 Implement the missing-key fallback-to-English behavior, the non-production missing-key Telemetry_Port event, and a language selector model that lists only the locales present in `RuntimeConfig.enabledLocales`
     - _Requirements: 13.4, 13.10_
-  - [ ] 11.4 Add a lint rule (or static check script) forbidding literal user-visible strings in templates/components outside translation-key usage
+  - [x] 11.4 Add a lint rule (or static check script) forbidding literal user-visible strings in templates/components outside translation-key usage
     - _Requirements: 13.2_
-  - [ ]* 11.5 Write unit tests for ICU plural/parameter messages and for the fallback behavior
+  - [x] 11.5 Write unit tests for ICU plural/parameter messages and for the fallback behavior
     - _Requirements: 13.3, 13.4_
-  - [ ] 11.8 Add a pseudo-locale build profile that expands every string by 40 percent and a component test that renders the Shell and each state component under it without clipping or overlap
+  - [x] 11.8 Add a pseudo-locale build profile that expands every string by 40 percent and a component test that renders the Shell and each state component under it without clipping or overlap
     - _Requirements: 13.9_
-  - [ ] 11.6 Add the key-consistency CI script comparing code usage, the English catalog, and other locale catalogs
+  - [x] 11.6 Add the key-consistency CI script comparing code usage, the English catalog, and other locale catalogs
     - _Requirements: 13.5_
-  - [ ] 11.7 Source and subset self-hosted fonts for Latin, Gujarati and Devanagari scripts by `unicode-range`, loaded with no third-party network request
+  - [x] 11.7 Source and subset self-hosted fonts for Latin, Gujarati and Devanagari scripts by `unicode-range`, loaded with no third-party network request
     - _Requirements: 13.6_
 
-- [ ] 12. Checkpoint — platform and i18n layers complete
+- [x] 12. Checkpoint — platform and i18n layers complete
   - Run lint/typecheck/test for `core/platform` and `core/i18n`. Ask the user if questions arise.
 
-- [ ] 13. Build `libs/frontend/shared/testing` (Test_Kit)
-  - [ ] 13.1 Implement a fake `AuthAdapter`, fake implementations of every Platform_Port, a deterministic clock and ID generator, and an axe-core test helper
+- [x] 13. Build `libs/frontend/shared/testing` (Test_Kit)
+  - [x] 13.1 Implement a fake `AuthAdapter`, fake implementations of every Platform_Port, a deterministic clock and ID generator, and an axe-core test helper
     - _Requirements: 30.2_
-  - [ ] 13.2 Implement mock-gateway request handlers and Contract_Fixtures for `/api/v1/auth/session`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`, `/api/v1/me`, `/api/v1/me/active-organization`, and one fixture per stable error code in Requirement 19.3, shaped from `docs/architecture/PL-001-PL-002-INTEGRATION-CONTRACT.md`
+  - [x] 13.2 Implement mock-gateway request handlers and Contract_Fixtures for `/api/v1/auth/session`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`, `/api/v1/me`, `/api/v1/me/active-organization`, and one fixture per stable error code in Requirement 19.3, shaped from `docs/architecture/PL-001-PL-002-INTEGRATION-CONTRACT.md`
     - _Requirements: 36.1, 36.2_
-  - [ ] 13.3 Add a bundle-content test asserting no production or native build output references `libs/frontend/shared/testing`
+  - [x] 13.3 Add a bundle-content test asserting no production or native build output references `libs/frontend/shared/testing`
     - _Requirements: 30.3_
 
-- [ ] 14. Build `libs/frontend/shared/forms` and the Zod-to-form bridge
-  - [ ] 14.1 Implement the Zod-schema-to-form-control converter and the accessible form field components (label, hint, error, required state)
+- [x] 14. Build `libs/frontend/shared/forms` and the Zod-to-form bridge
+  - [x] 14.1 Implement the Zod-schema-to-form-control converter and the accessible form field components (label, hint, error, required state)
     - _Requirements: 11.1, 11.2, 11.4_
-  - [ ] 14.2 Implement the `VALIDATION_FAILED` `details` to form-control mapping and the double-submission guard
+  - [x] 14.2 Implement the `VALIDATION_FAILED` `details` to form-control mapping and the double-submission guard
     - _Requirements: 11.3, 11.5_
-  - [ ]* 14.3 Write component tests for field error announcement (`aria-describedby`, `aria-invalid`, focus-on-submit)
+  - [x] 14.3 Write component tests for field error announcement (`aria-describedby`, `aria-invalid`, focus-on-submit)
     - _Requirements: 10.7_
 
-- [ ] 15. Build `libs/frontend/shared/ui`: design tokens and theming
-  - [ ] 15.1 Install and wrap the chosen component kit (Angular Material + CDK, OD-F3); define Design_Tokens as CSS custom properties for color, spacing, typography, radius, elevation, motion, z-index and breakpoints with no literal color value in any component stylesheet
+- [x] 15. Build `libs/frontend/shared/ui`: design tokens and theming
+  - [x] 15.1 Install and wrap the chosen component kit (Angular Material + CDK, OD-F3); define Design_Tokens as CSS custom properties for color, spacing, typography, radius, elevation, motion, z-index and breakpoints with no literal color value in any component stylesheet
     - _Requirements: 9.1, 9.5_
-  - [ ] 15.2 Implement light/dark theme selection via `prefers-color-scheme` with a persisted override through the preferences port, a `forced-colors: active` adaptation, and a `prefers-reduced-motion: reduce` adaptation
+  - [x] 15.2 Implement light/dark theme selection via `prefers-color-scheme` with a persisted override through the preferences port, a `forced-colors: active` adaptation, and a `prefers-reduced-motion: reduce` adaptation
     - _Requirements: 9.2, 9.3, 9.4_
-  - [ ] 15.3 Mark placeholder brand tokens (logo, icon set, palette) in the token files and a manifest comment
+  - [x] 15.3 Mark placeholder brand tokens (logo, icon set, palette) in the token files and a manifest comment
     - _Requirements: 9.6_
-  - [ ]* 15.4 Write an automated contrast-ratio test over every foreground/background token pair
+  - [x] 15.4 Write an automated contrast-ratio test over every foreground/background token pair
     - _Requirements: 9.7_
 
-- [ ] 16. Build `libs/frontend/shared/ui`: state components
-  - [ ] 16.1 Implement loading, empty, error, offline and forbidden state components with the fixed API from `design.md`, each usable in a card, a list and a full page
+- [x] 16. Build `libs/frontend/shared/ui`: state components
+  - [x] 16.1 Implement loading, empty, error, offline and forbidden state components with the fixed API from `design.md`, each usable in a card, a list and a full page
     - _Requirements: 8.2, 8.3, 8.4, 8.5_
-  - [ ] 16.2 Wire the error state component to render a message from `ApiError.i18nKey`, never `ApiError`'s raw server message
+  - [x] 16.2 Wire the error state component to render a message from `ApiError.i18nKey`, never `ApiError`'s raw server message
     - _Requirements: 8.5, 8.7_
-  - [ ]* 16.3 Write component tests for each state component's accessible name, `aria-busy` and keyboard operability
+  - [x] 16.3 Write component tests for each state component's accessible name, `aria-busy` and keyboard operability
     - _Requirements: 10.3, 10.4_
 
-- [ ] 17. Checkpoint — shared UI and forms complete
+- [x] 17. Checkpoint — shared UI and forms complete
   - Run lint/typecheck/test for `shared/ui`, `shared/forms`, `shared/testing`. Ask the user if questions arise.
 
-- [ ] 18. Build `libs/frontend/core/auth`: `AuthAdapter` port and web `SessionStrategy`
-  - [ ] 18.1 Define the `AuthAdapter` interface (`login`, `logout`, `restoreSession`, `refresh`, `getAccessToken`, `switchOrganization`, `authState`, `context`, `activeOrganization`, `sessionEvents`) and the `SessionStrategy` interface per platform
+- [x] 18. Build `libs/frontend/core/auth`: `AuthAdapter` port and web `SessionStrategy`
+  - [x] 18.1 Define the `AuthAdapter` interface (`login`, `logout`, `restoreSession`, `refresh`, `getAccessToken`, `switchOrganization`, `authState`, `context`, `activeOrganization`, `sessionEvents`) and the `SessionStrategy` interface per platform
     - _Requirements: 15.1, 15.2, 15.5, 15.4, 16.10_
-  - [ ] 18.2 Implement the web `SessionStrategy`: access token in memory only, no refresh-token read/write from JavaScript-accessible storage, `credentials: include` only on the Gateway auth endpoints; this is the one file in the frontend allowed to be shaped around the Gateway's cookie-based refresh flow (no direct `@supabase/*` import is needed here because the web strategy never talks to Supabase directly, consistent with ADR-0008 decision 6)
+  - [x] 18.2 Implement the web `SessionStrategy`: access token in memory only, no refresh-token read/write from JavaScript-accessible storage, `credentials: include` only on the Gateway auth endpoints; this is the one file in the frontend allowed to be shaped around the Gateway's cookie-based refresh flow (no direct `@supabase/*` import is needed here because the web strategy never talks to Supabase directly, consistent with ADR-0008 decision 6)
     - _Requirements: 16.1, 16.2, 4.7, 18.6_
-  - [ ] 18.3 Implement single-flight refresh scheduling, the proactive-refresh timer with a safety margin from configuration, and the `sessionEnded`/`reauthRequired` transitions. On web, take a cross-tab lock (Web Locks API where available) around refresh so two tabs do not race on the single-use refresh cookie
+  - [x] 18.3 Implement single-flight refresh scheduling, the proactive-refresh timer with a safety margin from configuration, and the `sessionEnded`/`reauthRequired` transitions. On web, take a cross-tab lock (Web Locks API where available) around refresh so two tabs do not race on the single-use refresh cookie
     - _Requirements: 16.6, 16.7, 16.8, 15.6_
-  - [ ] 18.4 Implement `restoreSession` against `/api/v1/me` via `core/api` (built in task 19) and the Test_Kit fixtures from task 13
+  - [x] 18.4 Implement `restoreSession` against `/api/v1/me` via `core/api` (built in task 19) and the Test_Kit fixtures from task 13
     - _Requirements: 15.3, 15.7, 21.5_
-  - [ ]* 18.5 Write unit tests for single-flight refresh under concurrent calls, refresh failure clearing state, and session restore success/failure
+  - [x] 18.5 Write unit tests for single-flight refresh under concurrent calls, refresh failure clearing state, and session restore success/failure
     - _Requirements: 16.6, 16.7_
 
-- [ ] 19. Build `libs/frontend/core/api`: `API_Client` and `Error_Normalizer`
-  - [ ] 19.1 Implement the `Error_Normalizer`: maps the shared error envelope's stable codes to `ApiErrorKind`, maps network/timeout/cancellation/non-envelope bodies, strips unsafe `details` shapes while keeping the `VALIDATION_FAILED` `issues` entries, maps `BAD_REQUEST` and `INTERNAL_ERROR`, and exposes `Retry-After` seconds
+- [x] 19. Build `libs/frontend/core/api`: `API_Client` and `Error_Normalizer`
+  - [x] 19.1 Implement the `Error_Normalizer`: maps the shared error envelope's stable codes to `ApiErrorKind`, maps network/timeout/cancellation/non-envelope bodies, strips unsafe `details` shapes while keeping the `VALIDATION_FAILED` `issues` entries, maps `BAD_REQUEST` and `INTERNAL_ERROR`, and exposes `Retry-After` seconds
     - _Requirements: 19.1, 19.2, 19.3, 19.5, 19.4, 19.6, 21.5_
-  - [ ]* 19.2 Write property test for error classification
+  - [x] 19.2 Write property test for error classification
     - **Property 1: Error classification is total and sound**
     - **Validates: Requirements 19.1, 19.3**
-  - [ ]* 19.3 Write property test for non-HTTP failure classification
+  - [x] 19.3 Write property test for non-HTTP failure classification
     - **Property 2: Non-HTTP failures classify without a response body**
     - **Validates: Requirements 19.2**
-  - [ ]* 19.4 Write property test for unsafe `details` stripping
+  - [x] 19.4 Write property test for unsafe `details` stripping
     - **Property 3: Unsafe error details never survive normalization**
     - **Validates: Requirements 19.5**
-  - [ ] 19.5 Implement the `API_Client`: base URL and `/api/v1` prefix from `RuntimeConfig`, `/internal` path rejection before sending, `Authorization` header attachment from the `AuthAdapter`, `x-correlation-id` generation, `X-Active-Organization-Id` attachment, `X-Client-Platform` header on the auth endpoints only, `Accept-Language` from the active locale, `credentials: include` on web auth endpoints only, no token or Private_Data to any other origin, fetch cache-mode bypass for authenticated requests
+  - [x] 19.5 Implement the `API_Client`: base URL and `/api/v1` prefix from `RuntimeConfig`, `/internal` path rejection before sending, `Authorization` header attachment from the `AuthAdapter`, `x-correlation-id` generation, `X-Active-Organization-Id` attachment, `X-Client-Platform` header on the auth endpoints only, `Accept-Language` from the active locale, `credentials: include` on web auth endpoints only, no token or Private_Data to any other origin, fetch cache-mode bypass for authenticated requests
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.9, 18.6, 18.7, 18.10, 29.3_
-  - [ ] 19.6 Implement timeout-per-request-class, `AbortSignal` cancellation on component destroy/navigation, a per-host concurrency cap, and in-flight `GET` deduplication
+  - [x] 19.6 Implement timeout-per-request-class, `AbortSignal` cancellation on component destroy/navigation, a per-host concurrency cap, and in-flight `GET` deduplication
     - _Requirements: 20.1, 20.2, 20.7_
-  - [ ] 19.7 Implement the idempotency-key helper (one key per user-initiated submission, reused on the single post-refresh replay, compile-time-required argument for mutating calls with an explicit-exemption escape)
+  - [x] 19.7 Implement the idempotency-key helper (one key per user-initiated submission, reused on the single post-refresh replay, compile-time-required argument for mutating calls with an explicit-exemption escape)
     - _Requirements: 20.5, 20.6, 11.6_
-  - [ ] 19.14 Implement the retry policy in the `API_Client` using the decision function from task 7.1: GET and HEAD only, bounded attempts, exponential backoff with full jitter, `Retry-After` honored and capped
+  - [x] 19.14 Implement the retry policy in the `API_Client` using the decision function from task 7.1: GET and HEAD only, bounded attempts, exponential backoff with full jitter, `Retry-After` honored and capped
     - _Requirements: 20.3, 20.4_
-  - [ ]* 19.8 Write property test for idempotency key stability
+  - [x] 19.8 Write property test for idempotency key stability
     - **Property 6: Idempotency keys are stable per submission and distinct across submissions**
     - **Validates: Requirements 20.6**
-  - [ ] 19.9 Implement Disclosure_Response handling: detect `Cache-Control: no-store`, deliver to the caller only, never write to any cache/store/log
+  - [x] 19.9 Implement Disclosure_Response handling: detect `Cache-Control: no-store`, deliver to the caller only, never write to any cache/store/log
     - _Requirements: 18.8, 29.4_
-  - [ ]* 19.10 Write property test for no-store response handling
+  - [x] 19.10 Write property test for no-store response handling
     - **Property 8: No-store responses never reach a storage or logging call**
     - **Validates: Requirements 18.8, 29.4**
-  - [ ] 19.11 Implement the `Page<T>` model consumer: `PageAdapter` isolating the pagination convention behind one file
+  - [x] 19.11 Implement the `Page<T>` model consumer: `PageAdapter` isolating the pagination convention behind one file
     - _Requirements: 21.1_
-  - [ ]* 19.12 Write property test for pagination normalization
+  - [x] 19.12 Write property test for pagination normalization
     - **Property 5: Pagination normalization preserves identity and order**
     - **Validates: Requirements 21.1**
-  - [ ] 19.13 Wire `18.2`'s refresh call and `18.3`'s single-flight scheduling into the `API_Client`'s `401`/`TOKEN_EXPIRED` handling path, completing the circular dependency between `core/auth` and `core/api` through dependency injection only (never a direct file import in the forbidden direction per `design.md`'s Library Catalogue)
+  - [x] 19.13 Wire `18.2`'s refresh call and `18.3`'s single-flight scheduling into the `API_Client`'s `401`/`TOKEN_EXPIRED` handling path, completing the circular dependency between `core/auth` and `core/api` through dependency injection only (never a direct file import in the forbidden direction per `design.md`'s Library Catalogue)
     - _Requirements: 16.6_
 
-- [ ] 20. Checkpoint — auth and API client complete against fixtures
+- [x] 20. Checkpoint — auth and API client complete against fixtures
   - Run lint/typecheck/test for `core/auth` and `core/api`, including all property tests from tasks 7, 19. Ask the user if questions arise.
 
-- [ ] 21. Generate typed API contracts and reconcile with hand-written temporary models
-  - [ ] 21.1 Add the `generate:api-types` script (`openapi-typescript` against `apps/api-gateway/openapi.yaml` and, once published, PL-002's delta) writing to `libs/frontend/core/api/src/generated`, and a `generate:api-types:check` CI script
+- [x] 21. Generate typed API contracts and reconcile with hand-written temporary models
+  - [x] 21.1 Add the `generate:api-types` script (`openapi-typescript` against `apps/api-gateway/openapi.yaml` and, once published, PL-002's delta) writing to `libs/frontend/core/api/src/generated`, and a `generate:api-types:check` CI script
     - _Requirements: 21.2, 21.3, 3.7_
-  - [ ] 21.2 Mark every hand-written temporary model (the `/api/v1/me`-shaped `RequestContext`, auth endpoint request/response shapes) with a `TEMPORARY` comment citing the missing contract, per Requirement 21.4
+  - [x] 21.2 Mark every hand-written temporary model (the `/api/v1/me`-shaped `RequestContext`, auth endpoint request/response shapes) with a `TEMPORARY` comment citing the missing contract, per Requirement 21.4
     - _Requirements: 21.4_
-  - [ ]* 21.3 Write a contract test that fails when a generated type later conflicts with a `TEMPORARY`-marked model
+  - [x] 21.3 Write a contract test that fails when a generated type later conflicts with a `TEMPORARY`-marked model
     - _Requirements: 21.4_
-  - [ ] 21.4 Add a CI script that validates every Contract_Fixture whose endpoint appears in the published OpenAPI description against that description, and reports fixtures for endpoints not yet published as pending
+  - [x] 21.4 Add a CI script that validates every Contract_Fixture whose endpoint appears in the published OpenAPI description against that description, and reports fixtures for endpoints not yet published as pending
     - _Requirements: 30.4_
 
-- [ ] 22. Build `libs/frontend/core/permissions`
-  - [ ] 22.1 Implement `hasRole`, `canAccessRoute`, `isOrganizationActive` as pure predicates over `RequestContext`
+- [x] 22. Build `libs/frontend/core/permissions`
+  - [x] 22.1 Implement `hasRole`, `canAccessRoute`, `isOrganizationActive` as pure predicates over `RequestContext`
     - _Requirements: 6.7, 17.1_
-  - [ ]* 22.2 Write unit tests for each predicate's role/membership/status combinations
+  - [x] 22.2 Write unit tests for each predicate's role/membership/status combinations
     - _Requirements: 6.7_
 
-- [ ] 23. Build `libs/frontend/core/auth`: route guards
-  - [ ] 23.1 Implement `authGuard`, `guestGuard`, `roleGuard(roles)`, `activeOrganizationGuard`, `organizationStatusGuard` as functional guards usable as `canActivate` and `canMatch`, keeping the return route in memory only and accepting only same-origin relative paths
+- [x] 23. Build `libs/frontend/core/auth`: route guards
+  - [x] 23.1 Implement `authGuard`, `guestGuard`, `roleGuard(roles)`, `activeOrganizationGuard`, `organizationStatusGuard` as functional guards usable as `canActivate` and `canMatch`, keeping the return route in memory only and accepting only same-origin relative paths
     - _Requirements: 17.1, 17.2, 6.7, 16.11, 17.7_
-  - [ ] 23.2 Wire the guards to the `401`/`403` outcomes from `core/api`: `UNAUTHENTICATED` ends the session and navigates to login (except from `/api/v1/auth/session`, where the login form shows a generic invalid-credentials message); `FORBIDDEN` renders in-place; `ORGANIZATION_SUSPENDED` renders the suspended state and blocks writes; `AUTH_PROVIDER_UNAVAILABLE` preserves the session and shows a retryable state
+  - [x] 23.2 Wire the guards to the `401`/`403` outcomes from `core/api`: `UNAUTHENTICATED` ends the session and navigates to login (except from `/api/v1/auth/session`, where the login form shows a generic invalid-credentials message); `FORBIDDEN` renders in-place; `ORGANIZATION_SUSPENDED` renders the suspended state and blocks writes; `AUTH_PROVIDER_UNAVAILABLE` preserves the session and shows a retryable state
     - _Requirements: 17.3, 17.4, 17.5, 17.6_
-  - [ ]* 23.3 Write unit tests for each guard outcome and for the two-case forbidden/not-found non-disclosure comparison (resource belongs to another org vs. does not exist)
+  - [x] 23.3 Write unit tests for each guard outcome and for the two-case forbidden/not-found non-disclosure comparison (resource belongs to another org vs. does not exist)
     - _Requirements: 6.4, 17.4_
 
-- [ ] 24. Checkpoint — guards and permissions complete
+- [x] 24. Checkpoint — guards and permissions complete
   - Run lint/typecheck/test for `core/permissions` and the guard additions to `core/auth`. Ask the user if questions arise.
 
-- [ ] 25. Build `libs/frontend/core/layout`: Shell and routing convention
-  - [ ] 25.1 Implement the `FeatureRouteConfig` type and the route-registration convention (path, translation key, required roles, required active-organization status, icon token)
+- [x] 25. Build `libs/frontend/core/layout`: Shell and routing convention
+  - [x] 25.1 Implement the `FeatureRouteConfig` type and the route-registration convention (path, translation key, required roles, required active-organization status, icon token)
     - _Requirements: 6.3_
-  - [ ] 25.2 Implement the `Shell` component: landmarks, skip-to-content link, header, role-filtered navigation built from registered `FeatureRouteConfig` entries, document-title-on-navigation, focus-and-announce-on-navigation
+  - [x] 25.2 Implement the `Shell` component: landmarks, skip-to-content link, header, role-filtered navigation built from registered `FeatureRouteConfig` entries, document-title-on-navigation, focus-and-announce-on-navigation
     - _Requirements: 6.5, 6.6, 7.1, 7.2, 10.2, 10.1, 29.5_
-  - [ ] 25.3 Implement the active-organization switch flow: clear Session_Scoped_State via the `SessionScope` registry (built in task 26), re-fetch context, navigate home
+  - [x] 25.3 Implement the active-organization switch flow: clear Session_Scoped_State via the `SessionScope` registry (built in task 26), re-fetch context, navigate home
     - _Requirements: 7.4, 12.3_
-  - [ ] 25.7 Implement the active-organization switcher (lists only Gateway-returned memberships, calls the switch flow of 25.3) and the persistent offline banner driven by the network-status port
+  - [x] 25.7 Implement the active-organization switcher (lists only Gateway-returned memberships, calls the switch flow of 25.3) and the persistent offline banner driven by the network-status port
     - _Requirements: 7.3, 7.7_
-  - [ ] 25.4 Implement the not-found page and the role-aware empty home page shown when no feature library is registered
+  - [x] 25.4 Implement the not-found page and the role-aware empty home page shown when no feature library is registered
     - _Requirements: 6.2, 6.4_
-  - [ ] 25.5 Implement responsive layout breakpoints (compact/medium/expanded/large) switching bottom bar/drawer vs. side rail/navigation, verified at 320px width and 200% zoom
+  - [x] 25.5 Implement responsive layout breakpoints (compact/medium/expanded/large) switching bottom bar/drawer vs. side rail/navigation, verified at 320px width and 200% zoom
     - _Requirements: 7.1, 7.5, 7.6_
-  - [ ]* 25.6 Write component tests for Shell navigation filtering, focus management on route change, and the two-case not-found/forbidden non-disclosure comparison
+  - [x] 25.6 Write component tests for Shell navigation filtering, focus management on route change, and the two-case not-found/forbidden non-disclosure comparison
     - _Requirements: 10.2, 6.4_
 
-- [ ] 26. Build the `SessionScope` registry and signals-based state convention
-  - [ ] 26.1 Implement the `SessionScope` registry that services holding Session_Scoped_State register with, and the clearing call triggered on sign-out and active-organization change
+- [x] 26. Build the `SessionScope` registry and signals-based state convention
+  - [x] 26.1 Implement the `SessionScope` registry that services holding Session_Scoped_State register with, and the clearing call triggered on sign-out and active-organization change
     - _Requirements: 12.3, 12.4_
-  - [ ]* 26.2 Write a test that fails when a service holding user data is not registered with `SessionScope` (using a deliberately unregistered fixture service)
+  - [x] 26.2 Write a test that fails when a service holding user data is not registered with `SessionScope` (using a deliberately unregistered fixture service)
     - _Requirements: 12.3_
-  - [ ] 26.3 Document the signals-in-services convention and the NgRx SignalStore escalation criteria in `docs/architecture/frontend.md` (started in task 44)
+  - [x] 26.3 Document the signals-in-services convention and the NgRx SignalStore escalation criteria in `docs/architecture/frontend.md` (started in task 44)
     - _Requirements: 12.1, 12.2, 12.5_
 
-- [ ] 27. Checkpoint — Shell, routing and state convention complete
+- [x] 27. Checkpoint — Shell, routing and state convention complete
   - Run lint/typecheck/test for `core/layout` and the `SessionScope` addition. Ask the user if questions arise.
 
-- [ ] 28. Build the Web_App: bootstrap, `Config_Loader`, and root routes
-  - [ ] 28.1 Create `apps/frontend/web` with standalone bootstrap, zoneless change detection, `ChangeDetectionStrategy.OnPush` default, no `NgModule`
+- [x] 28. Build the Web_App: bootstrap, `Config_Loader`, and root routes
+  - [x] 28.1 Create `apps/frontend/web` with standalone bootstrap, zoneless change detection, `ChangeDetectionStrategy.OnPush` default, no `NgModule`
     - _Requirements: 5.2, 5.3, 5.7_
-  - [ ] 28.2 Implement the `Config_Loader`: fetch `config.json`, validate against the Zod schema from task 8, render the fixed configuration-error page on failure, bootstrap the Shell only on success
+  - [x] 28.2 Implement the `Config_Loader`: fetch `config.json`, validate against the Zod schema from task 8, render the fixed configuration-error page on failure, bootstrap the Shell only on success
     - _Requirements: 4.1, 4.2, 4.3_
-  - [ ] 28.3 Create `config.example.json` with placeholder values, git-ignore real per-environment config files, and define the `development`/`production` build profiles (Service_Worker enabled on web production only, dev tools/mock providers excluded from production)
+  - [x] 28.3 Create `config.example.json` with placeholder values, git-ignore real per-environment config files, and define the `development`/`production` build profiles (Service_Worker enabled on web production only, dev tools/mock providers excluded from production)
     - _Requirements: 4.4, 4.5, 4.8, 4.9_
-  - [ ] 28.4 Wire the root route table with the Shell as the top-level layout route, `authGuard`/`guestGuard` on the login/app branches, the not-found route, and the development-only component gallery route excluded from production
+  - [x] 28.4 Wire the root route table with the Shell as the top-level layout route, `authGuard`/`guestGuard` on the login/app branches, the not-found route, and the development-only component gallery route excluded from production
     - _Requirements: 6.1, 35.2, 35.3, 6.8_
-  - [ ] 28.5 Implement the global error handler: route-outlet containment, generic error notice with correlation-id support reference, Telemetry_Port recording after redaction
+  - [x] 28.5 Implement the global error handler: route-outlet containment, generic error notice with correlation-id support reference, Telemetry_Port recording after redaction
     - _Requirements: 8.1, 8.6, 8.7_
-  - [ ]* 28.6 Write an E2E test for the configuration-error page (task 41 extends this)
+  - [x] 28.6 Write an E2E test for the configuration-error page (task 41 extends this)
     - _Requirements: 4.2_
-  - [ ] 28.7 Configure Angular initial-bundle and per-lazy-route budgets as errors in the production build, record the starting numbers in `design.md` as proposals, and confirm route code, translation catalogs and locale fonts load lazily
+  - [x] 28.7 Configure Angular initial-bundle and per-lazy-route budgets as errors in the production build, record the starting numbers in `design.md` as proposals, and confirm route code, translation catalogs and locale fonts load lazily
     - _Requirements: 33.1, 33.2, 33.3_
-  - [ ] 28.8 Add the development-only component gallery route that renders every UI_Library component in each state, theme and locale, excluded from production output and covered by a bundle-content test
+  - [x] 28.8 Add the development-only component gallery route that renders every UI_Library component in each state, theme and locale, excluded from production output and covered by a bundle-content test
     - _Requirements: 35.2, 35.3_
-  - [ ] 28.9 Write a test that feeds a Disclosure_Response fixture through the Shell and asserts none of its values reaches the router URL, query string, fragment, history state, document title or any shared service
+  - [x] 28.9 Write a test that feeds a Disclosure_Response fixture through the Shell and asserts none of its values reaches the router URL, query string, fragment, history state, document title or any shared service
     - _Requirements: 6.8, 29.3, 29.5_
 
-- [ ] 29. Checkpoint — Web_App boots against fixtures
+- [x] 29. Checkpoint — Web_App boots against fixtures
   - Serve `apps/frontend/web` against the Test_Kit fixtures and confirm the Shell renders, login redirects work, and the configuration-error page renders on a deliberately broken config. Ask the user if questions arise.
 
-- [ ] 30. Implement sign-in, sign-out and session-restore screens
-  - [ ] 30.1 Build the login form using `shared/forms`, calling `AuthAdapter.login`, with paste-allowed and password-manager-compatible password field
+- [x] 30. Implement sign-in, sign-out and session-restore screens
+  - [x] 30.1 Build the login form using `shared/forms`, calling `AuthAdapter.login`, with paste-allowed and password-manager-compatible password field
     - _Requirements: 10.6, 15.1_
-  - [ ] 30.2 Wire `AuthAdapter.restoreSession` into app bootstrap so a page reload re-authenticates before the Shell renders protected content
+  - [x] 30.2 Wire `AuthAdapter.restoreSession` into app bootstrap so a page reload re-authenticates before the Shell renders protected content
     - _Requirements: 15.1_
-  - [ ] 30.3 Wire sign-out (navigation to login, full state clear even on a failed logout call)
+  - [x] 30.3 Wire sign-out (navigation to login, full state clear even on a failed logout call)
     - _Requirements: 16.9_
-  - [ ]* 30.4 Write component tests for the login form's accessible error association (`aria-describedby`, `aria-invalid`, focus-on-submit)
+  - [x] 30.4 Write component tests for the login form's accessible error association (`aria-describedby`, `aria-invalid`, focus-on-submit)
     - _Requirements: 10.7_
 
-- [ ] 31. Implement the PWA manifest and installability
-  - [ ] 31.1 Add the web app manifest (`id`, `name`, `short_name`, `start_url`, `scope`, `display: standalone`, `theme_color`, `background_color`, `lang`, 192/512px icons including maskable) with placeholder icons marked per task 15.3
+- [x] 31. Implement the PWA manifest and installability
+  - [x] 31.1 Add the web app manifest (`id`, `name`, `short_name`, `start_url`, `scope`, `display: standalone`, `theme_color`, `background_color`, `lang`, 192/512px icons including maskable) with placeholder icons marked per task 15.3
     - _Requirements: 22.1_
-  - [ ] 31.2 Add `@angular/service-worker` registered on the web production build only, with an update-check on foreground-return and on a configured interval, a non-blocking update notice deferring reload to user action or sign-out, and an unrecoverable-state reload prompt
+  - [x] 31.2 Add `@angular/service-worker` registered on the web production build only, with an update-check on foreground-return and on a configured interval, a non-blocking update notice deferring reload to user action or sign-out, and an unrecoverable-state reload prompt
     - _Requirements: 22.2, 22.3, 22.4, 22.5, 23.8_
 
-- [ ] 32. Implement the Service_Worker cache-exclusion configuration
-  - [ ] 32.1 Author `ngsw-config.json` caching only versioned shell/static assets, defining no `dataGroups`, and excluding `/api/` and disclosure patterns from every asset group
+- [x] 32. Implement the Service_Worker cache-exclusion configuration
+  - [x] 32.1 Author `ngsw-config.json` caching only versioned shell/static assets, defining no `dataGroups`, and excluding `/api/` and disclosure patterns from every asset group
     - _Requirements: 23.1, 23.2_
-  - [ ] 32.2 Add a build-output configuration test parsing the generated `ngsw.json` for `dataGroups`, `/api/` patterns, or any pattern outside the Cache_Exclusion_List rules recorded in ADR-0009
+  - [x] 32.2 Add a build-output configuration test parsing the generated `ngsw.json` for `dataGroups`, `/api/` patterns, or any pattern outside the Cache_Exclusion_List rules recorded in ADR-0009
     - _Requirements: 23.3_
-  - [ ]* 32.3 Write an E2E test (extends task 41) asserting no Cache Storage entry or IndexedDB record contains an `/api/` request or response after an authenticated session
+  - [x] 32.3 Write an E2E test (extends task 41) asserting no Cache Storage entry or IndexedDB record contains an `/api/` request or response after an authenticated session
     - _Requirements: 23.4_
 
-- [ ] 33. Implement offline behavior
-  - [ ] 33.1 Wire the network-status Platform_Port into the offline banner (task 25) and into a route-level offline state that replaces server-dependent views without showing stale data, disables mutating actions with an explanation, and re-fetches on reconnect
+- [x] 33. Implement offline behavior
+  - [x] 33.1 Wire the network-status Platform_Port into the offline banner (task 25) and into a route-level offline state that replaces server-dependent views without showing stale data, disables mutating actions with an explanation, and re-fetches on reconnect
     - _Requirements: 7.7, 23.5, 23.6, 23.7_
-  - [ ]* 33.2 Write a component test simulating offline/online transitions
+  - [x] 33.2 Write a component test simulating offline/online transitions
     - _Requirements: 23.5, 23.7_
 
-- [ ] 34. Checkpoint — PWA shell complete
+- [x] 34. Checkpoint — PWA shell complete
   - Run the Lighthouse installability check (task 44.7 wires this into CI) locally and confirm manifest/Service_Worker criteria pass. Ask the user if questions arise.
 
-- [ ] 35. Build the `desktop-contract` secondary entry point
-  - [ ] 35.1 In `libs/frontend/core/platform`, add the `desktop-contract` secondary entry point: `IpcChannelDef<Req, Res>` type and one definition per channel (auth login/logout/refresh/get-token, secure-storage read/write/delete), each with a Zod request and response schema, with no Angular or Electron import
+- [x] 35. Build the `desktop-contract` secondary entry point
+  - [x] 35.1 In `libs/frontend/core/platform`, add the `desktop-contract` secondary entry point: `IpcChannelDef<Req, Res>` type and one definition per channel (auth login/logout/refresh/get-token, secure-storage read/write/delete), each with a Zod request and response schema, with no Angular or Electron import
     - _Requirements: 27.1, 27.6_
-  - [ ]* 35.2 Write property test for IPC payload validation exactness
+  - [x] 35.2 Write property test for IPC payload validation exactness
     - **Property 9: IPC payload validation is an exact gate**
     - **Validates: Requirements 27.3**
 
-- [ ] 36. Build `apps/frontend/desktop`: main process security baseline
-  - [ ] 36.1 Implement `Desktop_Main` window creation with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `allowRunningInsecureContent: false`, `webviewTag: false`, `nodeIntegrationInWorker: false`
+- [x] 36. Build `apps/frontend/desktop`: main process security baseline
+  - [x] 36.1 Implement `Desktop_Main` window creation with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `allowRunningInsecureContent: false`, `webviewTag: false`, `nodeIntegrationInWorker: false`
     - _Requirements: 26.1_
-  - [ ] 36.2 Implement the custom protocol handler (`app://pantryloop` per OD-F9) that resolves requests only inside the packaged application directory and rejects path traversal
+  - [x] 36.2 Implement the custom protocol handler (`app://pantryloop` per OD-F9) that resolves requests only inside the packaged application directory and rejects path traversal
     - _Requirements: 26.2_
-  - [ ] 36.3 Implement the navigation policy function: deny all `window.open`/new-window requests, route allowed `https:` external links to `shell.openExternal`, cancel navigation of any frame to a non-application, non-API origin
+  - [x] 36.3 Implement the navigation policy function: deny all `window.open`/new-window requests, route allowed `https:` external links to `shell.openExternal`, cancel navigation of any frame to a non-application, non-API origin
     - _Requirements: 26.3, 26.4, 32.2_
-  - [ ]* 36.4 Write property test for the navigation policy function
+  - [x] 36.4 Write property test for the navigation policy function
     - **Property 11: Electron navigation policy allows only the application and API origins**
     - **Validates: Requirements 26.3, 26.4**
-  - [ ] 36.5 Implement `<webview>` denial, permission-request denial-by-default with an empty allowlist, and the Content-Security-Policy header (`default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `connect-src` limited to app and API origins)
+  - [x] 36.5 Implement `<webview>` denial, permission-request denial-by-default with an empty allowlist, and the Content-Security-Policy header (`default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `connect-src` limited to app and API origins)
     - _Requirements: 26.5, 26.6_
 
-- [ ] 37. Build `apps/frontend/desktop`: IPC bridge and validation
-  - [ ] 37.1 Implement `Desktop_Preload`'s `Bridge` object via `contextBridge.exposeInMainWorld`, mapping one method per channel from the `desktop-contract` allowlist, exposing no `ipcRenderer`, `require`, `process`, `fs` or `shell`
+- [x] 37. Build `apps/frontend/desktop`: IPC bridge and validation
+  - [x] 37.1 Implement `Desktop_Preload`'s `Bridge` object via `contextBridge.exposeInMainWorld`, mapping one method per channel from the `desktop-contract` allowlist, exposing no `ipcRenderer`, `require`, `process`, `fs` or `shell`
     - _Requirements: 27.1, 26.8_
-  - [ ] 37.2 Implement the IPC sender validator (main-frame check, origin-equality check) and the payload validator (Zod schema from `desktop-contract`, stable rejection code, non-allowlisted channel silently ignored with only the channel name logged)
+  - [x] 37.2 Implement the IPC sender validator (main-frame check, origin-equality check) and the payload validator (Zod schema from `desktop-contract`, stable rejection code, non-allowlisted channel silently ignored with only the channel name logged)
     - _Requirements: 27.2, 27.3, 27.4, 32.2_
-  - [ ]* 37.3 Write property test for IPC sender validation
+  - [x] 37.3 Write property test for IPC sender validation
     - **Property 10: IPC sender validation accepts only the application's own main frame**
     - **Validates: Requirements 27.2**
-  - [ ] 37.4 Implement the Electron `SessionStrategy`: login/refresh/logout calls made from `Desktop_Main`, refresh token encrypted via `safeStorage` and held only in the main process, access token delivered to the renderer only through the auth IPC channel and never persisted there; if `safeStorage` is unavailable or reports a plaintext fallback, refuse persistence and operate memory-only
+  - [x] 37.4 Implement the Electron `SessionStrategy`: login/refresh/logout calls made from `Desktop_Main`, refresh token encrypted via `safeStorage` and held only in the main process, access token delivered to the renderer only through the auth IPC channel and never persisted there; if `safeStorage` is unavailable or reports a plaintext fallback, refuse persistence and operate memory-only
     - _Requirements: 16.4, 16.5, 27.7_
-  - [ ]* 37.5 Write unit tests for the IPC response-schema enforcement (no filesystem path, environment variable or process information ever returned) and for the `safeStorage`-unavailable fallback
+  - [x] 37.5 Write unit tests for the IPC response-schema enforcement (no filesystem path, environment variable or process information ever returned) and for the `safeStorage`-unavailable fallback
     - _Requirements: 27.5, 16.5_
 
-- [ ] 38. Checkpoint — Electron main/preload/IPC complete
+- [x] 38. Checkpoint — Electron main/preload/IPC complete
   - Run the Electron unit tests from tasks 36–37 and the property tests. Ask the user if questions arise.
 
-- [ ] 39. Package `apps/frontend/desktop`
-  - [ ] 39.1 Configure electron-builder (OD-F7) bundling `Desktop_Main`/`Desktop_Preload` into single files with no runtime `node_modules` dependency besides `electron`, packaged with the Web_App production build
+- [x] 39. Package `apps/frontend/desktop`
+  - [x] 39.1 Configure electron-builder (OD-F7) bundling `Desktop_Main`/`Desktop_Preload` into single files with no runtime `node_modules` dependency besides `electron`, packaged with the Web_App production build
     - _Requirements: 28.1_
-  - [ ] 39.2 Define unsigned local package targets: Windows NSIS, macOS dmg and zip, Linux AppImage and deb; leave signing, notarization and update-channel configuration as unset environment-variable references
+  - [x] 39.2 Define unsigned local package targets: Windows NSIS, macOS dmg and zip, Linux AppImage and deb; leave signing, notarization and update-channel configuration as unset environment-variable references
     - _Requirements: 28.2, 28.3_
-  - [ ] 39.3 Add the disabled auto-update port (no update-server contact in PL-001)
+  - [x] 39.3 Add the disabled auto-update port (no update-server contact in PL-001)
     - _Requirements: 28.4_
-  - [ ] 39.4 Enable the Electron fuses `OnlyLoadAppFromAsar` and `EnableEmbeddedAsarIntegrityValidation`, disable `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, `EnableNodeCliInspectArguments`
+  - [x] 39.4 Enable the Electron fuses `OnlyLoadAppFromAsar` and `EnableEmbeddedAsarIntegrityValidation`, disable `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, `EnableNodeCliInspectArguments`
     - _Requirements: 26.7_
-  - [ ] 39.5 Confirm the refresh token storage location is the OS user-data directory with current-user-only permissions
+  - [x] 39.5 Confirm the refresh token storage location is the OS user-data directory with current-user-only permissions
     - _Requirements: 28.5_
-  - [ ]* 39.6 Write a packaged-binary inspection test asserting the required fuses are set
+  - [x] 39.6 Write a packaged-binary inspection test asserting the required fuses are set
     - _Requirements: 32.4_
-  - [ ] 39.7 Write the Electron Playwright smoke test: launch the built application and assert `require`, `process` and `ipcRenderer` are undefined in the renderer, a non-allowlisted channel is rejected, external navigation is blocked, `window.open` is denied and the CSP header is present
+  - [x] 39.7 Write the Electron Playwright smoke test: launch the built application and assert `require`, `process` and `ipcRenderer` are undefined in the renderer, a non-allowlisted channel is rejected, external navigation is blocked, `window.open` is denied and the CSP header is present
     - _Requirements: 26.8, 27.4, 32.3_
 
-- [ ] 40. Build `apps/frontend/mobile`: Capacitor wrapper
-  - [ ] 40.1 Create `capacitor.config.ts` with no `server.url` in any committed profile, an explicit non-generic `server.hostname`, cleartext traffic disallowed, `allowNavigation` empty or limited to the Gateway origin
+- [x] 40. Build `apps/frontend/mobile`: Capacitor wrapper
+  - [x] 40.1 Create `capacitor.config.ts` with no `server.url` in any committed profile, an explicit non-generic `server.hostname`, cleartext traffic disallowed, `allowNavigation` empty or limited to the Gateway origin
     - _Requirements: 25.3, 25.1_
-  - [ ] 40.2 Generate and commit the `android` project with `allowBackup: false`, `usesCleartextTraffic: false`, and only the permissions the delivered adapters require; generate and commit the `ios` project with App Transport Security enabled and only the required usage descriptions
+  - [x] 40.2 Generate and commit the `android` project with `allowBackup: false`, `usesCleartextTraffic: false`, and only the permissions the delivered adapters require; generate and commit the `ios` project with App Transport Security enabled and only the required usage descriptions
     - _Requirements: 25.2, 25.4, 25.5_
-  - [ ] 40.3 Implement the Capacitor `SessionStrategy` using the secure-storage plugin selected in OD-F8, backed by iOS Keychain / Android Keystore, never `@capacitor/preferences` or web storage for the refresh token
+  - [x] 40.3 Implement the Capacitor `SessionStrategy` using the secure-storage plugin selected in OD-F8, backed by iOS Keychain / Android Keystore, never `@capacitor/preferences` or web storage for the refresh token
     - _Requirements: 16.3_
-  - [ ] 40.4 Implement the Capacitor implementations of every Platform_Port from task 10.1 (camera, geolocation, network status, preferences, external links, push readiness, lifecycle), loaded by dynamic import after platform detection
+  - [x] 40.4 Implement the Capacitor implementations of every Platform_Port from task 10.1 (camera, geolocation, network status, preferences, external links, push readiness, lifecycle), loaded by dynamic import after platform detection
     - _Requirements: 24.2, 7.6_
-  - [ ] 40.5 Implement the permissions port's rationale-dialog flow: rationale before the OS prompt, denied and permanently-denied states, a route to application settings
+  - [x] 40.5 Implement the permissions port's rationale-dialog flow: rationale before the OS prompt, denied and permanently-denied states, a route to application settings
     - _Requirements: 25.7_
-  - [ ]* 40.6 Run the shared Platform_Port contract-test suite (task 10.4) against Capacitor fakes
+  - [x] 40.6 Run the shared Platform_Port contract-test suite (task 10.4) against Capacitor fakes
     - _Requirements: 32.5_
-  - [ ] 40.7 Add `.gitignore` entries excluding native build outputs, dependency folders and signing material from the committed `android`/`ios` projects, and document where signing material is supplied at release time (PL-014)
+  - [x] 40.7 Add `.gitignore` entries excluding native build outputs, dependency folders and signing material from the committed `android`/`ios` projects, and document where signing material is supplied at release time (PL-014)
     - _Requirements: 25.2, 25.6_
-  - [ ] 40.8 Write the Capacitor smoke-check script: `cap sync` leaves no uncommitted change, the committed native configuration meets Requirements 25.3 to 25.5, and the web assets in the native projects contain no Service_Worker registration
+  - [x] 40.8 Write the Capacitor smoke-check script: `cap sync` leaves no uncommitted change, the committed native configuration meets Requirements 25.3 to 25.5, and the web assets in the native projects contain no Service_Worker registration
     - _Requirements: 25.8, 32.1_
 
-- [ ] 41. Checkpoint — Capacitor wrapper complete
+- [x] 41. Checkpoint — Capacitor wrapper complete
   - Run `cap sync` and confirm no uncommitted drift; run the Capacitor-targeted unit tests from task 40. Ask the user if questions arise.
 
-- [ ] 42. Build the Playwright `E2E_Suite`
-  - [ ] 42.1 Create `apps/frontend/e2e` configured to serve the production web build locally with Playwright network interception routing to the Test_Kit mock-gateway handlers from task 13
+- [x] 42. Build the Playwright `E2E_Suite`
+  - [x] 42.1 Create `apps/frontend/e2e` configured to serve the production web build locally with Playwright network interception routing to the Test_Kit mock-gateway handlers from task 13
     - _Requirements: 31.1_
-  - [ ] 42.2 Write E2E tests for sign-in, session restore on reload, token expiry with refresh, refresh failure, sign-out, forbidden state, suspended-organization state, offline state and the configuration-error page
+  - [x] 42.2 Write E2E tests for sign-in, session restore on reload, token expiry with refresh, refresh failure, sign-out, forbidden state, suspended-organization state, offline state and the configuration-error page
     - _Requirements: 31.2_
-  - [ ] 42.3 Wire axe-core into each covered route state, failing on serious or critical violations
+  - [x] 42.3 Wire axe-core into each covered route state, failing on serious or critical violations
     - _Requirements: 10.8, 31.3_
-  - [ ] 42.4 Implement the multi-context donor/NGO session fixture that later specs extend into the full workflow E2E
+  - [x] 42.4 Implement the multi-context donor/NGO session fixture that later specs extend into the full workflow E2E
     - _Requirements: 31.4_
-  - [ ] 42.5 Confirm no real Supabase credential, real Gateway endpoint or secret is used; every fake token is generated inside the test
+  - [x] 42.5 Confirm no real Supabase credential, real Gateway endpoint or secret is used; every fake token is generated inside the test
     - _Requirements: 31.6_
 
-- [ ] 43. Checkpoint — E2E suite complete
+- [x] 43. Checkpoint — E2E suite complete
   - Run the full `E2E_Suite` on Chromium locally. Ask the user if questions arise.
 
-- [ ] 44. Wire CI: frontend gates
-  - [ ] 44.1 Extend `.github/workflows/ci.yml`'s affected job (or add a sibling job) to run `nx affected -t lint typecheck test build` across frontend projects, reusing the existing `nx affected` invocation
+- [x] 44. Wire CI: frontend gates
+  - [x] 44.1 Extend `.github/workflows/ci.yml`'s affected job (or add a sibling job) to run `nx affected -t lint typecheck test build` across frontend projects, reusing the existing `nx affected` invocation
     - _Requirements: 34.1, 34.5_
-  - [ ] 44.2 Add CI steps for: the boundary fixture test extension (task 4.3), the catalogue check (task 3.2's tag/README consistency), the translation-key check (task 11.6), the `generate:api-types:check` (task 21.1), the bundle secret scan (task 44.8), the `ngsw.json` configuration test (task 32.2), the Capacitor smoke checks (task 41), the Electron unit and packaged-binary tests (tasks 38, 39.6)
+  - [x] 44.2 Add CI steps for: the boundary fixture test extension (task 4.3), the catalogue check (task 3.2's tag/README consistency), the translation-key check (task 11.6), the `generate:api-types:check` (task 21.1), the bundle secret scan (task 44.8), the `ngsw.json` configuration test (task 32.2), the Capacitor smoke checks (task 41), the Electron unit and packaged-binary tests (tasks 38, 39.6)
     - _Requirements: 34.2, 4.6_
-  - [ ] 44.3 Add the `E2E_Suite` as a required check on pull requests touching frontend projects or `libs/contracts`, running on Chromium for the full suite and on WebKit/Firefox for the sign-in smoke test only
+  - [x] 44.3 Add the `E2E_Suite` as a required check on pull requests touching frontend projects or `libs/contracts`, running on Chromium for the full suite and on WebKit/Firefox for the sign-in smoke test only
     - _Requirements: 34.3, 31.5_
-  - [ ] 44.4 Add the frontend dependency audit step at the same severity threshold as the existing Node audit job
+  - [x] 44.4 Add the frontend dependency audit step at the same severity threshold as the existing Node audit job
     - _Requirements: 34.6_
-  - [ ] 44.5 Confirm every new frontend CI job uses only throwaway test configuration and reads no repository secret
+  - [x] 44.5 Confirm every new frontend CI job uses only throwaway test configuration and reads no repository secret
     - _Requirements: 34.4_
-  - [ ] 44.6 Add the CI job that produces an unpacked Linux Electron package on every frontend change, and a scheduled or manual workflow for the Windows and macOS unpacked builds
+  - [x] 44.6 Add the CI job that produces an unpacked Linux Electron package on every frontend change, and a scheduled or manual workflow for the Windows and macOS unpacked builds
     - _Requirements: 28.6_
-  - [ ] 44.7 Add the CI steps that run Lighthouse installability against the production web build (blocking) and the mobile-profile performance report (non-blocking until OD-F13 is decided)
+  - [x] 44.7 Add the CI steps that run Lighthouse installability against the production web build (blocking) and the mobile-profile performance report (non-blocking until OD-F13 is decided)
     - _Requirements: 22.6, 33.6_
-  - [ ] 44.8 Create `tools/scripts/frontend-secret-scan.mjs` and a Node test: scan the built web bundle, the Capacitor web assets and the Electron package for service-role key names, private key headers, bearer token literals and `SERVICE_IDENTITY` names, and fail on a match
+  - [x] 44.8 Create `tools/scripts/frontend-secret-scan.mjs` and a Node test: scan the built web bundle, the Capacitor web assets and the Electron package for service-role key names, private key headers, bearer token literals and `SERVICE_IDENTITY` names, and fail on a match
     - _Requirements: 4.6_
 
-- [ ] 45. Checkpoint — full CI green
+- [-] 45. Checkpoint — full CI green
   - Run the complete CI workflow (or its local equivalent) end to end and confirm every gate from task 44 passes alongside the unchanged existing backend jobs. Ask the user if questions arise.
 
 - [ ] 46. Reconciliation task against the published PL-002 contract (runs once PL-002 publishes its OpenAPI delta)
-  - [ ] 46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2
+  - [~] 46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2
     - _Requirements: 36.3_
-  - [ ] 46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome
+  - [~] 46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome
     - _Requirements: 36.3, 36.4_
 
 - [ ] 47. Documentation
-  - [ ] 47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites
+  - [~] 47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites
     - _Requirements: 37.1_
-  - [ ] 47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it
+  - [~] 47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it
     - _Requirements: 37.2, 10.9, 35.1_
-  - [ ] 47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder
+  - [~] 47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder
     - _Requirements: 37.3_
-  - [ ] 47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`
+  - [~] 47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`
     - _Requirements: 37.4_
 
-- [ ] 48. Final checkpoint — PL-001 complete
+- [~] 48. Final checkpoint — PL-001 complete
   - Run the full workspace verification (`pnpm format`, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, the frontend-specific scripts from task 44, and the E2E suite). Report actual output. Ask the user if questions arise before closing the spec.
 
 ## Notes

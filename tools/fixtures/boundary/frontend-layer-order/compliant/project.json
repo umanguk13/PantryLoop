@@ -1,0 +1,8 @@
+{
+  "name": "fixture-boundary-frontend-layer-order-compliant",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/fixtures/boundary/frontend-layer-order/compliant/src",
+  "tags": ["type:lib", "scope:frontend", "layer:feature", "feature:donor"],
+  "targets": {}
+}

@@ -1,0 +1,30 @@
+{
+  "name": "shared-ui",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/frontend/shared/ui/src",
+  "tags": ["type:lib", "scope:frontend", "layer:core"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "libs/frontend/shared/ui"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "libs/frontend/shared/ui"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs",
+        "cwd": "libs/frontend/shared/ui"
+      }
+    }
+  }
+}

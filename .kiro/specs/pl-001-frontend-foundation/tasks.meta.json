@@ -1,0 +1,3029 @@
+{
+  "pbtResults": {
+    "7.2 Write property test for redaction soundness": {
+      "status": "passed",
+      "lastRunTimestamp": 1795924571271
+    },
+    "7.3 Write property test for the retry decision function": {
+      "status": "passed",
+      "lastRunTimestamp": 1795924614092
+    },
+    "19.2 Write property test for error classification": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949475573
+    },
+    "19.3 Write property test for non-HTTP failure classification": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949485783
+    },
+    "19.4 Write property test for unsafe `details` stripping": {
+      "status": "passed",
+      "lastRunTimestamp": 1795949494691
+    },
+    "19.10 Write property test for no-store response handling": {
+      "status": "passed",
+      "lastRunTimestamp": 1795950497887
+    },
+    "35.2 Write property test for IPC payload validation exactness": {
+      "status": "passed",
+      "lastRunTimestamp": 1796016047035
+    },
+    "36.4 Write property test for the navigation policy function": {
+      "status": "passed",
+      "lastRunTimestamp": 1796016515023
+    },
+    "37.3 Write property test for IPC sender validation": {
+      "status": "passed",
+      "lastRunTimestamp": 1796016984487
+    }
+  },
+  "executionHistory": {
+    "1. Spike: confirm the Angular 21.2.x baseline and pin frontend tooling versions": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892055600
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892083045
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795893646517
+      }
+    ],
+    "2. Checkpoint — confirm toolchain spike": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892055748
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795893652186
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795893808267
+      }
+    ],
+    "3.1 Create `tsconfig.frontend.base.json` extending `tsconfig.base.json`, overriding only `module`, `moduleResolution`, `target`, `lib` (add `DOM`, `DOM.Iterable`), `composite`, `useDefineForClassFields` and `experimentalDecorators`/`angularCompilerOptions` as Angular requires, keeping every `strict*`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `noImplicitOverride`, `noPropertyAccessFromIndexSignature` flag": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892055865
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795893824356
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921305422
+      }
+    ],
+    "3.2 Add the `apps/frontend/web`, `libs/frontend/**` folder skeleton with `project.json` files declaring `tags: [\"type:app\"|\"type:lib\", \"scope:frontend\", \"layer:<x>\"]` per the Library Catalogue, each with `lint`, `typecheck`, `test` targets (and `build` only for `apps/frontend/web`)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892055953
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795893825060
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921306438
+      }
+    ],
+    "3.3 Write a configuration test asserting every flag present in `tsconfig.base.json`'s `strict` family also appears, unweakened, in `tsconfig.frontend.base.json`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056037
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921313539
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921617199
+      }
+    ],
+    "3.4 Create `tools/generators/frontend-feature/generate.mjs`, an Nx generator that scaffolds a new `libs/frontend/features/<name>` library with correct tags, alias, a `routes.ts` stub, a translation scope folder and a test file": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056101
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921313756
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921617854
+      }
+    ],
+    "3.5 Create `tools/scripts/frontend-catalogue.test.mjs`: compare the Nx project list under `apps/frontend`, `libs/frontend` and `tools/fixtures/boundary` with the Library_Catalogue table in `design.md`, check each library has a README with the six required headings, check each project declares the three required tags and a single `src/index.ts` public entry point (plus the named secondary entry points), and compare each library's exports with the catalogue's public API column": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056181
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921314033
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921619188
+      }
+    ],
+    "3.6 Enable Angular strict templates, strict injection parameters and strict input access modifiers in the frontend tsconfig, add the `angular-eslint` template accessibility rule set at error severity, and add generated native projects and generated API types to `.prettierignore`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056275
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921314649
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921619982
+      }
+    ],
+    "3.7 Configure the Angular unit-test builder with Vitest and a shared `fast-check` helper that sets the minimum of 100 iterations, and enable a per-library coverage report without a numeric gate": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056355
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795921620682
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795922839892
+      }
+    ],
+    "4.1 Extend `tools/eslint/boundaries.mjs`: remove `scope:shared` from `scope:frontend`'s `onlyDependOnLibsWithTags` (so frontend can no longer reach `libs/backend/common` or `libs/contracts`), add `layer:shared` → `layer:core` → `layer:feature` → `layer:app` ordering constraints, and add a `feature:<name>` isolation constraint. The import restrictions are task 4.5": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056458
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795922851914
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923063939
+      }
+    ],
+    "4.2 Create ten deliberate-violation fixture pairs under `tools/fixtures/boundary/frontend-*` (one violating file, one compliant file, per rule in task 4.1) following the existing `tools/fixtures/boundary/{a,b}` pattern": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056590
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923455624
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923790395
+      }
+    ],
+    "4.3 Extend `tools/scripts/boundary-fixture.test.mjs` (or add a sibling `boundary-fixture-frontend.test.mjs`) asserting every new fixture fails lint with the expected rule and every compliant counterpart passes, and confirm the existing backend fixture assertions in the original file are unchanged": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056689
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923791192
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923891667
+      }
+    ],
+    "4.4 Add a project-graph test asserting the frontend portion of the Nx dependency graph has no cycle": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056817
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923791963
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923890825
+      }
+    ],
+    "4.5 Add the restricted-import and restricted-API ESLint rules to the frontend lint configuration, forbidding `@capacitor/*` outside `libs/frontend/core/platform` and `apps/frontend/mobile`, `electron` outside `apps/frontend/desktop`, any `@supabase/*` import in the frontend, direct `localStorage`/`sessionStorage`/`indexedDB`/`document.cookie`/`window.open`/`window.location` assignment outside `libs/frontend/core/platform`, `HttpClient` outside `libs/frontend/core/api`, `libs/frontend/shared/testing` outside test files, and `@angular/*` in the `desktop-contract` entry point and `apps/frontend/desktop`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892056942
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923070278
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923449039
+      }
+    ],
+    "5. Checkpoint — boundary rules enforced": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057037
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923898246
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924129914
+      }
+    ],
+    "6.1 Implement `ApiError`, `ApiErrorKind`, `Page<T>`, `PublicLocation`, `PrivateLocationDisclosure`, `Membership`, `RequestContext`, `PlatformRole`, `RuntimeConfig`, `AuthState` exactly as specified in `design.md`'s Data Models section, with no Angular import": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057102
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924137735
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924224190
+      }
+    ],
+    "6.2 Write unit tests for type-guard/factory helpers on these models": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057170
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924413266
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924629057
+      }
+    ],
+    "6.3 Write unit tests asserting the marketplace view-model types contain no address, private coordinate, contact person, phone or email field, that no exported type combines public and private location fields, and that no component in `shared/ui` or `shared/forms` renders a phone number or email by default": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057240
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924413808
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924629576
+      }
+    ],
+    "7.1 Implement the redaction function (token/email/phone/address-like pattern matching, mirroring `libs/backend/common/src/redaction.ts`'s approach without importing it), a correlation-id generator, and the retry/backoff decision function described in `design.md`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057325
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924235885
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924406196
+      }
+    ],
+    "7.2 Write property test for redaction soundness": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057414
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924414438
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924630659
+      }
+    ],
+    "7.3 Write property test for the retry decision function": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057506
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924415271
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924631220
+      }
+    ],
+    "8.1 Implement Zod schemas for `RuntimeConfig` and for the form-validation bridge contract used by task 14": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057574
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924236467
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924406863
+      }
+    ],
+    "8.2 Write unit tests for valid/invalid `RuntimeConfig` payloads": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057655
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924415781
+      },
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924632193
+      }
+    ],
+    "9. Checkpoint — shared layer complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057737
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932655588
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932721819
+      }
+    ],
+    "10.1 Define every Platform_Port interface and injection token listed in Requirement 24.1 (platform detection, secure storage, preferences, camera, geolocation, network status, permissions, external links, push readiness, lifecycle, window/safe-area)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057803
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932727571
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932833710
+      }
+    ],
+    "10.2 Implement the web adapter for every port (secure storage reporting `security-level: \"none\"`, preferences backed by a allowlisted-key wrapper over `localStorage` isolated inside this library, network status via `navigator.onLine`/online/offline events, external links via `window.open` with `noopener`, camera/geolocation via browser APIs, push readiness as `unsupported` by default)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057892
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932839501
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932984327
+      }
+    ],
+    "10.3 Implement platform detection that selects the web implementation by default and dynamically imports a Capacitor or Electron implementation only when running on that platform": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892057971
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795933076923
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795933215335
+      }
+    ],
+    "10.4 Write the shared port-contract test suite (one suite, parameterized over the web implementation now, extended to Capacitor and Electron fakes in tasks 40.6 and 37.5)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058058
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795933220852
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934398312
+      }
+    ],
+    "10.5 Define the `Telemetry_Port` with a closed list of typed events (route templates only, never concrete URLs with identifiers), a no-op default implementation, redaction applied to every event by the function from task 7.1, and a structured JSON console logger that redacts and carries the request correlation ID": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058162
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795932839756
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795933076243
+      }
+    ],
+    "11.1 Install and configure the chosen i18n library (Transloco, OD-F5) with lazy per-scope catalog loading, ICU plugin, an English `shell` scope catalog, and setting the document `lang` attribute on every locale change": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058229
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795933220992
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934398153
+      }
+    ],
+    "11.2 Implement `Format_Service` using `Intl` for `en-IN`, `gu-IN`, `hi-IN`, defaulting the time zone to `Asia/Kolkata` from `RuntimeConfig`, with UTC parse/emit helpers at the display/input boundary": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058305
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934404511
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934580601
+      }
+    ],
+    "11.3 Implement the missing-key fallback-to-English behavior, the non-production missing-key Telemetry_Port event, and a language selector model that lists only the locales present in `RuntimeConfig.enabledLocales`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058390
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934582143
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795936854172
+      }
+    ],
+    "11.4 Add a lint rule (or static check script) forbidding literal user-visible strings in templates/components outside translation-key usage": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058481
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934404687
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934581373
+      }
+    ],
+    "11.5 Write unit tests for ICU plural/parameter messages and for the fallback behavior": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058591
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795936861753
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795938381324
+      }
+    ],
+    "11.6 Add the key-consistency CI script comparing code usage, the English catalog, and other locale catalogs": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058662
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795936861872
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795938381562
+      }
+    ],
+    "11.7 Source and subset self-hosted fonts for Latin, Gujarati and Devanagari scripts by `unicode-range`, loaded with no third-party network request": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058767
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795936862092
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795938382265
+      }
+    ],
+    "11.8 Add a pseudo-locale build profile that expands every string by 40 percent and a component test that renders the Shell and each state component under it without clipping or overlap": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892058994
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795938388736
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795940969415
+      }
+    ],
+    "12. Checkpoint — platform and i18n layers complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059120
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795940973337
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795941022459
+      }
+    ],
+    "13.1 Implement a fake `AuthAdapter`, fake implementations of every Platform_Port, a deterministic clock and ID generator, and an axe-core test helper": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059239
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795941031124
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795943518186
+      }
+    ],
+    "13.2 Implement mock-gateway request handlers and Contract_Fixtures for `/api/v1/auth/session`, `/api/v1/auth/refresh`, `/api/v1/auth/logout`, `/api/v1/me`, `/api/v1/me/active-organization`, and one fixture per stable error code in Requirement 19.3, shaped from `docs/architecture/PL-001-PL-002-INTEGRATION-CONTRACT.md`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059350
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795943524099
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795943755487
+      }
+    ],
+    "13.3 Add a bundle-content test asserting no production or native build output references `libs/frontend/shared/testing`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059461
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795943761300
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945357939
+      }
+    ],
+    "14.1 Implement the Zod-schema-to-form-control converter and the accessible form field components (label, hint, error, required state)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059580
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795943761918
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945358620
+      }
+    ],
+    "14.2 Implement the `VALIDATION_FAILED` `details` to form-control mapping and the double-submission guard": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059706
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945364094
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945810360
+      }
+    ],
+    "14.3 Write component tests for field error announcement (`aria-describedby`, `aria-invalid`, focus-on-submit)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059819
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945818169
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946032269
+      }
+    ],
+    "15.1 Install and wrap the chosen component kit (Angular Material + CDK, OD-F3); define Design_Tokens as CSS custom properties for color, spacing, typography, radius, elevation, motion, z-index and breakpoints with no literal color value in any component stylesheet": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892059941
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945364843
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945811213
+      }
+    ],
+    "15.2 Implement light/dark theme selection via `prefers-color-scheme` with a persisted override through the preferences port, a `forced-colors: active` adaptation, and a `prefers-reduced-motion: reduce` adaptation": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060045
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945818778
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946033561
+      }
+    ],
+    "15.3 Mark placeholder brand tokens (logo, icon set, palette) in the token files and a manifest comment": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060126
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946038156
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946193760
+      }
+    ],
+    "15.4 Write an automated contrast-ratio test over every foreground/background token pair": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060225
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946199504
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946617202
+      }
+    ],
+    "16.1 Implement loading, empty, error, offline and forbidden state components with the fixed API from `design.md`, each usable in a card, a list and a full page": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060302
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946200441
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946618415
+      }
+    ],
+    "16.2 Wire the error state component to render a message from `ApiError.i18nKey`, never `ApiError`'s raw server message": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060379
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946628197
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946909770
+      }
+    ],
+    "16.3 Write component tests for each state component's accessible name, `aria-busy` and keyboard operability": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060474
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946915608
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795947167850
+      }
+    ],
+    "17. Checkpoint — shared UI and forms complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060714
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795947175358
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795947833584
+      }
+    ],
+    "18.1 Define the `AuthAdapter` interface (`login`, `logout`, `restoreSession`, `refresh`, `getAccessToken`, `switchOrganization`, `authState`, `context`, `activeOrganization`, `sessionEvents`) and the `SessionStrategy` interface per platform": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892060984
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795947840956
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795948164083
+      }
+    ],
+    "18.2 Implement the web `SessionStrategy`: access token in memory only, no refresh-token read/write from JavaScript-accessible storage, `credentials: include` only on the Gateway auth endpoints; this is the one file in the frontend allowed to be shaped around the Gateway's cookie-based refresh flow (no direct `@supabase/*` import is needed here because the web strategy never talks to Supabase directly, consistent with ADR-0008 decision 6)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061204
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795948170386
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795948540483
+      }
+    ],
+    "18.3 Implement single-flight refresh scheduling, the proactive-refresh timer with a safety margin from configuration, and the `sessionEnded`/`reauthRequired` transitions. On web, take a cross-tab lock (Web Locks API where available) around refresh so two tabs do not race on the single-use refresh cookie": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061332
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795948546742
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949171304
+      }
+    ],
+    "18.4 Implement `restoreSession` against `/api/v1/me` via `core/api` (built in task 19) and the Test_Kit fixtures from task 13": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061469
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950517376
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950943607
+      }
+    ],
+    "18.5 Write unit tests for single-flight refresh under concurrent calls, refresh failure clearing state, and session restore success/failure": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061595
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951618294
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951742521
+      }
+    ],
+    "19.1 Implement the `Error_Normalizer`: maps the shared error envelope's stable codes to `ApiErrorKind`, maps network/timeout/cancellation/non-envelope bodies, strips unsafe `details` shapes while keeping the `VALIDATION_FAILED` `issues` entries, maps `BAD_REQUEST` and `INTERNAL_ERROR`, and exposes `Retry-After` seconds": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061689
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949176302
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949411331
+      }
+    ],
+    "19.2 Write property test for error classification": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061776
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949419104
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949797291
+      }
+    ],
+    "19.3 Write property test for non-HTTP failure classification": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892061920
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949419252
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949797471
+      }
+    ],
+    "19.4 Write property test for unsafe `details` stripping": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062038
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949419536
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949798029
+      }
+    ],
+    "19.5 Implement the `API_Client`: base URL and `/api/v1` prefix from `RuntimeConfig`, `/internal` path rejection before sending, `Authorization` header attachment from the `AuthAdapter`, `x-correlation-id` generation, `X-Active-Organization-Id` attachment, `X-Client-Platform` header on the auth endpoints only, `Accept-Language` from the active locale, `credentials: include` on web auth endpoints only, no token or Private_Data to any other origin, fetch cache-mode bypass for authenticated requests": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062163
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949420953
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949799333
+      }
+    ],
+    "19.6 Implement timeout-per-request-class, `AbortSignal` cancellation on component destroy/navigation, a per-host concurrency cap, and in-flight `GET` deduplication": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062275
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949805444
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950138104
+      }
+    ],
+    "19.7 Implement the idempotency-key helper (one key per user-initiated submission, reused on the single post-refresh replay, compile-time-required argument for mutating calls with an explicit-exemption escape)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062381
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949805919
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950138328
+      }
+    ],
+    "19.8 Write property test for idempotency key stability": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062481
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950142576
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950345312
+      }
+    ],
+    "19.9 Implement Disclosure_Response handling: detect `Cache-Control: no-store`, deliver to the caller only, never write to any cache/store/log": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062632
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950143454
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950346762
+      }
+    ],
+    "19.10 Write property test for no-store response handling": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062828
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950354758
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950510056
+      }
+    ],
+    "19.11 Implement the `Page<T>` model consumer: `PageAdapter` isolating the pagination convention behind one file": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892062945
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950355667
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950510870
+      }
+    ],
+    "19.12 Write property test for pagination normalization": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063072
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950517177
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950942889
+      }
+    ],
+    "19.13 Wire `18.2`'s refresh call and `18.3`'s single-flight scheduling into the `API_Client`'s `401`/`TOKEN_EXPIRED` handling path, completing the circular dependency between `core/auth` and `core/api` through dependency injection only (never a direct file import in the forbidden direction per `design.md`'s Library Catalogue)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063205
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950944799
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951612843
+      }
+    ],
+    "19.14 Implement the retry policy in the `API_Client` using the decision function from task 7.1: GET and HEAD only, bounded attempts, exponential backoff with full jitter, `Retry-After` honored and capped": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063321
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795949806729
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795950138711
+      }
+    ],
+    "20. Checkpoint — auth and API client complete against fixtures": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063448
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951747143
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951951956
+      }
+    ],
+    "21.1 Add the `generate:api-types` script (`openapi-typescript` against `apps/api-gateway/openapi.yaml` and, once published, PL-002's delta) writing to `libs/frontend/core/api/src/generated`, and a `generate:api-types:check` CI script": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063586
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951957932
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952176461
+      }
+    ],
+    "21.2 Mark every hand-written temporary model (the `/api/v1/me`-shaped `RequestContext`, auth endpoint request/response shapes) with a `TEMPORARY` comment citing the missing contract, per Requirement 21.4": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063723
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952180777
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952360091
+      }
+    ],
+    "21.3 Write a contract test that fails when a generated type later conflicts with a `TEMPORARY`-marked model": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063832
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952368652
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952497269
+      }
+    ],
+    "21.4 Add a CI script that validates every Contract_Fixture whose endpoint appears in the published OpenAPI description against that description, and reports fixtures for endpoints not yet published as pending": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892063965
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952369553
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952497687
+      }
+    ],
+    "22.1 Implement `hasRole`, `canAccessRoute`, `isOrganizationActive` as pure predicates over `RequestContext`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064074
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952370177
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952498336
+      }
+    ],
+    "22.2 Write unit tests for each predicate's role/membership/status combinations": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064193
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952506099
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952813598
+      }
+    ],
+    "23.1 Implement `authGuard`, `guestGuard`, `roleGuard(roles)`, `activeOrganizationGuard`, `organizationStatusGuard` as functional guards usable as `canActivate` and `canMatch`, keeping the return route in memory only and accepting only same-origin relative paths": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064315
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952506907
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952814628
+      }
+    ],
+    "23.2 Wire the guards to the `401`/`403` outcomes from `core/api`: `UNAUTHENTICATED` ends the session and navigates to login (except from `/api/v1/auth/session`, where the login form shows a generic invalid-credentials message); `FORBIDDEN` renders in-place; `ORGANIZATION_SUSPENDED` renders the suspended state and blocks writes; `AUTH_PROVIDER_UNAVAILABLE` preserves the session and shows a retryable state": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064446
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952819829
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795953346754
+      }
+    ],
+    "23.3 Write unit tests for each guard outcome and for the two-case forbidden/not-found non-disclosure comparison (resource belongs to another org vs. does not exist)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064577
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795953351197
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795953736448
+      }
+    ],
+    "24. Checkpoint — guards and permissions complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064689
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795953742986
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795954105695
+      }
+    ],
+    "25.1 Implement the `FeatureRouteConfig` type and the route-registration convention (path, translation key, required roles, required active-organization status, icon token)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064771
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795954111354
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795954581349
+      }
+    ],
+    "25.2 Implement the `Shell` component: landmarks, skip-to-content link, header, role-filtered navigation built from registered `FeatureRouteConfig` entries, document-title-on-navigation, focus-and-announce-on-navigation": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892064883
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795954590250
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955255207
+      }
+    ],
+    "25.3 Implement the active-organization switch flow: clear Session_Scoped_State via the `SessionScope` registry (built in task 26), re-fetch context, navigate home": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892065014
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955262045
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955719643
+      }
+    ],
+    "25.4 Implement the not-found page and the role-aware empty home page shown when no feature library is registered": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892065148
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955262273
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955720265
+      }
+    ],
+    "25.5 Implement responsive layout breakpoints (compact/medium/expanded/large) switching bottom bar/drawer vs. side rail/navigation, verified at 320px width and 200% zoom": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892065287
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955976268
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795956628512
+      }
+    ],
+    "25.6 Write component tests for Shell navigation filtering, focus management on route change, and the two-case not-found/forbidden non-disclosure comparison": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892065704
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795956633429
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957503859
+      }
+    ],
+    "25.7 Implement the active-organization switcher (lists only Gateway-returned memberships, calls the switch flow of 25.3) and the persistent offline banner driven by the network-status port": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892065846
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955720958
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795955975986
+      }
+    ],
+    "26.1 Implement the `SessionScope` registry that services holding Session_Scoped_State register with, and the clearing call triggered on sign-out and active-organization change": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892065988
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795954111704
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795954582007
+      }
+    ],
+    "26.2 Write a test that fails when a service holding user data is not registered with `SessionScope` (using a deliberately unregistered fixture service)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066123
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957513972
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957869197
+      }
+    ],
+    "26.3 Document the signals-in-services convention and the NgRx SignalStore escalation criteria in `docs/architecture/frontend.md` (started in task 44)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066266
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957514677
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957869739
+      }
+    ],
+    "27. Checkpoint — Shell, routing and state convention complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066388
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957875171
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795958471083
+      }
+    ],
+    "28.1 Create `apps/frontend/web` with standalone bootstrap, zoneless change detection, `ChangeDetectionStrategy.OnPush` default, no `NgModule`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066502
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795958478761
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795959613134
+      }
+    ],
+    "28.2 Implement the `Config_Loader`: fetch `config.json`, validate against the Zod schema from task 8, render the fixed configuration-error page on failure, bootstrap the Shell only on success": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066603
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795959618819
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795960039228
+      }
+    ],
+    "28.3 Create `config.example.json` with placeholder values, git-ignore real per-environment config files, and define the `development`/`production` build profiles (Service_Worker enabled on web production only, dev tools/mock providers excluded from production)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066736
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795960044950
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795961586021
+      }
+    ],
+    "28.4 Wire the root route table with the Shell as the top-level layout route, `authGuard`/`guestGuard` on the login/app branches, the not-found route, and the development-only component gallery route excluded from production": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892066892
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795961590939
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795962945053
+      }
+    ],
+    "28.5 Implement the global error handler: route-outlet containment, generic error notice with correlation-id support reference, Telemetry_Port recording after redaction": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067037
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795962949702
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795963739140
+      }
+    ],
+    "28.6 Write an E2E test for the configuration-error page (task 41 extends this)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067149
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795963752024
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795964599300
+      }
+    ],
+    "28.7 Configure Angular initial-bundle and per-lazy-route budgets as errors in the production build, record the starting numbers in `design.md` as proposals, and confirm route code, translation catalogs and locale fonts load lazily": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067255
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795964601719
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795965743089
+      }
+    ],
+    "28.8 Add the development-only component gallery route that renders every UI_Library component in each state, theme and locale, excluded from production output and covered by a bundle-content test": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067353
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795963752479
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795964600269
+      }
+    ],
+    "28.9 Write a test that feeds a Disclosure_Response fixture through the Shell and asserts none of its values reaches the router URL, query string, fragment, history state, document title or any shared service": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067446
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795963752807
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795964601134
+      }
+    ],
+    "29. Checkpoint — Web_App boots against fixtures": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067538
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795965754416
+      },
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795966933178
+      }
+    ],
+    "30.1 Build the login form using `shared/forms`, calling `AuthAdapter.login`, with paste-allowed and password-manager-compatible password field": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067621
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795971626063
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974578680
+      }
+    ],
+    "30.2 Wire `AuthAdapter.restoreSession` into app bootstrap so a page reload re-authenticates before the Shell renders protected content": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067728
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974582543
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974658408
+      }
+    ],
+    "30.3 Wire sign-out (navigation to login, full state clear even on a failed logout call)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067838
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974662789
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974949134
+      }
+    ],
+    "30.4 Write component tests for the login form's accessible error association (`aria-describedby`, `aria-invalid`, focus-on-submit)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892067922
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974956157
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795975223443
+      }
+    ],
+    "31.1 Add the web app manifest (`id`, `name`, `short_name`, `start_url`, `scope`, `display: standalone`, `theme_color`, `background_color`, `lang`, 192/512px icons including maskable) with placeholder icons marked per task 15.3": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068031
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795974956652
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795975224888
+      }
+    ],
+    "31.2 Add `@angular/service-worker` registered on the web production build only, with an update-check on foreground-return and on a configured interval, a non-blocking update notice deferring reload to user action or sign-out, and an unrecoverable-state reload prompt": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068125
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795975230084
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976296549
+      }
+    ],
+    "32.1 Author `ngsw-config.json` caching only versioned shell/static assets, defining no `dataGroups`, and excluding `/api/` and disclosure patterns from every asset group": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068220
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976318327
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976497377
+      }
+    ],
+    "32.2 Add a build-output configuration test parsing the generated `ngsw.json` for `dataGroups`, `/api/` patterns, or any pattern outside the Cache_Exclusion_List rules recorded in ADR-0009": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068319
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976501998
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976611750
+      }
+    ],
+    "32.3 Write an E2E test (extends task 41) asserting no Cache Storage entry or IndexedDB record contains an `/api/` request or response after an authenticated session": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068543
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976618041
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014704659
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014705619
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014714028
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014932001
+      }
+    ],
+    "33.1 Wire the network-status Platform_Port into the offline banner (task 25) and into a route-level offline state that replaces server-dependent views without showing stale data, disables mutating actions with an explanation, and re-fetches on reconnect": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068670
+      },
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976618531
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014705365
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014706202
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014714714
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014932900
+      }
+    ],
+    "33.2 Write a component test simulating offline/online transitions": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068772
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014939098
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015065495
+      }
+    ],
+    "34. Checkpoint — PWA shell complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892068910
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015074019
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015786565
+      }
+    ],
+    "35.1 In `libs/frontend/core/platform`, add the `desktop-contract` secondary entry point: `IpcChannelDef<Req, Res>` type and one definition per channel (auth login/logout/refresh/get-token, secure-storage read/write/delete), each with a Zod request and response schema, with no Angular or Electron import": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069037
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015792608
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015980623
+      }
+    ],
+    "35.2 Write property test for IPC payload validation exactness": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069169
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015990229
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016117869
+      }
+    ],
+    "36.1 Implement `Desktop_Main` window creation with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webSecurity: true`, `allowRunningInsecureContent: false`, `webviewTag: false`, `nodeIntegrationInWorker: false`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069297
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015991152
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016121102
+      }
+    ],
+    "36.2 Implement the custom protocol handler (`app://pantryloop` per OD-F9) that resolves requests only inside the packaged application directory and rejects path traversal": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069390
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016127704
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016264110
+      }
+    ],
+    "36.3 Implement the navigation policy function: deny all `window.open`/new-window requests, route allowed `https:` external links to `shell.openExternal`, cancel navigation of any frame to a non-application, non-API origin": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069492
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016268030
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016387807
+      }
+    ],
+    "36.4 Write property test for the navigation policy function": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069584
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016400066
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016549113
+      }
+    ],
+    "36.5 Implement `<webview>` denial, permission-request denial-by-default with an empty allowlist, and the Content-Security-Policy header (`default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `connect-src` limited to app and API origins)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069671
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016401482
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016550713
+      }
+    ],
+    "37.1 Implement `Desktop_Preload`'s `Bridge` object via `contextBridge.exposeInMainWorld`, mapping one method per channel from the `desktop-contract` allowlist, exposing no `ipcRenderer`, `require`, `process`, `fs` or `shell`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069754
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016557329
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016758620
+      }
+    ],
+    "37.2 Implement the IPC sender validator (main-frame check, origin-equality check) and the payload validator (Zod schema from `desktop-contract`, stable rejection code, non-allowlisted channel silently ignored with only the channel name logged)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069849
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016763521
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016887685
+      }
+    ],
+    "37.3 Write property test for IPC sender validation": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892069935
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016897192
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017134870
+      }
+    ],
+    "37.4 Implement the Electron `SessionStrategy`: login/refresh/logout calls made from `Desktop_Main`, refresh token encrypted via `safeStorage` and held only in the main process, access token delivered to the renderer only through the auth IPC channel and never persisted there; if `safeStorage` is unavailable or reports a plaintext fallback, refuse persistence and operate memory-only": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070048
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016898769
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017136799
+      }
+    ],
+    "37.5 Write unit tests for the IPC response-schema enforcement (no filesystem path, environment variable or process information ever returned) and for the `safeStorage`-unavailable fallback": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070157
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017141401
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017346166
+      }
+    ],
+    "38. Checkpoint — Electron main/preload/IPC complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070237
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017356657
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017498121
+      }
+    ],
+    "39.1 Configure electron-builder (OD-F7) bundling `Desktop_Main`/`Desktop_Preload` into single files with no runtime `node_modules` dependency besides `electron`, packaged with the Web_App production build": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070345
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017503817
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018016440
+      }
+    ],
+    "39.2 Define unsigned local package targets: Windows NSIS, macOS dmg and zip, Linux AppImage and deb; leave signing, notarization and update-channel configuration as unset environment-variable references": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070437
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018030160
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018173673
+      }
+    ],
+    "39.3 Add the disabled auto-update port (no update-server contact in PL-001)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070537
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018032570
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018174611
+      }
+    ],
+    "39.4 Enable the Electron fuses `OnlyLoadAppFromAsar` and `EnableEmbeddedAsarIntegrityValidation`, disable `RunAsNode`, `EnableNodeOptionsEnvironmentVariable`, `EnableNodeCliInspectArguments`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070637
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018176346
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018369127
+      }
+    ],
+    "39.5 Confirm the refresh token storage location is the OS user-data directory with current-user-only permissions": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070732
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018035587
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018175422
+      }
+    ],
+    "39.6 Write a packaged-binary inspection test asserting the required fuses are set": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070861
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018379215
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018614262
+      }
+    ],
+    "39.7 Write the Electron Playwright smoke test: launch the built application and assert `require`, `process` and `ipcRenderer` are undefined in the renderer, a non-allowlisted channel is rejected, external navigation is blocked, `window.open` is denied and the CSP header is present": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892070983
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018381065
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018615769
+      }
+    ],
+    "40.1 Create `capacitor.config.ts` with no `server.url` in any committed profile, an explicit non-generic `server.hostname`, cleartext traffic disallowed, `allowNavigation` empty or limited to the Gateway origin": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892071133
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018620634
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796019208122
+      }
+    ],
+    "40.2 Generate and commit the `android` project with `allowBackup: false`, `usesCleartextTraffic: false`, and only the permissions the delivered adapters require; generate and commit the `ios` project with App Transport Security enabled and only the required usage descriptions": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892071320
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796019213347
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796019467858
+      }
+    ],
+    "40.3 Implement the Capacitor `SessionStrategy` using the secure-storage plugin selected in OD-F8, backed by iOS Keychain / Android Keystore, never `@capacitor/preferences` or web storage for the refresh token": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892071459
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796020290912
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796020735079
+      }
+    ],
+    "40.4 Implement the Capacitor implementations of every Platform_Port from task 10.1 (camera, geolocation, network status, preferences, external links, push readiness, lifecycle), loaded by dynamic import after platform detection": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892071608
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796019476715
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796020282763
+      }
+    ],
+    "40.5 Implement the permissions port's rationale-dialog flow: rationale before the OS prompt, denied and permanently-denied states, a route to application settings": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892071743
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796020754744
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021086758
+      }
+    ],
+    "40.6 Run the shared Platform_Port contract-test suite (task 10.4) against Capacitor fakes": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892071863
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796020758027
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021088529
+      }
+    ],
+    "40.7 Add `.gitignore` entries excluding native build outputs, dependency folders and signing material from the committed `android`/`ios` projects, and document where signing material is supplied at release time (PL-014)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072017
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796020759554
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021090018
+      }
+    ],
+    "40.8 Write the Capacitor smoke-check script: `cap sync` leaves no uncommitted change, the committed native configuration meets Requirements 25.3 to 25.5, and the web assets in the native projects contain no Service_Worker registration": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072181
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021096807
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021403324
+      }
+    ],
+    "41. Checkpoint — Capacitor wrapper complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072337
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021412107
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021578288
+      }
+    ],
+    "42.1 Create `apps/frontend/e2e` configured to serve the production web build locally with Playwright network interception routing to the Test_Kit mock-gateway handlers from task 13": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072487
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021582628
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022094142
+      }
+    ],
+    "42.2 Write E2E tests for sign-in, session restore on reload, token expiry with refresh, refresh failure, sign-out, forbidden state, suspended-organization state, offline state and the configuration-error page": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072636
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022099232
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022390905
+      }
+    ],
+    "42.3 Wire axe-core into each covered route state, failing on serious or critical violations": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072768
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022401672
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022505416
+      }
+    ],
+    "42.4 Implement the multi-context donor/NGO session fixture that later specs extend into the full workflow E2E": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892072889
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022402314
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022506631
+      }
+    ],
+    "42.5 Confirm no real Supabase credential, real Gateway endpoint or secret is used; every fake token is generated inside the test": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073019
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022507469
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022952728
+      }
+    ],
+    "43. Checkpoint — E2E suite complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073164
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022957549
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023215802
+      }
+    ],
+    "44.1 Extend `.github/workflows/ci.yml`'s affected job (or add a sibling job) to run `nx affected -t lint typecheck test build` across frontend projects, reusing the existing `nx affected` invocation": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073332
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023227116
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023284117
+      }
+    ],
+    "44.2 Add CI steps for: the boundary fixture test extension (task 4.3), the catalogue check (task 3.2's tag/README consistency), the translation-key check (task 11.6), the `generate:api-types:check` (task 21.1), the bundle secret scan (task 44.8), the `ngsw.json` configuration test (task 32.2), the Capacitor smoke checks (task 41), the Electron unit and packaged-binary tests (tasks 38, 39.6)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073464
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023296754
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023436187
+      }
+    ],
+    "44.3 Add the `E2E_Suite` as a required check on pull requests touching frontend projects or `libs/contracts`, running on Chromium for the full suite and on WebKit/Firefox for the sign-in smoke test only": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073575
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023444016
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023525979
+      }
+    ],
+    "44.4 Add the frontend dependency audit step at the same severity threshold as the existing Node audit job": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073698
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023531097
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023573291
+      }
+    ],
+    "44.5 Confirm every new frontend CI job uses only throwaway test configuration and reads no repository secret": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073830
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796024081041
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796024157005
+      }
+    ],
+    "44.6 Add the CI job that produces an unpacked Linux Electron package on every frontend change, and a scheduled or manual workflow for the Windows and macOS unpacked builds": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892073952
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023584849
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023650784
+      }
+    ],
+    "44.7 Add the CI steps that run Lighthouse installability against the production web build (blocking) and the mobile-profile performance report (non-blocking until OD-F13 is decided)": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074083
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023661871
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796024076508
+      }
+    ],
+    "44.8 Create `tools/scripts/frontend-secret-scan.mjs` and a Node test: scan the built web bundle, the Capacitor web assets and the Electron package for service-role key names, private key headers, bearer token literals and `SERVICE_IDENTITY` names, and fail on a match": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074210
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023227905
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796023285086
+      }
+    ],
+    "45. Checkpoint — full CI green": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074333
+      },
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796024165694
+      }
+    ],
+    "46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074492
+      }
+    ],
+    "46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074635
+      }
+    ],
+    "47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074778
+      }
+    ],
+    "47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892074923
+      }
+    ],
+    "47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892075054
+      }
+    ],
+    "47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892075212
+      }
+    ],
+    "48. Final checkpoint — PL-001 complete": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795892075356
+      }
+    ],
+    "3. Create the frontend tsconfig base and Nx generator scaffolding": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795922840430
+      }
+    ],
+    "4. Extend Nx module boundary rules for the frontend": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795923892210
+      }
+    ],
+    "6. Build `libs/frontend/shared/models`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924630020
+      }
+    ],
+    "7. Build `libs/frontend/shared/utilities`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924631576
+      }
+    ],
+    "8. Build `libs/frontend/shared/validation`": [
+      {
+        "executionId": "b8557d31-27c5-4e93-8971-844e2423928d",
+        "chatSessionId": "sess_7ab8e19e-2dab-4c8e-8b84-22794c04429a",
+        "timestamp": 1795924632772
+      }
+    ],
+    "10. Build `libs/frontend/core/platform`: ports and web implementations": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795934398439
+      }
+    ],
+    "11. Build `libs/frontend/core/i18n`": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795940969608
+      }
+    ],
+    "13. Build `libs/frontend/shared/testing` (Test_Kit)": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795945358239
+      }
+    ],
+    "14. Build `libs/frontend/shared/forms` and the Zod-to-form bridge": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946032908
+      }
+    ],
+    "15. Build `libs/frontend/shared/ui`: design tokens and theming": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795946617894
+      }
+    ],
+    "16. Build `libs/frontend/shared/ui`: state components": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795947168544
+      }
+    ],
+    "19. Build `libs/frontend/core/api`: `API_Client` and `Error_Normalizer`": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951613133
+      }
+    ],
+    "18. Build `libs/frontend/core/auth`: `AuthAdapter` port and web `SessionStrategy`": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795951742849
+      }
+    ],
+    "21. Generate typed API contracts and reconcile with hand-written temporary models": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952498053
+      }
+    ],
+    "22. Build `libs/frontend/core/permissions`": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795952813786
+      }
+    ],
+    "23. Build `libs/frontend/core/auth`: route guards": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795953736859
+      }
+    ],
+    "25. Build `libs/frontend/core/layout`: Shell and routing convention": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957504152
+      }
+    ],
+    "26. Build the `SessionScope` registry and signals-based state convention": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795957869963
+      }
+    ],
+    "28. Build the Web_App: bootstrap, `Config_Loader`, and root routes": [
+      {
+        "executionId": "da09c42d-0472-4370-85a3-3cc9df9a061b",
+        "chatSessionId": "sess_10375a58-76d6-4176-a15b-99c6fe49b8e6",
+        "timestamp": 1795965744915
+      }
+    ],
+    "30. Implement sign-in, sign-out and session-restore screens": [
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795975224248
+      }
+    ],
+    "31. Implement the PWA manifest and installability": [
+      {
+        "executionId": "46d53c38-4282-4bfc-a441-ccf3a1cd7fe5",
+        "chatSessionId": "sess_5a0e2725-bb2b-4b7d-b8dd-2b6ce53d3146",
+        "timestamp": 1795976297212
+      }
+    ],
+    "32. Implement the Service_Worker cache-exclusion configuration": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796014932365
+      }
+    ],
+    "33. Implement offline behavior": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796015065836
+      }
+    ],
+    "35. Build the `desktop-contract` secondary entry point": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016119319
+      }
+    ],
+    "36. Build `apps/frontend/desktop`: main process security baseline": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796016552237
+      }
+    ],
+    "37. Build `apps/frontend/desktop`: IPC bridge and validation": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796017347817
+      }
+    ],
+    "39. Package `apps/frontend/desktop`": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796018615925
+      }
+    ],
+    "40. Build `apps/frontend/mobile`: Capacitor wrapper": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796021406477
+      }
+    ],
+    "42. Build the Playwright `E2E_Suite`": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796022953319
+      }
+    ],
+    "44. Wire CI: frontend gates": [
+      {
+        "executionId": "2385afaf-0dc3-47ed-962f-101fe44c2fc2",
+        "chatSessionId": "sess_f1587ed6-0e4c-41de-9160-7f3b5ad48a0f",
+        "timestamp": 1796024157357
+      }
+    ]
+  }
+}

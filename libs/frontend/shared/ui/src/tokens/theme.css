@@ -1,0 +1,124 @@
+/*
+ * PantryLoop theme layers (PL-001 Requirements 9.2, 9.3, 9.4). Load after tokens.css.
+ * Literal colors are allowed here because this is a token file; component stylesheets never
+ * contain them.
+ *
+ * Selection order:
+ *   1. data-theme="dark" or "light" on <html> (set by ThemeService from the persisted override or
+ *      from prefers-color-scheme) wins.
+ *   2. With no data-theme attribute (before the service runs), prefers-color-scheme decides.
+ *
+ * PLACEHOLDER: dark values are placeholders like the light ones in tokens.css (Requirement 9.6).
+ *
+ * Cascade note: the forced-colors block is last and uses `:root:root`, which has the same
+ * specificity (0,2,0) as every theme selector above it, so source order makes it win.
+ */
+:root {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  /* PLACEHOLDER palette (dark): listed in brand-placeholders.json, Requirement 9.6. */
+  color-scheme: dark;
+  --pl-color-primary: #7fd1a0;
+  --pl-color-primary-hover: #a3e0bc;
+  --pl-color-on-primary: #0b2a18;
+  --pl-color-surface: #161513;
+  --pl-color-surface-alt: #232120;
+  --pl-color-on-surface: #ece9e4;
+  --pl-color-text: #ece9e4;
+  --pl-color-text-muted: #c4c0ba;
+  --pl-color-text-inverse: #161513;
+  --pl-color-border: #8f8b85;
+  --pl-color-border-subtle: #3d3a37;
+  --pl-color-focus-ring: #8ab4f8;
+  --pl-color-error: #f2b8b5;
+  --pl-color-on-error: #601410;
+  --pl-color-success: #8fd5a1;
+  --pl-color-warning: #f0be7a;
+  --pl-color-info: #8ab4f8;
+  --pl-color-disabled: #a09c96;
+  --pl-color-disabled-surface: #2c2a28;
+  --pl-color-scrim: rgb(0 0 0 / 0.65);
+  --pl-color-shadow: rgb(0 0 0 / 0.6);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    /* PLACEHOLDER palette (dark, system preference): see brand-placeholders.json. */
+    color-scheme: dark;
+    --pl-color-primary: #7fd1a0;
+    --pl-color-primary-hover: #a3e0bc;
+    --pl-color-on-primary: #0b2a18;
+    --pl-color-surface: #161513;
+    --pl-color-surface-alt: #232120;
+    --pl-color-on-surface: #ece9e4;
+    --pl-color-text: #ece9e4;
+    --pl-color-text-muted: #c4c0ba;
+    --pl-color-text-inverse: #161513;
+    --pl-color-border: #8f8b85;
+    --pl-color-border-subtle: #3d3a37;
+    --pl-color-focus-ring: #8ab4f8;
+    --pl-color-error: #f2b8b5;
+    --pl-color-on-error: #601410;
+    --pl-color-success: #8fd5a1;
+    --pl-color-warning: #f0be7a;
+    --pl-color-info: #8ab4f8;
+    --pl-color-disabled: #a09c96;
+    --pl-color-disabled-surface: #2c2a28;
+    --pl-color-scrim: rgb(0 0 0 / 0.65);
+    --pl-color-shadow: rgb(0 0 0 / 0.6);
+  }
+}
+
+/* Reduced motion (Requirement 9.4): no non-essential animation or transition. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --pl-motion-duration-fast: 0ms;
+    --pl-motion-duration-base: 0ms;
+    --pl-motion-duration-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Forced colors (Requirement 9.3): map color roles to CSS system colors so the user's
+ * high-contrast palette applies. Shadows are dropped because the browser removes them anyway.
+ */
+@media (forced-colors: active) {
+  :root:root {
+    --pl-color-primary: ButtonText;
+    --pl-color-primary-hover: Highlight;
+    --pl-color-on-primary: ButtonFace;
+    --pl-color-surface: Canvas;
+    --pl-color-surface-alt: Canvas;
+    --pl-color-on-surface: CanvasText;
+    --pl-color-text: CanvasText;
+    --pl-color-text-muted: CanvasText;
+    --pl-color-text-inverse: Canvas;
+    --pl-color-border: CanvasText;
+    --pl-color-border-subtle: CanvasText;
+    --pl-color-focus-ring: Highlight;
+    --pl-color-error: CanvasText;
+    --pl-color-on-error: Canvas;
+    --pl-color-success: CanvasText;
+    --pl-color-warning: CanvasText;
+    --pl-color-info: LinkText;
+    --pl-color-disabled: GrayText;
+    --pl-color-disabled-surface: Canvas;
+    --pl-color-scrim: Canvas;
+    --pl-color-shadow: transparent;
+  }
+}

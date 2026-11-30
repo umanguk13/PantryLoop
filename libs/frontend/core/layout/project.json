@@ -1,0 +1,37 @@
+{
+  "name": "core-layout",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/frontend/core/layout/src",
+  "tags": ["type:lib", "scope:frontend", "layer:core"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "libs/frontend/core/layout"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "libs/frontend/core/layout"
+      }
+    },
+    "test:layout": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "playwright test --config playwright.config.ts",
+        "cwd": "libs/frontend/core/layout/e2e"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs",
+        "cwd": "libs/frontend/core/layout"
+      }
+    }
+  }
+}

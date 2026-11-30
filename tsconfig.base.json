@@ -15,7 +15,6 @@
     "skipLibCheck": true,
     "resolveJsonModule": true,
     "customConditions": ["@pantryloop/source"],
-
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -35,10 +34,67 @@
     "noUnusedParameters": true,
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
-
     "baseUrl": ".",
     "paths": {
-      "@pantryloop-fixture/b": ["tools/fixtures/boundary/b/src/index.ts"]
+      "@pantryloop/frontend-test-tools/property": [
+        "tools/testing/src/property.ts"
+      ],
+      "@pantryloop-fixture/b": ["tools/fixtures/boundary/b/src/index.ts"],
+      "@pantryloop-fixture/shared-target": [
+        "tools/fixtures/boundary/shared-target/src/index.ts"
+      ],
+      "@pantryloop-fixture/frontend-target-core": [
+        "tools/fixtures/boundary/frontend-target-core/src/index.ts"
+      ],
+      "@pantryloop-fixture/frontend-target-feature-ngo": [
+        "tools/fixtures/boundary/frontend-target-feature-ngo/src/index.ts"
+      ],
+      "@pantryloop/frontend/shared/models": [
+        "libs/frontend/shared/models/src/index.ts"
+      ],
+      "@pantryloop/frontend/shared/utilities": [
+        "libs/frontend/shared/utilities/src/index.ts"
+      ],
+      "@pantryloop/frontend/shared/validation": [
+        "libs/frontend/shared/validation/src/index.ts"
+      ],
+      "@pantryloop/frontend/core/platform": [
+        "libs/frontend/core/platform/src/index.ts"
+      ],
+      "@pantryloop/frontend/core/platform/desktop-contract": [
+        "libs/frontend/core/platform/src/desktop-contract/index.ts"
+      ],
+      "@pantryloop/frontend/core/platform/testing": [
+        "libs/frontend/core/platform/src/testing/index.ts"
+      ],
+      "@pantryloop/frontend/core/i18n": [
+        "libs/frontend/core/i18n/src/index.ts"
+      ],
+      "@pantryloop/frontend/core/api": ["libs/frontend/core/api/src/index.ts"],
+      "@pantryloop/frontend/core/api/generated": [
+        "libs/frontend/core/api/src/generated/index.ts"
+      ],
+      "@pantryloop/frontend/core/auth": [
+        "libs/frontend/core/auth/src/index.ts"
+      ],
+      "@pantryloop/frontend/core/auth/testing": [
+        "libs/frontend/core/auth/src/testing/index.ts"
+      ],
+      "@pantryloop/frontend/core/permissions": [
+        "libs/frontend/core/permissions/src/index.ts"
+      ],
+      "@pantryloop/frontend/core/layout": [
+        "libs/frontend/core/layout/src/index.ts"
+      ],
+      "@pantryloop/frontend/shared/ui": [
+        "libs/frontend/shared/ui/src/index.ts"
+      ],
+      "@pantryloop/frontend/shared/forms": [
+        "libs/frontend/shared/forms/src/index.ts"
+      ],
+      "@pantryloop/frontend/shared/testing": [
+        "libs/frontend/shared/testing/src/index.ts"
+      ]
     }
   }
 }

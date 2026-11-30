@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.frontend.base.json",
+  "compilerOptions": {
+    "outDir": "../../../dist/out-tsc/apps/frontend/web",
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": []
+  },
+  "files": ["src/main.ts"],
+  "include": ["src/**/*.d.ts"]
+}

@@ -2,12 +2,185 @@
   "name": "web",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/frontend/web",
-  "tags": ["type:app", "scope:frontend"],
+  "sourceRoot": "apps/frontend/web/src",
+  "tags": ["type:app", "scope:frontend", "layer:app"],
   "targets": {
+    "prepare:config": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/prepare-web-config.mjs apps/frontend/web",
+        "cwd": "."
+      }
+    },
     "build": {
-      "executor": "nx:noop",
-      "cache": false
+      "executor": "@angular/build:application",
+      "outputs": ["{options.outputPath}"],
+      "options": {
+        "outputPath": "dist/apps/frontend/web",
+        "index": "apps/frontend/web/src/index.html",
+        "browser": "apps/frontend/web/src/main.ts",
+        "tsConfig": "apps/frontend/web/tsconfig.app.json",
+        "styles": ["apps/frontend/web/src/styles.css"],
+        "allowedCommonJsDependencies": ["@messageformat/core"],
+        "assets": [
+          {
+            "glob": "**/*",
+            "input": "apps/frontend/web/public"
+          },
+          {
+            "glob": "**/*",
+            "input": "libs/frontend/core/i18n/src/assets/i18n",
+            "output": "assets/i18n"
+          }
+        ]
+      },
+      "configurations": {
+        "production": {
+          "optimization": true,
+          "serviceWorker": "apps/frontend/web/ngsw-config.json",
+          "outputHashing": "all",
+          "sourceMap": false,
+          "extractLicenses": true,
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1050kb",
+              "maximumError": "1150kb"
+            },
+            {
+              "type": "anyScript",
+              "maximumWarning": "750kb",
+              "maximumError": "800kb"
+            },
+            {
+              "type": "bundle",
+              "name": "forbidden-page-component",
+              "maximumWarning": "6kb",
+              "maximumError": "10kb"
+            },
+            {
+              "type": "bundle",
+              "name": "login-page-component",
+              "maximumWarning": "6kb",
+              "maximumError": "10kb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "7kb",
+              "maximumError": "10kb"
+            }
+          ],
+          "fileReplacements": [
+            {
+              "replace": "apps/frontend/web/src/environments/environment.ts",
+              "with": "apps/frontend/web/src/environments/environment.production.ts"
+            },
+            {
+              "replace": "apps/frontend/web/src/dev/load-dev-extras.ts",
+              "with": "apps/frontend/web/src/dev/load-dev-extras.production.ts"
+            },
+            {
+              "replace": "apps/frontend/web/src/dev/dev-routes.ts",
+              "with": "apps/frontend/web/src/dev/dev-routes.production.ts"
+            }
+          ]
+        },
+        "production-native": {
+          "optimization": true,
+          "outputHashing": "all",
+          "sourceMap": false,
+          "extractLicenses": true,
+          "budgets": [
+            {
+              "type": "initial",
+              "maximumWarning": "1050kb",
+              "maximumError": "1150kb"
+            },
+            {
+              "type": "anyScript",
+              "maximumWarning": "750kb",
+              "maximumError": "800kb"
+            },
+            {
+              "type": "bundle",
+              "name": "forbidden-page-component",
+              "maximumWarning": "6kb",
+              "maximumError": "10kb"
+            },
+            {
+              "type": "bundle",
+              "name": "login-page-component",
+              "maximumWarning": "6kb",
+              "maximumError": "10kb"
+            },
+            {
+              "type": "anyComponentStyle",
+              "maximumWarning": "7kb",
+              "maximumError": "10kb"
+            }
+          ],
+          "fileReplacements": [
+            {
+              "replace": "apps/frontend/web/src/environments/environment.ts",
+              "with": "apps/frontend/web/src/environments/environment.production-native.ts"
+            },
+            {
+              "replace": "apps/frontend/web/src/dev/load-dev-extras.ts",
+              "with": "apps/frontend/web/src/dev/load-dev-extras.production.ts"
+            },
+            {
+              "replace": "apps/frontend/web/src/dev/dev-routes.ts",
+              "with": "apps/frontend/web/src/dev/dev-routes.production.ts"
+            }
+          ]
+        },
+        "development": {
+          "optimization": false,
+          "outputHashing": "none",
+          "sourceMap": true,
+          "extractLicenses": false
+        }
+      },
+      "defaultConfiguration": "production"
+    },
+    "serve": {
+      "executor": "@angular/build:dev-server",
+      "dependsOn": ["prepare:config"],
+      "configurations": {
+        "production": { "buildTarget": "web:build:production" },
+        "production-native": { "buildTarget": "web:build:production-native" },
+        "development": {
+          "buildTarget": "web:build:development",
+          "proxyConfig": "apps/frontend/web/proxy.conf.mjs"
+        }
+      },
+      "defaultConfiguration": "development"
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "apps/frontend/web"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "commands": [
+          "ngc -p tsconfig.app.json --noEmit",
+          "tsc -p tsconfig.spec.json --noEmit"
+        ],
+        "parallel": false,
+        "cwd": "apps/frontend/web"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../tools/testing/vitest.config.mjs",
+        "cwd": "apps/frontend/web"
+      }
     }
   }
 }

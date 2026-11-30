@@ -1,0 +1,40 @@
+/*
+ * Maps the Angular Material system tokens (--mat-sys-*) onto PantryLoop Design_Tokens, so every
+ * wrapped Material component renders from --pl-* values. No literal color appears here.
+ * Load after tokens.css.
+ */
+:root {
+  --mat-sys-primary: var(--pl-color-primary);
+  --mat-sys-on-primary: var(--pl-color-on-primary);
+  --mat-sys-primary-container: var(--pl-color-surface-alt);
+  --mat-sys-on-primary-container: var(--pl-color-on-surface);
+  --mat-sys-secondary: var(--pl-color-primary);
+  --mat-sys-on-secondary: var(--pl-color-on-primary);
+  --mat-sys-secondary-container: var(--pl-color-surface-alt);
+  --mat-sys-on-secondary-container: var(--pl-color-on-surface);
+  --mat-sys-tertiary: var(--pl-color-info);
+  --mat-sys-on-tertiary: var(--pl-color-on-primary);
+  --mat-sys-error: var(--pl-color-error);
+  --mat-sys-on-error: var(--pl-color-on-error);
+  --mat-sys-surface: var(--pl-color-surface);
+  --mat-sys-on-surface: var(--pl-color-on-surface);
+  --mat-sys-on-surface-variant: var(--pl-color-text-muted);
+  --mat-sys-surface-container: var(--pl-color-surface-alt);
+  --mat-sys-surface-container-low: var(--pl-color-surface);
+  --mat-sys-surface-container-high: var(--pl-color-surface-alt);
+  --mat-sys-surface-variant: var(--pl-color-surface-alt);
+  --mat-sys-background: var(--pl-color-surface);
+  --mat-sys-on-background: var(--pl-color-on-surface);
+  --mat-sys-outline: var(--pl-color-border);
+  --mat-sys-outline-variant: var(--pl-color-border-subtle);
+  --mat-sys-scrim: var(--pl-color-scrim);
+  --mat-sys-shadow: var(--pl-color-shadow);
+  --mat-sys-corner-small: var(--pl-radius-sm);
+  --mat-sys-corner-medium: var(--pl-radius-md);
+  --mat-sys-corner-large: var(--pl-radius-lg);
+  --mat-sys-corner-full: var(--pl-radius-full);
+  --mat-sys-body-large-font: var(--pl-font-family-base);
+  --mat-sys-body-medium-font: var(--pl-font-family-base);
+  --mat-sys-label-large-font: var(--pl-font-family-base);
+  --mat-sys-title-medium-font: var(--pl-font-family-base);
+}

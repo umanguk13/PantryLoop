@@ -1,0 +1,19 @@
+{
+  "$comment": "Inputs for generate:api-types (PL-001 task 21.1). 'namespace' is the export name in src/generated/index.ts and 'file' is the generated file name. A spec with required=false is skipped when its file is absent. 'pathEnv' optionally overrides 'path' (repo-relative or absolute) so PL-002's delta can be pointed at without editing this file.",
+  "outDir": "libs/frontend/core/api/src/generated",
+  "specs": [
+    {
+      "namespace": "gateway",
+      "file": "gateway.ts",
+      "path": "apps/api-gateway/openapi.yaml",
+      "required": true
+    },
+    {
+      "namespace": "pl002Delta",
+      "file": "pl002-delta.ts",
+      "path": "apps/api-gateway/openapi.pl-002-delta.yaml",
+      "pathEnv": "API_TYPES_PL002_DELTA_PATH",
+      "required": false
+    }
+  ]
+}

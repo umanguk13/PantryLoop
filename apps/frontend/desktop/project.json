@@ -2,12 +2,72 @@
   "name": "desktop",
   "$schema": "../../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
-  "sourceRoot": "apps/frontend/desktop",
+  "sourceRoot": "apps/frontend/desktop/src",
   "tags": ["type:app", "scope:frontend"],
   "targets": {
+    "build-web": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "nx run web:build:production-native --outputPath=dist/apps/frontend/desktop/web-build",
+        "cwd": "."
+      }
+    },
     "build": {
-      "executor": "nx:noop",
-      "cache": false
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build-web"],
+      "options": {
+        "command": "node apps/frontend/desktop/scripts/bundle.mjs",
+        "cwd": "."
+      }
+    },
+    "package-dir": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build"],
+      "options": {
+        "command": "electron-builder --dir --config apps/frontend/desktop/electron-builder.config.cjs --publish never",
+        "cwd": ".",
+        "env": { "CSC_IDENTITY_AUTO_DISCOVERY": "false" }
+      }
+    },
+    "test-bundle": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --test apps/frontend/desktop/scripts/bundle.test.mjs apps/frontend/desktop/scripts/builder-config.test.mjs",
+        "cwd": "."
+      }
+    },
+    "test-package": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --test apps/frontend/desktop/scripts/packaged-fuses.test.mjs",
+        "cwd": "."
+      }
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "apps/frontend/desktop"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "apps/frontend/desktop"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../tools/testing/vitest.config.mjs",
+        "cwd": "apps/frontend/desktop"
+      }
     }
   }
 }

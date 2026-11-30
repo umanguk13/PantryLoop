@@ -15,13 +15,13 @@ See also: `docs/architecture/PL-001-PL-002-BASELINE-INSPECTION.md` (what exists 
 
 All paths below are served by the gateway and implemented by PL-002. None are proxied verbatim from Supabase; the gateway is the contract boundary so the frontend never depends on Supabase response shapes.
 
-| Method | Path | Purpose | Auth required |
-|---|---|---|---|
-| POST | `/api/v1/auth/session` | Exchange credentials (`{ email, password }`) for a session. The Gateway calls Supabase Auth server-side (ADR-0008 default). Response shape and credential delivery are in section 13.1. | No |
-| POST | `/api/v1/auth/refresh` | Exchange a refresh credential for a new access token. The credential arrives in the cookie (web) or in the request body (Capacitor, Electron). See section 13.1. | No (refresh credential is the proof) |
-| POST | `/api/v1/auth/logout` | Invalidate the session at Supabase Auth and, in cookie mode, clear the refresh cookie. The client discards local credentials. | Bearer token, or the refresh cookie in cookie mode |
-| GET | `/api/v1/me` | Return the canonical request context: identity (`userId`, `provider`), the caller's memberships (organization id, type, role, verification/suspension status), and the currently active organization (see section 8). | Yes |
-| POST | `/api/v1/me/active-organization` | Validate `{ organizationId }` against the caller's own memberships and return the `/me` shape with that organization active. The Gateway stores nothing. The client sends the chosen value in `X-Active-Organization-Id` on later requests. Any organization the caller is not a member of gets 403, never a silent fallback. | Yes |
+| Method | Path                             | Purpose                                                                                                                                                                                                                                                                                                                       | Auth required                                      |
+| ------ | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| POST   | `/api/v1/auth/session`           | Exchange credentials (`{ email, password }`) for a session. The Gateway calls Supabase Auth server-side (ADR-0008 default). Response shape and credential delivery are in section 13.1.                                                                                                                                       | No                                                 |
+| POST   | `/api/v1/auth/refresh`           | Exchange a refresh credential for a new access token. The credential arrives in the cookie (web) or in the request body (Capacitor, Electron). See section 13.1.                                                                                                                                                              | No (refresh credential is the proof)               |
+| POST   | `/api/v1/auth/logout`            | Invalidate the session at Supabase Auth and, in cookie mode, clear the refresh cookie. The client discards local credentials.                                                                                                                                                                                                 | Bearer token, or the refresh cookie in cookie mode |
+| GET    | `/api/v1/me`                     | Return the canonical request context: identity (`userId`, `provider`), the caller's memberships (organization id, type, role, verification/suspension status), and the currently active organization (see section 8).                                                                                                         | Yes                                                |
+| POST   | `/api/v1/me/active-organization` | Validate `{ organizationId }` against the caller's own memberships and return the `/me` shape with that organization active. The Gateway stores nothing. The client sends the chosen value in `X-Active-Organization-Id` on later requests. Any organization the caller is not a member of gets 403, never a silent fallback. | Yes                                                |
 
 Error responses on every path above use the shared error envelope (`libs/contracts/schemas/error-envelope.schema.json`): `{ "error": { "code", "message", "correlationId", "details?" } }`. Stable codes used by this contract are listed in sections 6 and 7.
 
@@ -124,24 +124,24 @@ The full header catalogue is in section 17. Every request the API client sends c
 
 ## 6. Authentication error response (401)
 
-| Scenario | Stable code | Client behavior |
-|---|---|---|
-| No `Authorization` header on a protected route | `UNAUTHENTICATED` | Redirect to login |
-| Malformed or unparseable token | `UNAUTHENTICATED` | Redirect to login, clear local session |
-| Token signature invalid, wrong issuer, wrong audience, disallowed algorithm | `UNAUTHENTICATED` | Redirect to login, clear local session (this is not a refresh case — a wrong-issuer/audience/alg token is never valid, no retry) |
-| Token expired (`exp` in the past, beyond skew tolerance) | `TOKEN_EXPIRED` | Adapter attempts exactly one single-flight refresh, replays the original request once, and only then falls back to login redirect if refresh also fails |
-| Refresh credential invalid, expired, or already used (rotation reuse) | `UNAUTHENTICATED` | Redirect to login, clear local session |
+| Scenario                                                                    | Stable code       | Client behavior                                                                                                                                         |
+| --------------------------------------------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| No `Authorization` header on a protected route                              | `UNAUTHENTICATED` | Redirect to login                                                                                                                                       |
+| Malformed or unparseable token                                              | `UNAUTHENTICATED` | Redirect to login, clear local session                                                                                                                  |
+| Token signature invalid, wrong issuer, wrong audience, disallowed algorithm | `UNAUTHENTICATED` | Redirect to login, clear local session (this is not a refresh case — a wrong-issuer/audience/alg token is never valid, no retry)                        |
+| Token expired (`exp` in the past, beyond skew tolerance)                    | `TOKEN_EXPIRED`   | Adapter attempts exactly one single-flight refresh, replays the original request once, and only then falls back to login redirect if refresh also fails |
+| Refresh credential invalid, expired, or already used (rotation reuse)       | `UNAUTHENTICATED` | Redirect to login, clear local session                                                                                                                  |
 
-The distinction between `UNAUTHENTICATED` (generic) and `TOKEN_EXPIRED` (specifically retryable by refresh) is the one place this contract asks for a code more specific than the minimum, because the frontend's retry behavior genuinely differs between the two. All other 401 cases collapse to `UNAUTHENTICATED` so the response body never hints at *why* a token was rejected (no distinguishing "wrong audience" from "bad signature" to the client), consistent with `security.md`'s stable, safe error envelope.
+The distinction between `UNAUTHENTICATED` (generic) and `TOKEN_EXPIRED` (specifically retryable by refresh) is the one place this contract asks for a code more specific than the minimum, because the frontend's retry behavior genuinely differs between the two. All other 401 cases collapse to `UNAUTHENTICATED` so the response body never hints at _why_ a token was rejected (no distinguishing "wrong audience" from "bad signature" to the client), consistent with `security.md`'s stable, safe error envelope.
 
 ## 7. Authorization error response (403)
 
-| Scenario | Stable code | Client behavior |
-|---|---|---|
-| Valid identity, but role/permission does not allow the route | `FORBIDDEN` | Show an in-app "not allowed" state; do not redirect to login (the user *is* authenticated) |
-| Valid identity, but organization is suspended | `ORGANIZATION_SUSPENDED` | Show a specific suspended-organization message; block the action |
-| Valid identity, but the caller is not a member of the organization referenced by the request (active-organization mismatch, resource ownership mismatch) | `FORBIDDEN` | Same as generic forbidden; never reveal whether the resource exists for a different organization (avoid confirming existence to an unauthorized caller) |
-| Resource-level authorization delegated to a domain service rejects the request | `FORBIDDEN` (service's own stable sub-code may be included in `details`, never private data) | Same as generic forbidden |
+| Scenario                                                                                                                                                 | Stable code                                                                                  | Client behavior                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Valid identity, but role/permission does not allow the route                                                                                             | `FORBIDDEN`                                                                                  | Show an in-app "not allowed" state; do not redirect to login (the user _is_ authenticated)                                                              |
+| Valid identity, but organization is suspended                                                                                                            | `ORGANIZATION_SUSPENDED`                                                                     | Show a specific suspended-organization message; block the action                                                                                        |
+| Valid identity, but the caller is not a member of the organization referenced by the request (active-organization mismatch, resource ownership mismatch) | `FORBIDDEN`                                                                                  | Same as generic forbidden; never reveal whether the resource exists for a different organization (avoid confirming existence to an unauthorized caller) |
+| Resource-level authorization delegated to a domain service rejects the request                                                                           | `FORBIDDEN` (service's own stable sub-code may be included in `details`, never private data) | Same as generic forbidden                                                                                                                               |
 
 `FORBIDDEN` responses never distinguish "the resource does not exist" from "you may not see it," to avoid confirming existence to an unauthorized caller. The one exception already decided in the codebase: `ORGANIZATION_SUSPENDED` is specific because the suspended state is already a disclosed, non-secret fact about the caller's own organization (`business-rules.md`: suspended organizations cannot create donations, reserve or fulfil new work).
 
@@ -153,7 +153,12 @@ The distinction between `UNAUTHENTICATED` (generic) and `TOKEN_EXPIRED` (specifi
     "userId": "uuid",
     "provider": "supabase",
     "memberships": [
-      { "organizationId": "uuid", "organizationType": "DONOR", "role": "DONOR_STAFF", "organizationStatus": "VERIFIED" }
+      {
+        "organizationId": "uuid",
+        "organizationType": "DONOR",
+        "role": "DONOR_STAFF",
+        "organizationStatus": "VERIFIED"
+      }
     ],
     "activeOrganizationId": "uuid"
   }
@@ -227,13 +232,13 @@ Trade-offs: solves the web refresh-token-storage problem cleanly (httpOnly cooki
 
 Because the Gateway proxies Supabase Auth, the frontend never calls Supabase. The Gateway supports two delivery modes, selected by the `X-Client-Platform` request header (`web`, `capacitor`, `electron`; missing or unknown means `web`):
 
-| | Cookie mode (`web`) | Body mode (`capacitor`, `electron`) |
-|---|---|---|
-| `POST /auth/session` request | `{ "email", "password" }` | same |
-| Session response body | `{ "accessToken", "tokenType": "Bearer", "expiresAt" }`. `Set-Cookie` carries the refresh credential | same fields plus `"refreshToken"` |
-| `POST /auth/refresh` request | empty body. Refresh cookie. `Origin` must match the allowlist | `{ "refreshToken" }` |
-| `POST /auth/refresh` response | `accessToken`, `tokenType`, `expiresAt`. New cookie | same plus rotated `refreshToken` |
-| `POST /auth/logout` | `Origin` must match the allowlist. 204 and cookie cleared | 204 |
+|                               | Cookie mode (`web`)                                                                                  | Body mode (`capacitor`, `electron`) |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| `POST /auth/session` request  | `{ "email", "password" }`                                                                            | same                                |
+| Session response body         | `{ "accessToken", "tokenType": "Bearer", "expiresAt" }`. `Set-Cookie` carries the refresh credential | same fields plus `"refreshToken"`   |
+| `POST /auth/refresh` request  | empty body. Refresh cookie. `Origin` must match the allowlist                                        | `{ "refreshToken" }`                |
+| `POST /auth/refresh` response | `accessToken`, `tokenType`, `expiresAt`. New cookie                                                  | same plus rotated `refreshToken`    |
+| `POST /auth/logout`           | `Origin` must match the allowlist. 204 and cookie cleared                                            | 204                                 |
 
 `expiresAt` is an ISO 8601 UTC timestamp. The client schedules refresh from it and never decodes the token.
 
@@ -247,61 +252,61 @@ Known limit: an access token cannot be revoked before it expires. Logout and acc
 
 ### Recommendation
 
-Use **Option A** for Capacitor and Electron (their platforms have strong native secure storage, and the token-in-memory + keychain/safeStorage pattern is the documented best practice for each), and resolve the web sub-case by *not* accepting plain `localStorage`/IndexedDB for the refresh token. Concretely for web: either (i) adopt Option B (gateway-mediated httpOnly cookie) for the web PWA specifically while mobile/desktop use Option A, accepting that the gateway then supports two session models; or (ii) accept Option A everywhere but store the web refresh token in an httpOnly cookie that only the auth adapter's fetch calls carry (same practical effect as a narrow B, without a full BFF). Both sub-options converge on "the web browser never holds a JS-readable refresh token." This is an **open decision** (section 15) because it changes how much session logic lives in the gateway versus the frontend adapter, which is exactly the kind of cross-spec trade-off this contract exists to surface rather than silently pick.
+Use **Option A** for Capacitor and Electron (their platforms have strong native secure storage, and the token-in-memory + keychain/safeStorage pattern is the documented best practice for each), and resolve the web sub-case by _not_ accepting plain `localStorage`/IndexedDB for the refresh token. Concretely for web: either (i) adopt Option B (gateway-mediated httpOnly cookie) for the web PWA specifically while mobile/desktop use Option A, accepting that the gateway then supports two session models; or (ii) accept Option A everywhere but store the web refresh token in an httpOnly cookie that only the auth adapter's fetch calls carry (same practical effect as a narrow B, without a full BFF). Both sub-options converge on "the web browser never holds a JS-readable refresh token." This is an **open decision** (section 15) because it changes how much session logic lives in the gateway versus the frontend adapter, which is exactly the kind of cross-spec trade-off this contract exists to surface rather than silently pick.
 
 Regardless of which option is chosen: the access token is always memory-only on every platform, token refresh is always single-flight, and the auth adapter's public interface to the rest of the Angular app (`login`, `logout`, `getAccessToken`, `onSessionChange`, `getContext`) does not change shape between options — only the adapter's internal implementation does. This preserves principle 0.2 (UI code never depends on Supabase details) regardless of which option the Product Owner picks.
 
 ## 14. CORS and browser/webview configuration
 
-| Client | Origin the gateway must allow | Notes |
-|---|---|---|
-| Web PWA (dev) | `http://localhost:<dev-port>` | Exact dev port is a PL-001 build-tooling detail, added to the allowlist via environment config, not hardcoded in PL-002 |
-| Web PWA (prod) | the production web origin | Single canonical origin, no wildcard |
+| Client                  | Origin the gateway must allow                                                                                                                                                                                                                                         | Notes                                                                                                                                                                                                                                                        |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Web PWA (dev)           | `http://localhost:<dev-port>`                                                                                                                                                                                                                                         | Exact dev port is a PL-001 build-tooling detail, added to the allowlist via environment config, not hardcoded in PL-002                                                                                                                                      |
+| Web PWA (prod)          | the production web origin                                                                                                                                                                                                                                             | Single canonical origin, no wildcard                                                                                                                                                                                                                         |
 | Capacitor (Android/iOS) | iOS: `capacitor://<hostname>`. Android: `https://<hostname>`. The hostname defaults to `localhost`. PL-001 sets an explicit non-generic `server.hostname` so the allowlist does not need the generic `https://localhost`. Exact values are confirmed in PL-001 task 1 | Capacitor requests typically do not carry a browser `Origin` header the same way a web page does; if Option B (cookies) is chosen, Capacitor's webview cookie behavior needs explicit verification against the chosen Capacitor version before relying on it |
-| Electron renderer | `app://pantryloop` (proposed, PL-001 OD-F9, ADR-0010 decision 1) | A privileged custom protocol with `fetch` and CORS enabled. Renderer calls to the Gateway are cross-origin and need this entry. Main-process calls carry no `Origin` header |
+| Electron renderer       | `app://pantryloop` (proposed, PL-001 OD-F9, ADR-0010 decision 1)                                                                                                                                                                                                      | A privileged custom protocol with `fetch` and CORS enabled. Renderer calls to the Gateway are cross-origin and need this entry. Main-process calls carry no `Origin` header                                                                                  |
 
 CORS allowlist is environment-config driven (`CORS_ALLOWED_ORIGINS`, already present as a placeholder in `.env.example`), never `*`, and the gateway rejects any origin not on the list rather than reflecting the request's `Origin` header unconditionally. Preflight (`OPTIONS`) handling and allowed methods are part of the PL-002 design. Fixed here: allowed request headers `Authorization`, `Content-Type`, `x-correlation-id`, `X-Active-Organization-Id`, `Idempotency-Key`, `Accept-Language`, `X-Client-Platform`; exposed response headers `x-correlation-id` and `Retry-After` (neither is CORS-safelisted, and the client needs both); `Access-Control-Allow-Credentials: true` and `Vary: Origin` for allowlisted origins (PL-002 R38).
 
 ## 15. Open decisions
 
-| # | Decision | Options | Recommendation |
-|---|---|---|---|
-| OD-1 | Session/storage model (section 13) | A: Supabase-in-adapter everywhere, web refresh token in a narrowly-scoped httpOnly cookie. B: Full gateway-mediated BFF session for all platforms. C: Option A for mobile/desktop, Option B (or A-with-cookie) for web only. | C (or plain A-with-cookie for web) — avoids building a full BFF session store for platforms (Capacitor, Electron) that already have strong native secure storage, while closing the web XSS-refresh-token gap. Needs Product Owner sign-off before PL-002 task breakdown locks in. |
-| OD-2 | Exact header name for active-organization context | `X-Active-Organization-Id` vs. folding it into a custom claim re-derived server-side with no client header at all (gateway always uses "the user's first/only membership" unless a path parameter disambiguates) | Keep an explicit header (`X-Active-Organization-Id`) — it is simpler to validate, test and audit than inferring intent from route shape, and matches the "explicit, never implicit" principle in section 0.4. |
-| OD-3 | Whether `/api/v1/auth/session` and `/api/v1/auth/refresh` are real gateway-proxied endpoints or the frontend talks to Supabase directly and only ever sends the gateway a bearer token | Gateway-proxied (consistent with "gateway is the only backend entry point") vs. direct-to-Supabase for auth only (smaller gateway surface, but creates an explicit, documented exception to principle 0.1) | If OD-1 resolves to full BFF (Option B) for any platform, the proxy endpoints are mandatory for that platform. If OD-1 resolves to Option A/C, recommend still proxying sign-in/refresh through the gateway so the "gateway only" principle has no silent exception, at the cost of the gateway forwarding credentials it does not otherwise need to see — mitigated by TLS and by never logging the request body. |
-| OD-4 | Clock-skew tolerance value for JWT `exp`/`iat` validation | A fixed small value (e.g. low tens of seconds) vs. configurable via environment | Configurable via environment, defaulted conservatively; exact default is a PL-002 task-level decision, not fixed here. |
-| OD-5 | Membership/role cache TTL at the gateway (section 12.2) | No cache (always call Organization Service) vs. short-TTL cache with fail-closed behavior on cache-miss-and-dependency-down | Short-TTL cache (low single-digit seconds) with fail-closed on dependency failure — balances the "role change must take effect quickly" requirement against calling Organization Service on every single request. Exact TTL is a PL-002 task-level decision. |
+| #    | Decision                                                                                                                                                                               | Options                                                                                                                                                                                                                      | Recommendation                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| OD-1 | Session/storage model (section 13)                                                                                                                                                     | A: Supabase-in-adapter everywhere, web refresh token in a narrowly-scoped httpOnly cookie. B: Full gateway-mediated BFF session for all platforms. C: Option A for mobile/desktop, Option B (or A-with-cookie) for web only. | C (or plain A-with-cookie for web) — avoids building a full BFF session store for platforms (Capacitor, Electron) that already have strong native secure storage, while closing the web XSS-refresh-token gap. Needs Product Owner sign-off before PL-002 task breakdown locks in.                                                                                                                                 |
+| OD-2 | Exact header name for active-organization context                                                                                                                                      | `X-Active-Organization-Id` vs. folding it into a custom claim re-derived server-side with no client header at all (gateway always uses "the user's first/only membership" unless a path parameter disambiguates)             | Keep an explicit header (`X-Active-Organization-Id`) — it is simpler to validate, test and audit than inferring intent from route shape, and matches the "explicit, never implicit" principle in section 0.4.                                                                                                                                                                                                      |
+| OD-3 | Whether `/api/v1/auth/session` and `/api/v1/auth/refresh` are real gateway-proxied endpoints or the frontend talks to Supabase directly and only ever sends the gateway a bearer token | Gateway-proxied (consistent with "gateway is the only backend entry point") vs. direct-to-Supabase for auth only (smaller gateway surface, but creates an explicit, documented exception to principle 0.1)                   | If OD-1 resolves to full BFF (Option B) for any platform, the proxy endpoints are mandatory for that platform. If OD-1 resolves to Option A/C, recommend still proxying sign-in/refresh through the gateway so the "gateway only" principle has no silent exception, at the cost of the gateway forwarding credentials it does not otherwise need to see — mitigated by TLS and by never logging the request body. |
+| OD-4 | Clock-skew tolerance value for JWT `exp`/`iat` validation                                                                                                                              | A fixed small value (e.g. low tens of seconds) vs. configurable via environment                                                                                                                                              | Configurable via environment, defaulted conservatively; exact default is a PL-002 task-level decision, not fixed here.                                                                                                                                                                                                                                                                                             |
+| OD-5 | Membership/role cache TTL at the gateway (section 12.2)                                                                                                                                | No cache (always call Organization Service) vs. short-TTL cache with fail-closed behavior on cache-miss-and-dependency-down                                                                                                  | Short-TTL cache (low single-digit seconds) with fail-closed on dependency failure — balances the "role change must take effect quickly" requirement against calling Organization Service on every single request. Exact TTL is a PL-002 task-level decision.                                                                                                                                                       |
 
 Added by the cross-review (PL-002 requirements has the full text):
 
-| # | Decision | Recommendation |
-|---|---|---|
-| OD-6 | Rate-limit thresholds per route class | Task level, start conservative. Sensitive class covers auth, AI and disclosure routes |
-| OD-7 | One service-token keypair per service or one shared | One per service |
-| OD-8 | Whether Gateway audit events need a local outbox | No, best-effort emit, pending D9 |
-| OD-9 | `/me` and snapshot shape for `PLATFORM_ADMIN` and for a disabled account | PL-003 decides. Tolerated by both specs meanwhile |
-| OD-10 | `permissions` array on `/me` | Not in Phase 1 |
+| #     | Decision                                                                 | Recommendation                                                                        |
+| ----- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| OD-6  | Rate-limit thresholds per route class                                    | Task level, start conservative. Sensitive class covers auth, AI and disclosure routes |
+| OD-7  | One service-token keypair per service or one shared                      | One per service                                                                       |
+| OD-8  | Whether Gateway audit events need a local outbox                         | No, best-effort emit, pending D9                                                      |
+| OD-9  | `/me` and snapshot shape for `PLATFORM_ADMIN` and for a disabled account | PL-003 decides. Tolerated by both specs meanwhile                                     |
+| OD-10 | `permissions` array on `/me`                                             | Not in Phase 1                                                                        |
 
 ## 16. Responsibility ownership table (PL-001 vs PL-002 vs PL-003)
 
-| Capability | PL-001 (Angular frontend) | PL-002 (Gateway + Auth/AuthZ foundation) | PL-003 (Organization Service, not yet built) |
-|---|---|---|---|
-| Sign-in/sign-up UI, form validation | Owns | — | — |
-| Auth adapter interface + implementation (session model per OD-1) | Owns | Depends on (session model choice affects whether gateway hosts a BFF session) | — |
-| Access/refresh token storage per platform | Owns (implementation), this contract defines the behavior | — | — |
-| JWT verification (signature, issuer, audience, expiry, algorithm, skew) | — | Owns | — |
-| `/api/v1/me` endpoint and canonical request context | Consumes | Owns | Supplies membership/role data via internal API |
-| Active-organization selection and validation | Sends the header (UI for switching) | Owns validation | Is the source of truth for "is this a real membership" |
-| RBAC / permission policy declaration per route | — | Owns (route policy), does not hardcode business permissions beyond the seven platform roles | Owns organization-specific business rules (verification, capabilities) that a resource-level check may call into |
-| Resource-level authorization (e.g., "is this my donation") | — | Provides the hook/pattern | Owned by each domain service, including PL-003, not by the gateway |
-| Service-to-service auth (internal tokens) | — | Owns | Consumes (validates tokens on its own `/internal/v1`) |
-| CORS, rate limiting, security headers | — | Owns | — |
-| Audit of auth failures and admin actions | — | Emits events; owns the gateway-side source of record pending D9 | May host the consolidated read model if D9 resolves that way |
-| Membership management workflows (invite, remove, change role) | UI only, once PL-003 exists | — | Owns (out of scope for both PL-001 and PL-002 per the pl-002 spec's exclusions) |
-| Auth endpoints (`/auth/session`, `/refresh`, `/logout`) and credential delivery modes | Calls them through the Session_Strategy, stores the refresh credential per platform | Owns (proxies Supabase Auth, cookie and body modes) | — |
-| User-token re-validation inside each service | — | Provides the shared `AuthProvider` and middleware in `libs/backend/common` | Mounts it (and every later service) |
-| Header catalogue (section 17) | Sends the request headers | Allows, forwards, exposes them | Reads `Idempotency-Key`, `Accept-Language` |
-| Pagination convention (section 18) | `PageAdapter` | Passes through, documents in OpenAPI | First list endpoint applies it and confirms or amends it |
+| Capability                                                                            | PL-001 (Angular frontend)                                                           | PL-002 (Gateway + Auth/AuthZ foundation)                                                    | PL-003 (Organization Service, not yet built)                                                                     |
+| ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Sign-in/sign-up UI, form validation                                                   | Owns                                                                                | —                                                                                           | —                                                                                                                |
+| Auth adapter interface + implementation (session model per OD-1)                      | Owns                                                                                | Depends on (session model choice affects whether gateway hosts a BFF session)               | —                                                                                                                |
+| Access/refresh token storage per platform                                             | Owns (implementation), this contract defines the behavior                           | —                                                                                           | —                                                                                                                |
+| JWT verification (signature, issuer, audience, expiry, algorithm, skew)               | —                                                                                   | Owns                                                                                        | —                                                                                                                |
+| `/api/v1/me` endpoint and canonical request context                                   | Consumes                                                                            | Owns                                                                                        | Supplies membership/role data via internal API                                                                   |
+| Active-organization selection and validation                                          | Sends the header (UI for switching)                                                 | Owns validation                                                                             | Is the source of truth for "is this a real membership"                                                           |
+| RBAC / permission policy declaration per route                                        | —                                                                                   | Owns (route policy), does not hardcode business permissions beyond the seven platform roles | Owns organization-specific business rules (verification, capabilities) that a resource-level check may call into |
+| Resource-level authorization (e.g., "is this my donation")                            | —                                                                                   | Provides the hook/pattern                                                                   | Owned by each domain service, including PL-003, not by the gateway                                               |
+| Service-to-service auth (internal tokens)                                             | —                                                                                   | Owns                                                                                        | Consumes (validates tokens on its own `/internal/v1`)                                                            |
+| CORS, rate limiting, security headers                                                 | —                                                                                   | Owns                                                                                        | —                                                                                                                |
+| Audit of auth failures and admin actions                                              | —                                                                                   | Emits events; owns the gateway-side source of record pending D9                             | May host the consolidated read model if D9 resolves that way                                                     |
+| Membership management workflows (invite, remove, change role)                         | UI only, once PL-003 exists                                                         | —                                                                                           | Owns (out of scope for both PL-001 and PL-002 per the pl-002 spec's exclusions)                                  |
+| Auth endpoints (`/auth/session`, `/refresh`, `/logout`) and credential delivery modes | Calls them through the Session_Strategy, stores the refresh credential per platform | Owns (proxies Supabase Auth, cookie and body modes)                                         | —                                                                                                                |
+| User-token re-validation inside each service                                          | —                                                                                   | Provides the shared `AuthProvider` and middleware in `libs/backend/common`                  | Mounts it (and every later service)                                                                              |
+| Header catalogue (section 17)                                                         | Sends the request headers                                                           | Allows, forwards, exposes them                                                              | Reads `Idempotency-Key`, `Accept-Language`                                                                       |
+| Pagination convention (section 18)                                                    | `PageAdapter`                                                                       | Passes through, documents in OpenAPI                                                        | First list endpoint applies it and confirms or amends it                                                         |
 
 No capability above is assigned to more than one owner; where PL-001 "sends" or "consumes" something PL-002 or PL-003 "owns," that is intentional layering, not duplication.
 
@@ -309,34 +314,34 @@ No capability above is assigned to more than one owner; where PL-001 "sends" or 
 
 Request headers:
 
-| Header | Sent by | Gateway behavior |
-|---|---|---|
-| `Authorization: Bearer <access token>` | API client on authenticated calls | Verified. Forwarded after validation. Each service re-validates |
-| `x-correlation-id` | API client, per request. Pattern `^[A-Za-z0-9._-]{1,128}$` | Echoed in the response and forwarded unchanged |
-| `X-Active-Organization-Id` | API client when an active organization exists and the route is organization-scoped | Validated against the caller's memberships. Client value removed, then replaced by the server-derived value on the forwarded request |
-| `Idempotency-Key` | API client on every mutating call, one value per user submission, reused on a retry of that submission | Allowed in CORS and forwarded byte-for-byte. The owning service validates and enforces it. The Gateway does not interpret it |
-| `Accept-Language` | API client, the active locale (`en`, `gu`, `hi`, optionally with region) | Allowed in CORS and forwarded unchanged. The Gateway does not localize its `message` text. Clients choose text by `code` |
-| `X-Client-Platform` | API client on the auth endpoints only. `web`, `capacitor`, `electron` | Selects the credential delivery mode. Missing or unknown means `web`. Never an authorization input |
+| Header                                 | Sent by                                                                                                | Gateway behavior                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `Authorization: Bearer <access token>` | API client on authenticated calls                                                                      | Verified. Forwarded after validation. Each service re-validates                                                                      |
+| `x-correlation-id`                     | API client, per request. Pattern `^[A-Za-z0-9._-]{1,128}$`                                             | Echoed in the response and forwarded unchanged                                                                                       |
+| `X-Active-Organization-Id`             | API client when an active organization exists and the route is organization-scoped                     | Validated against the caller's memberships. Client value removed, then replaced by the server-derived value on the forwarded request |
+| `Idempotency-Key`                      | API client on every mutating call, one value per user submission, reused on a retry of that submission | Allowed in CORS and forwarded byte-for-byte. The owning service validates and enforces it. The Gateway does not interpret it         |
+| `Accept-Language`                      | API client, the active locale (`en`, `gu`, `hi`, optionally with region)                               | Allowed in CORS and forwarded unchanged. The Gateway does not localize its `message` text. Clients choose text by `code`             |
+| `X-Client-Platform`                    | API client on the auth endpoints only. `web`, `capacitor`, `electron`                                  | Selects the credential delivery mode. Missing or unknown means `web`. Never an authorization input                                   |
 
 Response headers: `x-correlation-id` (exposed), `Retry-After` (exposed, on 429), `Cache-Control: no-store` (auth, `/me`, disclosure), `Set-Cookie` (auth endpoints, cookie mode only).
 
 Error envelope: `{ "error": { "code", "message", "correlationId", "details?" } }` (`libs/contracts/schemas/error-envelope.schema.json`). Codes the frontend must handle:
 
-| Code | HTTP | Source |
-|---|---|---|
-| `UNAUTHENTICATED` | 401 | Gateway, services |
-| `TOKEN_EXPIRED` | 401 | Gateway (new, PL-002) |
-| `FORBIDDEN` | 403 | Gateway, services |
-| `ORGANIZATION_SUSPENDED` | 403 | Gateway, services |
-| `NOT_FOUND` | 404 | Gateway, services |
-| `VALIDATION_FAILED` | 400 | Gateway, services. `details.issues` is an array of `{ "path", "message" }` and never echoes submitted values (already implemented in `libs/backend/common/src/errors.ts`) |
-| `BAD_REQUEST` | 400 | Existing generic 4xx mapping |
-| `PAYLOAD_TOO_LARGE` | 413 | Existing |
-| `RATE_LIMITED` | 429 | Gateway (new). `Retry-After` header |
-| `UPSTREAM_UNAVAILABLE` | 503 | Gateway |
-| `UPSTREAM_TIMEOUT` | 504 | Gateway |
-| `AUTH_PROVIDER_UNAVAILABLE` | 503 | Gateway (new). The session is intact. The client retries |
-| `INTERNAL_ERROR` | 500 | Existing |
+| Code                        | HTTP | Source                                                                                                                                                                    |
+| --------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UNAUTHENTICATED`           | 401  | Gateway, services                                                                                                                                                         |
+| `TOKEN_EXPIRED`             | 401  | Gateway (new, PL-002)                                                                                                                                                     |
+| `FORBIDDEN`                 | 403  | Gateway, services                                                                                                                                                         |
+| `ORGANIZATION_SUSPENDED`    | 403  | Gateway, services                                                                                                                                                         |
+| `NOT_FOUND`                 | 404  | Gateway, services                                                                                                                                                         |
+| `VALIDATION_FAILED`         | 400  | Gateway, services. `details.issues` is an array of `{ "path", "message" }` and never echoes submitted values (already implemented in `libs/backend/common/src/errors.ts`) |
+| `BAD_REQUEST`               | 400  | Existing generic 4xx mapping                                                                                                                                              |
+| `PAYLOAD_TOO_LARGE`         | 413  | Existing                                                                                                                                                                  |
+| `RATE_LIMITED`              | 429  | Gateway (new). `Retry-After` header                                                                                                                                       |
+| `UPSTREAM_UNAVAILABLE`      | 503  | Gateway                                                                                                                                                                   |
+| `UPSTREAM_TIMEOUT`          | 504  | Gateway                                                                                                                                                                   |
+| `AUTH_PROVIDER_UNAVAILABLE` | 503  | Gateway (new). The session is intact. The client retries                                                                                                                  |
+| `INTERNAL_ERROR`            | 500  | Existing                                                                                                                                                                  |
 
 A downstream service's own codes pass through unchanged. A client maps a code it does not know to a generic failure and keeps the code.
 
@@ -353,17 +358,16 @@ PL-001's `PageAdapter` maps this to `Page<T>` (`items`, `nextCursor`, `hasNext`)
 
 ## 19. Changes applied by the PL-001 / PL-002 cross-review
 
-| # | Change | Where |
-|---|---|---|
-| 1 | `Idempotency-Key` allowed in CORS, forwarded unchanged | Section 17, PL-002 R34, R38, tasks 5.1, 12.1 |
-| 2 | `Accept-Language` allowed in CORS, forwarded unchanged, no server-side message localization | Section 17, PL-002 R34, R38 |
-| 3 | `X-Client-Platform` fixed as the platform header on auth endpoints, with the rule that a refresh credential is never returned in a body for a cookie-presented request | Sections 13.1, 17, PL-002 R35 to R37, tasks 9.5, 9.6 |
-| 4 | Pagination convention proposed | Section 18, PL-002 task 18 |
-| 5 | Electron (`app://pantryloop`) and Capacitor origins recorded; main-process calls need no CORS | Section 14, ADR-0010 |
-| 6 | CORS exposed headers (`x-correlation-id`, `Retry-After`) and credentials added | Section 14, PL-002 R38 |
-| 7 | `/me` shape fixed: `provider` added, `activeOrganizationId` null when unresolved; `/me/active-organization` made stateless | Sections 1, 8, PL-002 R11, R12 |
-| 8 | `permissions` in `/me` reviewed and not applied | Section 8, PL-002 OD-10 |
-| 9 | Error code catalogue completed (`BAD_REQUEST`, `INTERNAL_ERROR`), `VALIDATION_FAILED` details shape recorded | Section 17, PL-001 Requirement 19 |
-| 10 | JWT `sub` and `role=authenticated` checks, active-account check, sensitive-class limiter fallback, `no-store` on auth and `/me` | Section 12, PL-002 R31, R32, R40, R41 |
-| 11 | Shared `AuthProvider` and user-token middleware in `libs/backend/common` so services re-validate the token | Section 16, PL-002 R33, tasks 2.1, 2.2, 3.2 |
-
+| #   | Change                                                                                                                                                                 | Where                                                |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1   | `Idempotency-Key` allowed in CORS, forwarded unchanged                                                                                                                 | Section 17, PL-002 R34, R38, tasks 5.1, 12.1         |
+| 2   | `Accept-Language` allowed in CORS, forwarded unchanged, no server-side message localization                                                                            | Section 17, PL-002 R34, R38                          |
+| 3   | `X-Client-Platform` fixed as the platform header on auth endpoints, with the rule that a refresh credential is never returned in a body for a cookie-presented request | Sections 13.1, 17, PL-002 R35 to R37, tasks 9.5, 9.6 |
+| 4   | Pagination convention proposed                                                                                                                                         | Section 18, PL-002 task 18                           |
+| 5   | Electron (`app://pantryloop`) and Capacitor origins recorded; main-process calls need no CORS                                                                          | Section 14, ADR-0010                                 |
+| 6   | CORS exposed headers (`x-correlation-id`, `Retry-After`) and credentials added                                                                                         | Section 14, PL-002 R38                               |
+| 7   | `/me` shape fixed: `provider` added, `activeOrganizationId` null when unresolved; `/me/active-organization` made stateless                                             | Sections 1, 8, PL-002 R11, R12                       |
+| 8   | `permissions` in `/me` reviewed and not applied                                                                                                                        | Section 8, PL-002 OD-10                              |
+| 9   | Error code catalogue completed (`BAD_REQUEST`, `INTERNAL_ERROR`), `VALIDATION_FAILED` details shape recorded                                                           | Section 17, PL-001 Requirement 19                    |
+| 10  | JWT `sub` and `role=authenticated` checks, active-account check, sensitive-class limiter fallback, `no-store` on auth and `/me`                                        | Section 12, PL-002 R31, R32, R40, R41                |
+| 11  | Shared `AuthProvider` and user-token middleware in `libs/backend/common` so services re-validate the token                                                             | Section 16, PL-002 R33, tasks 2.1, 2.2, 3.2          |

@@ -9,6 +9,7 @@ out/
 .next/
 .nx/cache
 .nx/workspace-data
+.angular/
 tmp/
 
 # Test and coverage
@@ -48,3 +49,56 @@ Desktop.ini
 !.vscode/settings.json
 
 # NOTE: .kiro/ is intentionally tracked. Do not ignore it.
+coverage-*/
+
+# Real per-environment web runtime config (keep the example). PL-001 task 28.3
+apps/frontend/web/config.json
+apps/frontend/web/config.*.json
+!apps/frontend/web/config.example.json
+apps/frontend/web/public/config.json
+apps/frontend/web/public/config.*.json
+apps/frontend/web/src/assets/config.json
+apps/frontend/web/src/assets/config.*.json
+
+# Capacitor native projects (apps/frontend/mobile/{android,ios}). PL-001 task 40.7
+# Committed: project files, Gradle wrapper, Info.plist, Package.swift, capacitor.config.ts.
+# Ignored: build outputs, dependency folders, copied web assets, signing material.
+apps/frontend/mobile/android/.gradle/
+apps/frontend/mobile/android/build/
+apps/frontend/mobile/android/app/build/
+apps/frontend/mobile/android/.idea/
+apps/frontend/mobile/android/.cxx/
+apps/frontend/mobile/android/local.properties
+apps/frontend/mobile/android/capacitor-cordova-android-plugins/
+apps/frontend/mobile/android/app/src/main/assets/public/
+apps/frontend/mobile/android/app/src/main/assets/capacitor.config.json
+apps/frontend/mobile/android/app/src/main/assets/capacitor.plugins.json
+apps/frontend/mobile/android/app/src/main/res/xml/config.xml
+apps/frontend/mobile/ios/App/build/
+apps/frontend/mobile/ios/App/Pods/
+apps/frontend/mobile/ios/App/output/
+apps/frontend/mobile/ios/App/App/public/
+apps/frontend/mobile/ios/App/App/capacitor.config.json
+apps/frontend/mobile/ios/App/App/config.xml
+apps/frontend/mobile/ios/capacitor-cordova-ios-plugins/
+apps/frontend/mobile/ios/DerivedData/
+apps/frontend/mobile/ios/**/.build/
+apps/frontend/mobile/ios/**/xcuserdata/
+# Signing material, anywhere in the repository. Supplied at release time (PL-014).
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.p8
+*.cer
+*.mobileprovision
+*.provisionprofile
+*.certSigningRequest
+keystore.properties
+signing.properties
+**/app/google-services.json
+**/GoogleService-Info.plist
+*.apk
+*.aab
+*.ipa
+*.xcarchive

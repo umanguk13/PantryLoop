@@ -1,0 +1,114 @@
+/*
+ * PantryLoop Design_Tokens (PL-001 Requirement 9.1).
+ *
+ * This file is the ONLY place in the workspace allowed to contain literal color values.
+ * Component stylesheets reference these custom properties through var(--pl-*) and never a literal.
+ * Canonical prefix: --pl-
+ *
+ * PLACEHOLDER: every color, the shadow color and the type scale below are placeholders until the
+ * Product Owner supplies brand assets (Requirement 9.6). The values are chosen to keep text pairs
+ * at 4.5:1 and interface pairs at 3:1 on the light surface; task 15.4 verifies that automatically.
+ *
+ * PLACEHOLDER manifest: brand-placeholders.json (same folder) lists every placeholder brand token
+ * and asset (palette, logo, icon set, web app icons) with a status. A test keeps it in sync with
+ * this file. Replace values and set the status to "final" there when real brand assets arrive.
+ *
+ * Breakpoints cannot be read inside @media conditions, so the same numbers are exported from
+ * tokens.ts and a test keeps both in sync. Dark theme and forced-colors adaptation: task 15.2.
+ */
+:root {
+  /* ---- brand assets (PLACEHOLDER: no real logo or icon set exists yet, Requirement 9.6) ---- */
+  /* PLACEHOLDER logo: "none" means the shell renders a text wordmark instead of an image. */
+  --pl-brand-logo-url: none;
+  /* PLACEHOLDER icon set: name of the interim icon set used by the shell. */
+  --pl-brand-icon-set: "placeholder";
+
+  /* ---- color (PLACEHOLDER palette, Requirement 9.6) ---- */
+  --pl-color-primary: #1b5e3a;
+  --pl-color-primary-hover: #134a2d;
+  --pl-color-on-primary: #ffffff;
+  --pl-color-surface: #ffffff;
+  --pl-color-surface-alt: #f4f3f0;
+  --pl-color-on-surface: #1c1b1a;
+  --pl-color-text: #1c1b1a;
+  --pl-color-text-muted: #4a4743;
+  --pl-color-text-inverse: #ffffff;
+  --pl-color-border: #767676;
+  --pl-color-border-subtle: #d6d3ce;
+  --pl-color-focus-ring: #0b57d0;
+  --pl-color-error: #b3261e;
+  --pl-color-on-error: #ffffff;
+  --pl-color-success: #1e6b34;
+  --pl-color-warning: #8a4b00;
+  --pl-color-info: #0b57d0;
+  --pl-color-disabled: #5f5b57;
+  --pl-color-disabled-surface: #e7e5e1;
+  --pl-color-scrim: rgb(0 0 0 / 0.5);
+  --pl-color-shadow: rgb(0 0 0 / 0.2);
+
+  /* ---- spacing ---- */
+  --pl-space-0: 0;
+  --pl-space-1: 0.25rem;
+  --pl-space-2: 0.5rem;
+  --pl-space-3: 0.75rem;
+  --pl-space-4: 1rem;
+  --pl-space-5: 1.5rem;
+  --pl-space-6: 2rem;
+  --pl-space-7: 3rem;
+  --pl-space-8: 4rem;
+
+  /* ---- typography ---- */
+  /* Noto Sans (Latin, Devanagari) and Noto Sans Gujarati are self-hosted in ../fonts/fonts.css. */
+  --pl-font-family-base:
+    "Noto Sans", "Noto Sans Gujarati", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --pl-font-size-xs: 0.75rem;
+  --pl-font-size-sm: 0.875rem;
+  --pl-font-size-md: 1rem;
+  --pl-font-size-lg: 1.25rem;
+  --pl-font-size-xl: 1.5rem;
+  --pl-font-size-2xl: 2rem;
+  --pl-line-height-tight: 1.25;
+  --pl-line-height-base: 1.5;
+  --pl-line-height-loose: 1.75;
+  --pl-font-weight-regular: 400;
+  /* Only 400 and 700 are self-hosted, so "medium" resolves to the bold face. */
+  --pl-font-weight-medium: 700;
+  --pl-font-weight-bold: 700;
+
+  /* ---- radius ---- */
+  --pl-radius-none: 0;
+  --pl-radius-sm: 0.25rem;
+  --pl-radius-md: 0.5rem;
+  --pl-radius-lg: 1rem;
+  --pl-radius-full: 9999px;
+
+  /* ---- elevation ---- */
+  --pl-elevation-0: none;
+  --pl-elevation-1: 0 1px 2px var(--pl-color-shadow);
+  --pl-elevation-2: 0 2px 6px var(--pl-color-shadow);
+  --pl-elevation-3: 0 6px 16px var(--pl-color-shadow);
+
+  /* ---- motion ---- */
+  --pl-motion-duration-instant: 0ms;
+  --pl-motion-duration-fast: 100ms;
+  --pl-motion-duration-base: 200ms;
+  --pl-motion-duration-slow: 300ms;
+  --pl-motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
+  --pl-motion-easing-decelerate: cubic-bezier(0, 0, 0, 1);
+  --pl-motion-easing-accelerate: cubic-bezier(0.3, 0, 1, 1);
+
+  /* ---- z-index ---- */
+  --pl-z-index-base: 0;
+  --pl-z-index-sticky: 100;
+  --pl-z-index-dropdown: 200;
+  --pl-z-index-overlay: 300;
+  --pl-z-index-modal: 400;
+  --pl-z-index-toast: 500;
+
+  /* ---- breakpoints (min-width). Reference values; use tokens.ts in media-query logic. ---- */
+  --pl-breakpoint-sm: 600px;
+  --pl-breakpoint-md: 900px;
+  --pl-breakpoint-lg: 1200px;
+  --pl-breakpoint-xl: 1536px;
+}
