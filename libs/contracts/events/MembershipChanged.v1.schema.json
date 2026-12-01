@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/MembershipChanged.v1.schema.json",
+  "title": "MembershipChanged payload (v1)",
+  "description": "Payload of the MembershipChanged event published by organization-service. Contains no private data (EVT-005).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["organizationId", "userId", "role", "action"],
+  "properties": {
+    "organizationId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "userId": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "role": {
+      "type": "string",
+      "enum": [
+        "DONOR_ADMIN",
+        "DONOR_STAFF",
+        "NGO_ADMIN",
+        "NGO_STAFF",
+        "DELIVERY_ADMIN",
+        "DELIVERY_OPERATOR"
+      ]
+    },
+    "action": {
+      "type": "string",
+      "enum": ["ADDED", "ROLE_CHANGED", "REMOVED", "LEFT"]
+    }
+  }
+}

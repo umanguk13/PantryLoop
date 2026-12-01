@@ -12,6 +12,7 @@
       "@pantryloop/source": "./src/index.ts",
       "default": "./src/index.ts"
     },
-    "./schemas/*": "./schemas/*"
+    "./schemas/*": "./schemas/*",
+    "./events/*": "./events/*"
   }
 }

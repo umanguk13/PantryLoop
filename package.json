@@ -40,6 +40,8 @@
     "@nx/eslint-plugin": "^24.0.6",
     "@nx/js": "^24.0.6",
     "@playwright/test": "^1.65.1",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "@redocly/cli": "^2.82.0",
     "@schematics/angular": "catalog:",
     "@types/express": "^5.0.6",

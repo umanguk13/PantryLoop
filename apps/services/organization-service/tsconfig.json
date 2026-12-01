@@ -15,6 +15,7 @@
     "tests/**/*.ts",
     "../../../libs/backend/common/src/**/*.ts",
     "../../../libs/contracts/src/**/*.ts",
-    "../../../libs/contracts/schemas/*.json"
+    "../../../libs/contracts/schemas/*.json",
+    "../../../libs/contracts/events/*.json"
   ]
 }

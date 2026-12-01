@@ -102,3 +102,6 @@ signing.properties
 *.aab
 *.ipa
 *.xcarchive
+
+# Generated Prisma clients (prisma generate)
+apps/services/*/src/generated/
