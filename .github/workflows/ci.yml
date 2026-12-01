@@ -313,6 +313,22 @@ jobs:
       - name: Ruff, mypy and pytest through Nx
         run: pnpm exec nx run-many -t lint typecheck test -p ai-intelligence-service --skip-nx-cache
 
+  # PL-003 task 15.6 (AC-038): no real secret or cloud provisioning artifact in organization-service
+  # (src, prisma/migrations, tests) or database/organization. Reads no .env file.
+  organization-no-secrets:
+    name: Organization service no-secret and no-cloud check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Self-test
+        run: node --test tools/scripts/organization-no-secrets-check.test.mjs
+      - name: Scan
+        run: node tools/scripts/organization-no-secrets-check.mjs
+
   # Dependency and security checks.
   audit:
     name: Dependency audit

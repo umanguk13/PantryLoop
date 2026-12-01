@@ -8,7 +8,7 @@ Supabase Auth owns credentials and sessions. The Organization Service owns organ
 
 Status: DRAFT, waiting for Product Owner review. Items that need a Product Owner decision proceed on a documented assumption (section "Assumptions") and are listed in "Open decisions for Product Owner". No undecided value from `business-rules.md` ("Not decided yet") is invented in this document.
 
-Depends on `.kiro/specs/pl-000-foundation` (skeleton, outbox/inbox, audit table, contracts), `.kiro/specs/pl-002-api-gateway-auth-authorization` (JWKS user-token middleware, service-identity verifier, route policy, `OrganizationServiceClient` consumer contract) and ADR-0002, ADR-0003, ADR-0005 and ADR-0007 (all Proposed).
+Depends on `.kiro/specs/pl-000-foundation` (skeleton, outbox/inbox, audit table, contracts), `.kiro/specs/pl-002-api-gateway-auth-authorization` (JWKS user-token middleware, service-identity verifier, route policy, `OrganizationServiceClient` consumer contract) and ADR-0002 (Accepted), ADR-0003, ADR-0005 and ADR-0007 (Proposed).
 
 ID namespaces in this document are local to PL-003: `FR` functional, `NFR` non-functional, `SEC` security, `PRV` privacy, `DO` data ownership, `API` API, `EVT` event, `FS` failure scenario, `A` assumption, `OD` open decision, `AC` acceptance criterion. IDs are stable and are never renumbered or reused.
 
@@ -84,7 +84,7 @@ In PL-003:
 - Matching eligibility evaluation and scoring. PL-003 stores and serves capabilities and service areas; it never decides eligibility.
 - Notification delivery of invitations, decisions or reminders (notification scope is undecided). PL-003 emits events only.
 - Angular screens, Capacitor and Electron behavior (PL-001 and later feature specs).
-- Real address disclosure to NGO collectors or delivery operators (ADR-0002, Fulfillment-owned grants, PL-007 and PL-008). PL-003 provides only the owner-side internal endpoint, which stays blocked until ADR-0002 is Accepted.
+- Real address disclosure to NGO collectors or delivery operators (ADR-0002, Fulfillment-owned grants, PL-007 and PL-008). PL-003 provides only the owner-side internal endpoint, which is available because ADR-0002 is Accepted (task 13.2).
 - Government ID verification, food-safety certification, public reputation scoring, payments, split donations, administrator impersonation.
 - Provisioning of any cloud resource, Supabase project, bucket or database host. Nothing is provisioned by this spec.
 - Retention and deletion policy values, SLOs, notification scope, timeouts and any other value listed under "Not decided yet" in `business-rules.md`.
@@ -309,7 +309,7 @@ In PL-003:
 | `GET /internal/v1/organizations/{id}/memberships/{userId}` | `organization:read-membership` | Reservation, Fulfillment |
 | `GET /internal/v1/organizations/{id}/eligibility-snapshot?userId=` | `organization:read-snapshot` | Reservation, Matching |
 | `GET /internal/v1/organizations/snapshots?cursor=&limit=` | `organization:read-snapshot` | Matching (projection rebuild) |
-| `GET /internal/v1/organizations/{id}/private-location?purposeRef=` | `location:read-private` | Fulfillment (blocked until ADR-0002 Accepted) |
+| `GET /internal/v1/organizations/{id}/private-location?purposeRef=` | `location:read-private` | Fulfillment (ADR-0002 Accepted, task 13.2) |
 
 ### Event requirements
 
@@ -359,7 +359,7 @@ In PL-003:
 
 - PL-000: skeleton, `libs/backend/common` (errors, logger, correlation, outbox, inbox, health, service identity interface), `libs/contracts` (envelopes, private-data guard), Docker Compose PostgreSQL/PostGIS, Redis and RabbitMQ, baseline migration `20261125000000_baseline`, `database/organization/bootstrap.sql`.
 - PL-002: shared `AuthProvider` and user-token middleware (task 3.2), `JwtServiceIdentityVerifier` (task 13), route policy (task 10.1), rate-limit classes (task 6.1), `OrganizationServiceClient` and `StubOrganizationServiceClient` (task 8.1). Several are not yet implemented, so the PL-003 tasks that need them are marked blocked.
-- ADR-0002 (Proposed) for FR-120. ADR-0003 and ADR-0005 (Proposed) for ownership and internal auth. ADR-0007 (Proposed) for outbox and inbox.
+- ADR-0002 (Accepted) for FR-120. ADR-0003 and ADR-0005 (Proposed) for ownership and internal auth. ADR-0007 (Proposed) for outbox and inbox.
 - Supabase Auth (JWKS, issuer, audience) and Supabase Storage (private bucket). No project, bucket or credential is created by this spec.
 - Prisma 7 client and driver adapter, a multipart parser and an image sanitizer. None of these is installed yet and each needs approval (OD-20).
 - `docs/architecture/PL-001-PL-002-INTEGRATION-CONTRACT.md` for header names, pagination and error codes.
@@ -392,6 +392,7 @@ Each item names the assumption used meanwhile and the tasks that stay blocked un
 - OD-05. Suspension policy: who may suspend, reason catalog, appeals, effect on members, reactivation target. Assumption: Platform_Admin only, reactivation restores the previous status.
 - OD-06. Re-verification triggers (material profile change, periodic expiry). Assumption: none in Phase 1.
 - OD-07. Platform_Admin bootstrap and provisioning, two-person review, account-active flag ownership. Assumption: seed for local and demo only, production bootstrap blocked until decided, status table in this service.
+  - DECIDED 2026-12-01, approved by the Product Owner for the local and demo seed as implemented in task 11.2. Production bootstrap remains as documented (blocked until decided).
 - OD-08. Service-area representation limits, center coarsening and distance rules. Assumption: radius or polygon, limits from configuration.
 - OD-09. Food category catalog, handling and storage catalog, capacity units and collection-readiness model. Assumption: well-formed codes only until the catalogs exist.
 - OD-10. Public coordinate precision and approximation method. Assumption: deterministic grid snapping with precision from configuration.
@@ -402,9 +403,12 @@ Each item names the assumption used meanwhile and the tasks that stay blocked un
 - OD-15. Acceptance of ADR-0002, and what a delivery operator sees of an NGO address. Blocks the private-location endpoint.
 - OD-16. Audit read-model host (D9) and whether org-visible audit actions are limited as proposed. Assumption: local audit only plus `AuditEventRecorded`.
 - OD-17. Acceptance of the new events, scopes and stable error codes of this spec as contract additions.
+  - DECIDED 2026-12-01, approved by the Product Owner.
 - OD-18. Route nesting under `/api/v1/organizations`, Gateway body-size override for document upload, and `sensitive` rate-limit class entries for invitation acceptance and document access (change requests to PL-002).
+  - DECIDED 2026-12-01, approved by the Product Owner. Change requests are recorded in `docs/api/pl-002-change-requests-from-pl-003.md` (task 14.4).
 - OD-19. Application-level encryption of Private_Contact and Private_Location fields.
 - OD-20. Approval of new dependencies: Prisma client and adapter, multipart parser, image sanitizer, and the Storage access method.
+  - DECIDED 2026-12-01, approved by the Product Owner for these dependencies: `@prisma/client` 7.10.1, `@prisma/adapter-pg` 7.10.1, `busboy` 1.6.0, `sharp` 0.35.6, `@types/busboy` 1.5.5.
 - OD-21. Organization naming rules, duplicate handling and transliteration of public names.
 - OD-22. Duplicate Organization detection policy.
 - OD-23. Which verification and membership events trigger notifications and with what content (notification scope is undecided).

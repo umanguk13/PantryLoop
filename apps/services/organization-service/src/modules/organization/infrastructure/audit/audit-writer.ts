@@ -53,6 +53,8 @@ export const AUDIT_METADATA_ALLOWLIST: Readonly<
   "account.status_change": ["targetUserId", "previousStatus", "newStatus"],
   "private_contact.admin_read": ["verificationCaseId", "purposeCode"],
   "access.denied": ["denialReason"],
+  // ADR-0002 owner-side read (FR-120). Identifiers only, never address or coordinates.
+  "location.private_read": ["locationId", "purposeRef", "callerService"],
 };
 
 type MetadataScalar = string | number | boolean | null;

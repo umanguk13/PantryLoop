@@ -1,19 +1,72 @@
 openapi: 3.0.3
 info:
   title: PantryLoop Organization Service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Organizations, public profiles, private contacts, memberships, roles, verification, service areas and NGO capabilities.
 
-    This skeleton documents the operational endpoints and the safe error envelope only.
-    Domain endpoints under /api/v1 are added by the owning feature spec.
-    Any request to an undocumented route returns 404 with the error envelope.
+    This document lists every route mounted by `src/app.ts` and the routers under
+    `src/modules/organization/presentation/routes`. Any request to an undocumented route returns 404 with the error envelope.
+    The private-location internal route (PL-003 task 13.2, blocked on ADR-0002) is not mounted and is not documented here.
+
+    **Public and private shapes.** Public shapes (`PublicProfile`, `PublicLocation`) never carry legal name, contacts,
+    exact address, exact coordinates, status or version. Private shapes (`PrivateLocation`, `Contact`, `AdminOrganization`)
+    are separate schemas used by separate routes. They are never merged into one payload.
+
+    **Caching.** Responses that can carry private or tenant data set `Cache-Control: no-store`. Each such response
+    documents the header. Only `GET /api/v1/organizations/{organizationId}/public-profile`, the member location list
+    (public shape) and the operational routes are cacheable.
+
+    **Idempotency.** `POST /api/v1/organizations` requires an `Idempotency-Key` header. A replay with the same key and
+    body returns the stored response. The same key with a different body gives 422 `IDEMPOTENCY_KEY_REUSED`.
+
+    **Optimistic concurrency.** `PATCH .../profile` and `PUT .../capabilities` take `expectedVersion` in the body.
+    A stale value gives 409 `VERSION_CONFLICT`.
+
+    **Pagination.** Cursor pagination (`limit`, `cursor`, response `nextCursor`, null on the last page) applies to
+    `GET .../audit-events`, `GET /api/v1/verification-cases` and `GET /internal/v1/organizations/snapshots`.
+    Other list routes return the complete bounded set in one response.
+
+    **Error codes.** Every error uses the shared envelope. Codes used by this service: `VALIDATION_FAILED`, `BAD_REQUEST`,
+    `IDEMPOTENCY_KEY_REQUIRED`, `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `FORBIDDEN`, `ORGANIZATION_SUSPENDED`, `NOT_FOUND`,
+    `INVITATION_INVALID`, `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `LAST_ADMIN_PROTECTED`,
+    `MEMBERSHIP_ALREADY_EXISTS`, `PAYLOAD_TOO_LARGE`, `DOCUMENT_REJECTED`, `VERIFICATION_REQUIREMENTS_NOT_MET`,
+    `CONSENT_REQUIRED`, `ROLE_INCOMPATIBLE_WITH_ORGANIZATION_TYPE`, `ORGANIZATION_TYPE_NOT_ALLOWED`,
+    `IDEMPOTENCY_KEY_REUSED`, `RATE_LIMITED`, `UPSTREAM_UNAVAILABLE`, `AUTH_PROVIDER_UNAVAILABLE`,
+    `STORAGE_UNAVAILABLE`, `POLICY_NOT_CONFIGURED`, `INTERNAL_ERROR`.
 servers:
   - url: /
     description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
 tags:
   - name: operations
-    description: Liveness, readiness and metrics. Not part of the versioned public API.
+    description: Liveness, readiness, metrics and the routing probe. Not part of the versioned public API.
+  - name: organizations
+    description: Registration, listing, member and public reads, and profile update.
+  - name: accounts
+    description: Platform administrator enable and disable of user accounts.
+  - name: members
+    description: Members of an organization, role change, removal and leaving.
+  - name: invitations
+    description: Invitations to join an organization. The one-time code is returned only when an invitation is created.
+  - name: contacts
+    description: Private contacts of an organization. Administrator only. Every response is no-store.
+  - name: locations
+    description: Organization locations. The public list and the private read are separate routes and shapes.
+  - name: service-areas
+    description: Service areas of NGO and delivery partner organizations.
+  - name: capabilities
+    description: Versioned capability set of an NGO.
+  - name: verification
+    description: Verification cases, documents and the reviewer workflow.
+  - name: status
+    description: Platform administrator suspend and reactivate, and the status history.
+  - name: audit
+    description: Audit history of one organization.
+  - name: internal
+    description: |
+      Service-to-service reads under `/internal/v1`. Never routed by the gateway and reachable only on the private network.
+      Every request needs a verified service token for this audience plus the scope named on the route.
+      A user token is rejected. Responses are no-store.
 paths:
   /health:
     get:
@@ -107,16 +160,2278 @@ paths:
                 $ref: "#/components/schemas/PingResponse"
         default:
           $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Organizations
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations:
+    post:
+      operationId: registerOrganization
+      tags: [organizations]
+      security:
+        - bearerAuth: []
+      summary: Register an organization
+      description: |
+        Any verified user with an enabled account. The caller becomes the first administrator member.
+        The `Idempotency-Key` header is checked before the body.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterOrganizationRequest"
+      responses:
+        "201":
+          description: The organization was created (or the stored response of an earlier request with the same key is replayed).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegisteredOrganization"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: listMyOrganizations
+      tags: [organizations]
+      security:
+        - bearerAuth: []
+      summary: List the caller's organizations
+      description: Organizations where the caller has an active membership. No private fields.
+      responses:
+        "200":
+          description: The caller's organizations.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: getOrganization
+      tags: [organizations]
+      security:
+        - bearerAuth: []
+      summary: Read an organization as a member
+      description: |
+        Active members only. An administrator role also receives `legalName` (the `AdminOrganization` shape).
+        A non-member gets 404.
+      responses:
+        "200":
+          description: The member view, or the administrator view for an administrator role.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/MemberOrganization"
+                  - $ref: "#/components/schemas/AdminOrganization"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/public-profile:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: getPublicProfile
+      tags: [organizations]
+      security:
+        - bearerAuth: []
+      summary: Read the public profile of a verified organization
+      description: Any authenticated user. Only VERIFIED organizations are visible, otherwise 404. Public shape only.
+      responses:
+        "200":
+          description: The public profile.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/profile:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    patch:
+      operationId: updateOrganizationProfile
+      tags: [organizations]
+      security:
+        - bearerAuth: []
+      summary: Update the organization profile
+      description: |
+        Administrator role, organization not suspended. `expectedVersion` is the `aggregateVersion` the caller last read.
+        At least one field besides `expectedVersion` is required. `null` clears `publicLabel` or `description`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProfileRequest"
+      responses:
+        "200":
+          description: The updated administrator view.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrganization"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Accounts (platform administrator)
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/accounts/{userId}/disable:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      operationId: disableAccount
+      tags: [accounts]
+      security:
+        - bearerAuth: []
+      summary: Disable a user account
+      description: Platform administrator only. The change is audited with the reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The new account status.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountStatusResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/accounts/{userId}/enable:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      operationId: enableAccount
+      tags: [accounts]
+      security:
+        - bearerAuth: []
+      summary: Enable a user account
+      description: Platform administrator only. The change is audited with the reason.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The new account status.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountStatusResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Invitations
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/invitations/accept:
+    post:
+      operationId: acceptInvitation
+      tags: [invitations]
+      security:
+        - bearerAuth: []
+      summary: Accept an invitation
+      description: |
+        Any enabled account. Every failure cause (unknown, expired, revoked, used) gives the same 404 `INVITATION_INVALID`.
+        Repeated failures are rate limited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptInvitationRequest"
+      responses:
+        "200":
+          description: The membership that was created.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AcceptedInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/invitations:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      operationId: createInvitation
+      tags: [invitations]
+      security:
+        - bearerAuth: []
+      summary: Create an invitation
+      description: Administrator role, organization not suspended. The response is the only place the one-time `code` appears.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleRequest"
+      responses:
+        "201":
+          description: The invitation, including the one-time code.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedInvitation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: listInvitations
+      tags: [invitations]
+      security:
+        - bearerAuth: []
+      summary: List invitations
+      description: Administrator role. The code is never returned.
+      responses:
+        "200":
+          description: The invitations of the organization.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InvitationList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/invitations/{invitationId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/InvitationId"
+    delete:
+      operationId: revokeInvitation
+      tags: [invitations]
+      security:
+        - bearerAuth: []
+      summary: Revoke an invitation
+      description: Administrator role, organization not suspended.
+      responses:
+        "200":
+          description: The revoked invitation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invitation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Members
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/members:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listMembers
+      tags: [members]
+      security:
+        - bearerAuth: []
+      summary: List active members
+      description: Any active member of the organization. No phone, email or address.
+      responses:
+        "200":
+          description: The active members.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MemberList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/members/me/leave:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      operationId: leaveOrganization
+      tags: [members]
+      security:
+        - bearerAuth: []
+      summary: Leave the organization
+      description: The caller ends their own membership. Allowed while the organization is suspended. The last administrator cannot leave.
+      responses:
+        "200":
+          description: The ended membership.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemovedMembership"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/members/{membershipId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/MembershipId"
+    patch:
+      operationId: changeMemberRole
+      tags: [members]
+      security:
+        - bearerAuth: []
+      summary: Change a member's role
+      description: Administrator role, organization not suspended. The role must be compatible with the organization type.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RoleRequest"
+      responses:
+        "200":
+          description: The member after the change.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: removeMember
+      tags: [members]
+      security:
+        - bearerAuth: []
+      summary: Remove a member
+      description: Administrator role, organization not suspended. Access ends for the removed user on their next request.
+      responses:
+        "200":
+          description: The ended membership.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RemovedMembership"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Private contacts
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/contacts:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listContacts
+      tags: [contacts]
+      security:
+        - bearerAuth: []
+      summary: List private contacts
+      description: Administrator role only. Private shape.
+      responses:
+        "200":
+          description: The private contacts.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createContact
+      tags: [contacts]
+      security:
+        - bearerAuth: []
+      summary: Create a private contact
+      description: Administrator role, organization not suspended.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateContactRequest"
+      responses:
+        "201":
+          description: The created contact and the new organization version.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactWithVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/contacts/{contactId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/ContactId"
+    patch:
+      operationId: updateContact
+      tags: [contacts]
+      security:
+        - bearerAuth: []
+      summary: Update a private contact
+      description: Administrator role, organization not suspended. At least one field is required. `null` clears `phone` or `email`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateContactRequest"
+      responses:
+        "200":
+          description: The updated contact and the new organization version.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactWithVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteContact
+      tags: [contacts]
+      security:
+        - bearerAuth: []
+      summary: Delete a private contact
+      description: Administrator role, organization not suspended.
+      responses:
+        "200":
+          description: The new organization version.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationVersion"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Locations
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/locations:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listLocations
+      tags: [locations]
+      security:
+        - bearerAuth: []
+      summary: List locations (public shape)
+      description: Any active member. Approximate coordinates and the public label only. No exact address or coordinates.
+      responses:
+        "200":
+          description: The public locations.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicLocationList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createLocation
+      tags: [locations]
+      security:
+        - bearerAuth: []
+      summary: Create a location
+      description: Administrator role, organization not suspended. The response carries only the identifier.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationRequest"
+      responses:
+        "201":
+          description: The location was created.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationIdResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/locations/{locationId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/LocationId"
+    put:
+      operationId: replaceLocation
+      tags: [locations]
+      security:
+        - bearerAuth: []
+      summary: Replace a location
+      description: Administrator role, organization not suspended. The response carries only the identifier.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocationRequest"
+      responses:
+        "200":
+          description: The location was replaced.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocationIdResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/locations/{locationId}/private:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/LocationId"
+    get:
+      operationId: getPrivateLocation
+      tags: [locations]
+      security:
+        - bearerAuth: []
+      summary: Read a location (private shape)
+      description: Administrator role of the owning organization only. Exact address and coordinates, no public fields. Never cached.
+      responses:
+        "200":
+          description: The private location.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLocation"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/locations/{locationId}/storefront-designation:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/LocationId"
+    put:
+      operationId: designateStorefront
+      tags: [locations]
+      security:
+        - bearerAuth: []
+      summary: Designate a location as a public storefront address
+      description: |
+        Administrator role, organization not suspended. Needs `consent: true`, a consent separate from private address
+        disclosure. Without it the response is 422 `CONSENT_REQUIRED`. The body may be omitted.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StorefrontDesignationRequest"
+      responses:
+        "200":
+          description: The designation state.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontDesignationResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: revokeStorefront
+      tags: [locations]
+      security:
+        - bearerAuth: []
+      summary: Revoke the storefront designation
+      description: Administrator role, organization not suspended.
+      responses:
+        "200":
+          description: The designation state.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StorefrontDesignationResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Service areas
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/service-areas:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listServiceAreas
+      tags: [service-areas]
+      security:
+        - bearerAuth: []
+      summary: List active service areas
+      description: Any active member.
+      responses:
+        "200":
+          description: The active service areas.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAreaList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createServiceArea
+      tags: [service-areas]
+      security:
+        - bearerAuth: []
+      summary: Create a service area
+      description: |
+        Administrator role, organization not suspended. NGO and delivery partner organizations only (donor gives 422
+        `ORGANIZATION_TYPE_NOT_ALLOWED`). Limits come from policy. Unset limits give 503 `POLICY_NOT_CONFIGURED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceAreaGeometry"
+      responses:
+        "201":
+          description: The area was created.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAreaChangeResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/service-areas/{serviceAreaId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/ServiceAreaId"
+    put:
+      operationId: replaceServiceArea
+      tags: [service-areas]
+      security:
+        - bearerAuth: []
+      summary: Replace a service area
+      description: Administrator role, organization not suspended. The response carries the id of the replacing area.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceAreaGeometry"
+      responses:
+        "200":
+          description: The area was replaced.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAreaChangeResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    delete:
+      operationId: deleteServiceArea
+      tags: [service-areas]
+      security:
+        - bearerAuth: []
+      summary: Remove a service area
+      description: Administrator role, organization not suspended.
+      responses:
+        "200":
+          description: The area was removed.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ServiceAreaChangeResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Capabilities
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/capabilities:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: getCapabilities
+      tags: [capabilities]
+      security:
+        - bearerAuth: []
+      summary: Read the current capability set
+      description: Any active member. `capabilityVersion` is 0 with no codes when none was set yet.
+      responses:
+        "200":
+          description: The current capability set.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CapabilitySet"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: replaceCapabilities
+      tags: [capabilities]
+      security:
+        - bearerAuth: []
+      summary: Replace the capability set
+      description: |
+        Administrator role, organization not suspended, NGO only. `expectedVersion` is the current `capabilityVersion`
+        (0 when none exists). A stale value gives 409 `VERSION_CONFLICT`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReplaceCapabilitiesRequest"
+      responses:
+        "200":
+          description: The new capability version.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReplaceCapabilitiesResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/capabilities/versions:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listCapabilityVersions
+      tags: [capabilities]
+      security:
+        - bearerAuth: []
+      summary: List every capability version
+      description: Any active member. Oldest first.
+      responses:
+        "200":
+          description: The capability versions.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CapabilityVersionList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Verification (organization administrator)
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/verification-cases:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listOrganizationVerificationCases
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: List the verification cases of the organization
+      description: Administrator role. Includes the decision reason.
+      responses:
+        "200":
+          description: The verification cases.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationCaseDetailList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: openVerificationCase
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Open a verification case
+      description: Administrator role, organization not suspended. Creates a case in DRAFT.
+      responses:
+        "201":
+          description: The opened case.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OpenedVerificationCase"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/verification-cases/{caseId}/documents:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: uploadVerificationDocument
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Upload a verification document
+      description: |
+        Administrator role, organization not suspended. `multipart/form-data` with the text field `documentType` and one
+        file part `file`. The client file name is ignored. Content type, size and magic bytes are validated and image
+        metadata is removed before storage. The maximum size comes from policy. An oversized file gives 413,
+        a rejected file gives 422 `DOCUMENT_REJECTED`.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadDocumentRequest"
+      responses:
+        "201":
+          description: The stored document metadata.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VerificationDocument"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/verification-cases/{caseId}/documents/{documentId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    delete:
+      operationId: deleteVerificationDocument
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Delete a verification document
+      description: Administrator role, organization not suspended. A case state that does not allow deletion gives 409.
+      responses:
+        "204":
+          description: The document was deleted. Empty body.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/verification-cases/{caseId}/documents/{documentId}/access:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: getOwnVerificationDocumentAccess
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Get a short-lived signed URL for an own verification document
+      description: Administrator role of the owning organization. The URL is never logged or audited.
+      responses:
+        "200":
+          description: The signed URL and its lifetime.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentAccessGrant"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/verification-cases/{caseId}/submit:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: submitVerificationCase
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Submit a verification case
+      description: |
+        Administrator role, organization not suspended. A case that does not meet the requirements gives 422
+        `VERIFICATION_REQUIREMENTS_NOT_MET`. A case that is not in DRAFT gives 409 `INVALID_STATE_TRANSITION`.
+      responses:
+        "200":
+          description: The case after submission.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseActionResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Verification (platform reviewer)
+  # ---------------------------------------------------------------------------
+  /api/v1/verification-cases:
+    get:
+      operationId: listVerificationReviewQueue
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: List the verification review queue
+      description: Platform administrator only. Cursor pagination.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of cases awaiting review.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewQueuePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/verification-cases/{caseId}/start-review:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: startVerificationReview
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Start reviewing a case
+      description: Platform administrator only. The reviewer must not belong to the organization under review.
+      responses:
+        "200":
+          description: The case after the action.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseActionResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/verification-cases/{caseId}/approve:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: approveVerificationCase
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Approve a case
+      description: Platform administrator. The case must be in a state that allows the decision, otherwise 409 `INVALID_STATE_TRANSITION`.
+      responses:
+        "200":
+          description: The case after the action.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseActionResult"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/verification-cases/{caseId}/reject:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+    post:
+      operationId: rejectVerificationCase
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Reject a case
+      description: Platform administrator. The case must be in a state that allows the decision, otherwise 409 `INVALID_STATE_TRANSITION`. The reason is stored and is never put in events.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The case after the action.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaseActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/verification-cases/{caseId}/private-contacts:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+    get:
+      operationId: getVerificationReviewContacts
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Read the private contacts of the organization under review
+      description: |
+        Platform administrator who is the recorded reviewer of an IN_REVIEW case. `purpose` must be
+        `VERIFICATION_REVIEW`. The read is audited. Private shape, never cached.
+      parameters:
+        - name: purpose
+          in: query
+          required: true
+          description: Purpose of the read. Only `VERIFICATION_REVIEW` is accepted.
+          schema:
+            type: string
+            enum: [VERIFICATION_REVIEW]
+      responses:
+        "200":
+          description: The private contacts.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContactList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/verification-cases/{caseId}/documents/{documentId}/access:
+    parameters:
+      - $ref: "#/components/parameters/CaseId"
+      - $ref: "#/components/parameters/DocumentId"
+    get:
+      operationId: getReviewVerificationDocumentAccess
+      tags: [verification]
+      security:
+        - bearerAuth: []
+      summary: Get a short-lived signed URL for a verification document under review
+      description: Platform administrator only. The access is audited. The URL is never logged or audited.
+      responses:
+        "200":
+          description: The signed URL and its lifetime.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentAccessGrant"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Status and audit
+  # ---------------------------------------------------------------------------
+  /api/v1/organizations/{organizationId}/suspend:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      operationId: suspendOrganization
+      tags: [status]
+      security:
+        - bearerAuth: []
+      summary: Suspend an organization
+      description: Platform administrator only. A suspended organization cannot create donations, reserve or fulfil new work. The reason is audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The new organization status.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationStatusResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/reactivate:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      operationId: reactivateOrganization
+      tags: [status]
+      security:
+        - bearerAuth: []
+      summary: Reactivate a suspended organization
+      description: Platform administrator only. The organization returns to the status it held before suspension.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The new organization status.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganizationStatusResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/status-history:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: getStatusHistory
+      tags: [status]
+      security:
+        - bearerAuth: []
+      summary: Read the status history
+      description: |
+        A platform administrator sees every field. An active administrator role member of the organization sees the
+        transitions only, without `reason` and `actorUserId`.
+      responses:
+        "200":
+          description: The status transitions.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusHistoryList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/organizations/{organizationId}/audit-events:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: listOrganizationAuditEvents
+      tags: [audit]
+      security:
+        - bearerAuth: []
+      summary: Read the audit history of an organization
+      description: |
+        A platform administrator sees every audit event of the organization. An active administrator role member
+        sees the organization-visible action set only. Newest first, cursor pagination. A non-member gets 404.
+        Audit events carry no private address or contact data.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of audit events.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+
+  # ---------------------------------------------------------------------------
+  # Internal (service to service)
+  # ---------------------------------------------------------------------------
+  /internal/v1/users/{userId}/membership-snapshot:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: getMembershipSnapshot
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Membership snapshot of a user
+      description: |
+        Required scope `organization:read-membership`. Always 200: an unknown user is an active account with no
+        memberships. Read from current rows, no cache.
+      responses:
+        "200":
+          description: Account status, platform roles and active memberships.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/organizations/snapshots:
+    get:
+      operationId: listEligibilitySnapshots
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Paged eligibility snapshots of all organizations
+      description: |
+        Required scope `organization:read-snapshot`. Ordered by creation time then id, which never changes, so a walk
+        neither skips nor repeats an organization. `callerMembership` is never present in this list.
+      parameters:
+        - $ref: "#/components/parameters/SnapshotLimit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of snapshots.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EligibilitySnapshotPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/organizations/{organizationId}/memberships/{userId}:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - $ref: "#/components/parameters/UserId"
+    get:
+      operationId: checkMembership
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Membership check
+      description: "Required scope `organization:read-membership`. An unknown organization or user gives `active: false` and never an error."
+      responses:
+        "200":
+          description: Whether the user is an active member.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MembershipCheck"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/organizations/{organizationId}/eligibility-snapshot:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: getEligibilitySnapshot
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Eligibility snapshot of one organization
+      description: |
+        Required scope `organization:read-snapshot`. With `userId`, `callerMembership` is present when that user is an
+        active member. Contains no legal name, contact, address or exact coordinates.
+      parameters:
+        - name: userId
+          in: query
+          required: false
+          description: User whose active membership is reported in `callerMembership`.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The snapshot.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EligibilitySnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/organizations/{organizationId}/private-location:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      operationId: readPrivateLocationInternal
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Owner-side private location read (ADR-0002)
+      description: |
+        Required scope `location:read-private`. Called by Fulfillment only after it has checked its own
+        LocationAccessGrant. This service does not validate grants. `locationId` is required because an
+        organization can own several locations and no default location is defined. Every call writes an
+        audit event with ids and the purpose reference only, never address or coordinates. The response is never logged.
+      parameters:
+        - name: locationId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: purposeRef
+          in: query
+          required: true
+          description: Opaque purpose reference (for example a grant or task id). 8 to 128 characters.
+          schema:
+            type: string
+            pattern: "^[A-Za-z0-9][A-Za-z0-9._:-]{7,127}$"
+      responses:
+        "200":
+          description: The private location of that organization. No public or approximate fields.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLocation"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
+        default:
+          $ref: "#/components/responses/Error"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token. Missing or invalid gives 401 UNAUTHENTICATED, expired gives 401 TOKEN_EXPIRED. The service validates it itself.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived signed service token with caller identity, audience `organization-service` and scopes. A user token never passes.
   headers:
     CorrelationId:
       description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
       schema:
         type: string
         pattern: "^[A-Za-z0-9._-]{1,128}$"
+    NoStore:
+      description: Always `no-store`. The response may carry private or tenant data and must not be cached.
+      schema:
+        type: string
+        enum: [no-store]
+  parameters:
+    OrganizationId:
+      name: organizationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MembershipId:
+      name: membershipId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    InvitationId:
+      name: invitationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ContactId:
+      name: contactId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LocationId:
+      name: locationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ServiceAreaId:
+      name: serviceAreaId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CaseId:
+      name: caseId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DocumentId:
+      name: documentId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-chosen key that makes a retry safe. Same key and body replays the stored response.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size, a positive integer. The default and maximum come from configuration (ORG_LIST_DEFAULT_LIMIT, ORG_LIST_MAX_LIMIT). A value above the maximum gives 400.
+      schema:
+        type: integer
+        minimum: 1
+    SnapshotLimit:
+      name: limit
+      in: query
+      required: false
+      description: Page size.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 100
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from `nextCursor` of the previous page. A malformed cursor gives 400.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 256
   responses:
     Error:
       description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    BadRequest:
+      description: |
+        `VALIDATION_FAILED` (details.issues lists field and issue code, never the submitted value),
+        `BAD_REQUEST` or `IDEMPOTENCY_KEY_REQUIRED`.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthorized:
+      description: "`UNAUTHENTICATED` or `TOKEN_EXPIRED`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Forbidden:
+      description: |
+        `FORBIDDEN` (not allowed, account disabled, wrong role, wrong audience or scope) or
+        `ORGANIZATION_SUSPENDED`.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: |
+        `NOT_FOUND`, also used for a caller who is not a member, so existence is not revealed.
+        `INVITATION_INVALID` for any invalid invitation code.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Conflict:
+      description: |
+        `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `LAST_ADMIN_PROTECTED` or `MEMBERSHIP_ALREADY_EXISTS`.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    PayloadTooLarge:
+      description: "`PAYLOAD_TOO_LARGE`. The body or the uploaded file exceeds the limit."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unprocessable:
+      description: |
+        `ROLE_INCOMPATIBLE_WITH_ORGANIZATION_TYPE`, `ORGANIZATION_TYPE_NOT_ALLOWED`, `DOCUMENT_REJECTED`,
+        `VERIFICATION_REQUIREMENTS_NOT_MET`, `CONSENT_REQUIRED` or `IDEMPOTENCY_KEY_REUSED`.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    TooManyRequests:
+      description: "`RATE_LIMITED`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    ServiceUnavailable:
+      description: |
+        `UPSTREAM_UNAVAILABLE`, `AUTH_PROVIDER_UNAVAILABLE`, `STORAGE_UNAVAILABLE` or `POLICY_NOT_CONFIGURED`.
+        The service fails closed when a dependency or a required policy value is missing.
       headers:
         x-correlation-id:
           $ref: "#/components/headers/CorrelationId"
@@ -194,3 +2509,1198 @@ components:
               description: Optional safe structured details. Must not contain private data.
               type: object
               additionalProperties: true
+
+    # --- enums and small shared shapes ---
+    OrganizationType:
+      type: string
+      enum: [DONOR, NGO, DELIVERY_PARTNER]
+    OrganizationStatus:
+      type: string
+      enum: [PENDING, VERIFIED, REJECTED, SUSPENDED]
+    OrganizationRole:
+      type: string
+      enum:
+        [
+          DONOR_ADMIN,
+          DONOR_STAFF,
+          NGO_ADMIN,
+          NGO_STAFF,
+          DELIVERY_ADMIN,
+          DELIVERY_OPERATOR,
+        ]
+    VerificationCaseStatus:
+      type: string
+      enum: [DRAFT, SUBMITTED, IN_REVIEW, APPROVED, REJECTED]
+    AccountStatus:
+      type: string
+      enum: [ACTIVE, DISABLED]
+    GeoPoint:
+      type: object
+      additionalProperties: false
+      required: [lat, lng]
+      properties:
+        lat:
+          type: number
+        lng:
+          type: number
+    OrganizationVersion:
+      type: object
+      additionalProperties: false
+      required: [organizationVersion]
+      properties:
+        organizationVersion:
+          type: integer
+          minimum: 1
+          description: Aggregate version of the organization after the change.
+
+    # --- requests ---
+    ReasonRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: Reason for the decision. Stored for audit. Trimmed, must not be empty.
+    RoleRequest:
+      type: object
+      additionalProperties: false
+      required: [role]
+      properties:
+        role:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: One role compatible with the organization type, otherwise 422 `ROLE_INCOMPATIBLE_WITH_ORGANIZATION_TYPE`.
+          example: NGO_STAFF
+    AcceptInvitationRequest:
+      type: object
+      additionalProperties: false
+      required: [code]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 256
+          description: One-time invitation code.
+    RegisterOrganizationRequest:
+      type: object
+      additionalProperties: false
+      required: [organizationType, legalName, displayName]
+      properties:
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        legalName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        publicLabel:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 2000
+    UpdateProfileRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+          description: The `aggregateVersion` the caller last read. A stale value gives 409 `VERSION_CONFLICT`.
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        legalName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        publicLabel:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 2000
+    CreateContactRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          nullable: true
+          minLength: 3
+          maxLength: 50
+        email:
+          type: string
+          nullable: true
+          format: email
+          maxLength: 254
+    UpdateContactRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        phone:
+          type: string
+          nullable: true
+          minLength: 3
+          maxLength: 50
+        email:
+          type: string
+          nullable: true
+          format: email
+          maxLength: 254
+    LocationRequest:
+      description: Private input. The exact address and coordinates are never returned by a public shape.
+      type: object
+      additionalProperties: false
+      required: [exactAddress, exactLat, exactLng]
+      properties:
+        exactAddress:
+          type: string
+          minLength: 1
+          maxLength: 500
+        exactLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        exactLng:
+          type: number
+          minimum: -180
+          maximum: 180
+        publicLabel:
+          type: string
+          nullable: true
+          minLength: 1
+          maxLength: 200
+    StorefrontDesignationRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        consent:
+          type: boolean
+          description: Must be true to designate. This consent is separate from private address disclosure.
+    ServiceAreaGeometry:
+      description: Shape is checked at the boundary. Ranges, limits and polygon validity are checked by the domain and give 400 `VALIDATION_FAILED`.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind, center, radiusMeters]
+          properties:
+            kind:
+              type: string
+              enum: [RADIUS]
+            center:
+              $ref: "#/components/schemas/GeoPoint"
+            radiusMeters:
+              type: number
+        - type: object
+          additionalProperties: false
+          required: [kind, vertices]
+          properties:
+            kind:
+              type: string
+              enum: [POLYGON]
+            vertices:
+              type: array
+              maxItems: 10000
+              items:
+                $ref: "#/components/schemas/GeoPoint"
+    ReplaceCapabilitiesRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, codes]
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 0
+          description: The current `capabilityVersion` (0 when none exists). A stale value gives 409 `VERSION_CONFLICT`.
+        codes:
+          type: array
+          maxItems: 1000
+          items:
+            type: string
+            maxLength: 256
+    UploadDocumentRequest:
+      type: object
+      required: [documentType, file]
+      properties:
+        documentType:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{1,63}$"
+          description: Document type code from the verification reference data.
+        file:
+          type: string
+          format: binary
+          description: One file part. The accepted content types and the size limit come from policy.
+
+    # --- public shapes ---
+    PublicProfile:
+      description: Public shape. No legal name, contact, address, status or version.
+      type: object
+      additionalProperties: false
+      required: [id, organizationType, displayName, publicLabel, description]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        displayName:
+          type: string
+        publicLabel:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+    PublicLocation:
+      description: Public shape. Approximate coordinates only. Never carries an exact field.
+      type: object
+      additionalProperties: false
+      required:
+        [locationId, approxLat, approxLng, publicLabel, storefrontAddress]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        approxLat:
+          type: number
+        approxLng:
+          type: number
+        publicLabel:
+          type: string
+          nullable: true
+        storefrontAddress:
+          type: string
+          nullable: true
+          description: Set only after a consented storefront designation.
+    PublicLocationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicLocation"
+
+    # --- private and tenant shapes ---
+    OrganizationListItem:
+      type: object
+      additionalProperties: false
+      required: [id, organizationType, status, role, displayName]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        status:
+          $ref: "#/components/schemas/OrganizationStatus"
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+        displayName:
+          type: string
+          nullable: true
+    OrganizationList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrganizationListItem"
+    MemberOrganization:
+      description: Member shape. The public fields plus status, version and the caller's role. No legal name.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          organizationType,
+          displayName,
+          publicLabel,
+          description,
+          status,
+          aggregateVersion,
+          callerRole,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        displayName:
+          type: string
+        publicLabel:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        status:
+          $ref: "#/components/schemas/OrganizationStatus"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+        callerRole:
+          $ref: "#/components/schemas/OrganizationRole"
+    AdminOrganization:
+      description: Administrator shape. The member shape plus the private legal name.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          organizationType,
+          displayName,
+          publicLabel,
+          description,
+          status,
+          aggregateVersion,
+          callerRole,
+          legalName,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        displayName:
+          type: string
+        publicLabel:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        status:
+          $ref: "#/components/schemas/OrganizationStatus"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+        callerRole:
+          $ref: "#/components/schemas/OrganizationRole"
+        legalName:
+          type: string
+    RegisteredOrganization:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          organizationType,
+          status,
+          aggregateVersion,
+          legalName,
+          displayName,
+          publicLabel,
+          description,
+          membership,
+          createdAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        status:
+          $ref: "#/components/schemas/OrganizationStatus"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+        legalName:
+          type: string
+        displayName:
+          type: string
+        publicLabel:
+          type: string
+          nullable: true
+        description:
+          type: string
+          nullable: true
+        membership:
+          type: object
+          additionalProperties: false
+          required: [userId, role, status]
+          properties:
+            userId:
+              type: string
+              format: uuid
+            role:
+              $ref: "#/components/schemas/OrganizationRole"
+            status:
+              type: string
+              enum: [ACTIVE]
+        createdAt:
+          type: string
+          format: date-time
+    AccountStatusResult:
+      type: object
+      additionalProperties: false
+      required: [userId, accountStatus]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        accountStatus:
+          $ref: "#/components/schemas/AccountStatus"
+    OrganizationStatusResult:
+      type: object
+      additionalProperties: false
+      required: [organizationId, status, aggregateVersion]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/OrganizationStatus"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+    StatusHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [id, fromStatus, toStatus, occurredAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        fromStatus:
+          type: string
+        toStatus:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          nullable: true
+          description: Platform administrator view only.
+        actorUserId:
+          type: string
+          format: uuid
+          description: Platform administrator view only.
+    StatusHistoryList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusHistoryEntry"
+    Member:
+      type: object
+      additionalProperties: false
+      required: [membershipId, userId, role, status, joinedAt]
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+        status:
+          type: string
+          enum: [ACTIVE]
+        joinedAt:
+          type: string
+          format: date-time
+    MemberList:
+      type: object
+      additionalProperties: false
+      required: [members]
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/Member"
+    RemovedMembership:
+      type: object
+      additionalProperties: false
+      required: [membershipId, userId, status]
+      properties:
+        membershipId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [REMOVED]
+    Invitation:
+      description: Never carries the code.
+      type: object
+      additionalProperties: false
+      required:
+        [invitationId, role, status, expiresAt, createdAt, createdByUserId]
+      properties:
+        invitationId:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, REVOKED, EXPIRED]
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        createdByUserId:
+          type: string
+          format: uuid
+    CreatedInvitation:
+      description: The only response that carries the plaintext one-time code. It cannot be read again.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          invitationId,
+          role,
+          status,
+          expiresAt,
+          createdAt,
+          createdByUserId,
+          code,
+        ]
+      properties:
+        invitationId:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, REVOKED, EXPIRED]
+        expiresAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        createdByUserId:
+          type: string
+          format: uuid
+        code:
+          type: string
+    InvitationList:
+      type: object
+      additionalProperties: false
+      required: [invitations]
+      properties:
+        invitations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invitation"
+    AcceptedInvitation:
+      type: object
+      additionalProperties: false
+      required: [organizationId, membershipId, role]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        membershipId:
+          type: string
+          format: uuid
+        role:
+          $ref: "#/components/schemas/OrganizationRole"
+    Contact:
+      description: Private shape. Phone and email appear only in administrator and reviewer responses.
+      type: object
+      additionalProperties: false
+      required: [id, name, phone, email, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    ContactList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Contact"
+    ContactWithVersion:
+      type: object
+      additionalProperties: false
+      required: [id, name, phone, email, createdAt, organizationVersion]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        phone:
+          type: string
+          nullable: true
+        email:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        organizationVersion:
+          type: integer
+          minimum: 1
+    PrivateLocation:
+      description: Private shape. Exact fields only. Never carries an approximate or public field.
+      type: object
+      additionalProperties: false
+      required: [locationId, exactAddress, exactLat, exactLng]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        exactAddress:
+          type: string
+        exactLat:
+          type: number
+        exactLng:
+          type: number
+    LocationIdResult:
+      type: object
+      additionalProperties: false
+      required: [locationId]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+    StorefrontDesignationResult:
+      type: object
+      additionalProperties: false
+      required: [locationId, designated]
+      properties:
+        locationId:
+          type: string
+          format: uuid
+        designated:
+          type: boolean
+    ServiceArea:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [id, kind, center, radiusMeters, createdAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            kind:
+              type: string
+              enum: [RADIUS]
+            center:
+              $ref: "#/components/schemas/GeoPoint"
+            radiusMeters:
+              type: number
+            createdAt:
+              type: string
+              format: date-time
+        - type: object
+          additionalProperties: false
+          required: [id, kind, vertices, createdAt]
+          properties:
+            id:
+              type: string
+              format: uuid
+            kind:
+              type: string
+              enum: [POLYGON]
+            vertices:
+              type: array
+              items:
+                $ref: "#/components/schemas/GeoPoint"
+            createdAt:
+              type: string
+              format: date-time
+    ServiceAreaList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceArea"
+    ServiceAreaChangeResult:
+      type: object
+      additionalProperties: false
+      required: [aggregateVersion, activeServiceAreaIds]
+      properties:
+        serviceAreaId:
+          type: string
+          format: uuid
+          description: Id of the area created by create or replace. Absent after a removal.
+        aggregateVersion:
+          type: integer
+          minimum: 1
+        activeServiceAreaIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    CapabilitySet:
+      type: object
+      additionalProperties: false
+      required: [capabilityVersion, codes]
+      properties:
+        capabilityVersion:
+          type: integer
+          minimum: 0
+        codes:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+          description: Absent when no capability version exists yet.
+    CapabilityVersionList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CapabilitySet"
+    ReplaceCapabilitiesResult:
+      type: object
+      additionalProperties: false
+      required: [capabilityVersion, aggregateVersion, codes]
+      properties:
+        capabilityVersion:
+          type: integer
+          minimum: 1
+        aggregateVersion:
+          type: integer
+          minimum: 1
+        codes:
+          type: array
+          items:
+            type: string
+
+    # --- verification ---
+    OpenedVerificationCase:
+      type: object
+      additionalProperties: false
+      required: [id, attemptNumber, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        attemptNumber:
+          type: integer
+          minimum: 1
+        status:
+          type: string
+          enum: [DRAFT]
+        createdAt:
+          type: string
+          format: date-time
+    VerificationCase:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          organizationId,
+          attemptNumber,
+          status,
+          reviewerUserId,
+          createdAt,
+          decidedAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        attemptNumber:
+          type: integer
+          minimum: 1
+        status:
+          $ref: "#/components/schemas/VerificationCaseStatus"
+        reviewerUserId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+    VerificationCaseDetail:
+      description: The case plus the decision reason. For administrator role members and platform administrators only.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          organizationId,
+          attemptNumber,
+          status,
+          reviewerUserId,
+          createdAt,
+          decidedAt,
+          decisionReason,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        attemptNumber:
+          type: integer
+          minimum: 1
+        status:
+          $ref: "#/components/schemas/VerificationCaseStatus"
+        reviewerUserId:
+          type: string
+          format: uuid
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        decisionReason:
+          type: string
+          nullable: true
+    VerificationCaseDetailList:
+      type: object
+      additionalProperties: false
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationCaseDetail"
+    ReviewQueuePage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationCase"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page.
+    CaseActionResult:
+      type: object
+      additionalProperties: false
+      required:
+        [caseId, organizationId, status, organizationStatus, aggregateVersion]
+      properties:
+        caseId:
+          type: string
+          format: uuid
+        organizationId:
+          type: string
+          format: uuid
+        status:
+          $ref: "#/components/schemas/VerificationCaseStatus"
+        organizationStatus:
+          $ref: "#/components/schemas/OrganizationStatus"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+    VerificationDocument:
+      description: Metadata only. Storage location and signed URLs are never part of it.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          verificationCaseId,
+          documentType,
+          contentType,
+          sizeBytes,
+          createdAt,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        verificationCaseId:
+          type: string
+          format: uuid
+        documentType:
+          type: string
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+          minimum: 0
+        createdAt:
+          type: string
+          format: date-time
+    DocumentAccessGrant:
+      type: object
+      additionalProperties: false
+      required: [url, expiresInSeconds]
+      properties:
+        url:
+          type: string
+          format: uri
+          description: Short-lived signed URL. Do not log, cache or store it.
+        expiresInSeconds:
+          type: integer
+          minimum: 1
+
+    # --- audit ---
+    AuditEvent:
+      description: Fixed projection of an audit event. Carries no private address or contact data.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          occurredAt,
+          actor,
+          action,
+          resource,
+          outcome,
+          correlationId,
+          metadata,
+        ]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        action:
+          type: string
+          example: membership.remove
+        resource:
+          type: string
+        outcome:
+          type: string
+        correlationId:
+          type: string
+          nullable: true
+        metadata:
+          type: object
+          additionalProperties: true
+    AuditEventPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page.
+
+    # --- internal read models ---
+    MembershipSnapshot:
+      type: object
+      additionalProperties: false
+      required: [accountStatus, platformRoles, memberships]
+      properties:
+        accountStatus:
+          $ref: "#/components/schemas/AccountStatus"
+        platformRoles:
+          type: array
+          items:
+            type: string
+            enum: [PLATFORM_ADMIN]
+        memberships:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+              [organizationId, organizationType, role, organizationStatus]
+            properties:
+              organizationId:
+                type: string
+                format: uuid
+              organizationType:
+                $ref: "#/components/schemas/OrganizationType"
+              role:
+                $ref: "#/components/schemas/OrganizationRole"
+              organizationStatus:
+                $ref: "#/components/schemas/OrganizationStatus"
+    MembershipCheck:
+      type: object
+      additionalProperties: false
+      required: [organizationId, userId, active, role, organizationStatus]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        active:
+          type: boolean
+        role:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/OrganizationRole"
+        organizationStatus:
+          type: string
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/OrganizationStatus"
+    EligibilitySnapshot:
+      description: Allowlisted fields only. No legal name, contact, address or exact coordinate.
+      type: object
+      additionalProperties: false
+      required:
+        [
+          organizationId,
+          organizationType,
+          status,
+          aggregateVersion,
+          capabilityVersion,
+          capabilities,
+          serviceAreas,
+        ]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        organizationType:
+          $ref: "#/components/schemas/OrganizationType"
+        status:
+          $ref: "#/components/schemas/OrganizationStatus"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+        callerMembership:
+          type: object
+          additionalProperties: false
+          required: [role, status]
+          description: Present only on the single-organization route, when `userId` is an active member.
+          properties:
+            role:
+              $ref: "#/components/schemas/OrganizationRole"
+            status:
+              type: string
+              enum: [ACTIVE]
+        capabilityVersion:
+          type: integer
+          minimum: 0
+          description: 0 when no capability version exists yet.
+        capabilities:
+          type: array
+          items:
+            type: string
+        serviceAreas:
+          type: array
+          items:
+            $ref: "#/components/schemas/ServiceAreaSummary"
+    ServiceAreaSummary:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [id, kind, center, radiusMeters]
+          properties:
+            id:
+              type: string
+              format: uuid
+            kind:
+              type: string
+              enum: [RADIUS]
+            center:
+              $ref: "#/components/schemas/GeoPoint"
+            radiusMeters:
+              type: number
+        - type: object
+          additionalProperties: false
+          required: [id, kind, vertices]
+          properties:
+            id:
+              type: string
+              format: uuid
+            kind:
+              type: string
+              enum: [POLYGON]
+            vertices:
+              type: array
+              items:
+                $ref: "#/components/schemas/GeoPoint"
+    EligibilitySnapshotPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/EligibilitySnapshot"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Null on the last page.

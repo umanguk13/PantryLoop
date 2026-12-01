@@ -198,7 +198,8 @@ export function createReadModels(deps: ReadModelsDeps) {
     return deps.uow.run(async ({ repositories }) => {
       const organization =
         await repositories.organizations.findByIdForInternal(organizationId);
-      if (organization === null) throw notFound("The organization was not found.");
+      if (organization === null)
+        throw notFound("The organization was not found.");
       const capabilities =
         await repositories.capabilities.getLatestForInternal(organizationId);
       const areas =
@@ -237,7 +238,11 @@ export function createReadModels(deps: ReadModelsDeps) {
     readonly limit?: number;
   }): Promise<SnapshotPage> {
     const limit = input.limit ?? DEFAULT_SNAPSHOT_PAGE_SIZE;
-    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_SNAPSHOT_PAGE_SIZE) {
+    if (
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > MAX_SNAPSHOT_PAGE_SIZE
+    ) {
       throw badRequest("The request is not valid.", {
         issues: [{ field: "limit", code: "invalid_limit" }],
       });

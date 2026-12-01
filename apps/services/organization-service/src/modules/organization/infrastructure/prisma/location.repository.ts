@@ -144,6 +144,26 @@ export class LocationRepository {
     });
   }
 
+  /**
+   * ADR-0002 owner-side read (FR-120). No tenant scope: the caller is a verified service, not a
+   * member. The location must belong to `organizationId`, so a mismatched pair reads as absent.
+   */
+  public async getPrivateForInternal(
+    organizationId: string,
+    locationId: string,
+  ): Promise<PrivateLocationRecord | null> {
+    return this.db.locationPrivate.findFirst({
+      where: { locationId, organizationId },
+      select: {
+        locationId: true,
+        organizationId: true,
+        exactAddress: true,
+        exactLat: true,
+        exactLng: true,
+      },
+    });
+  }
+
   public async exists(
     scope: TenantScope,
     locationId: string,

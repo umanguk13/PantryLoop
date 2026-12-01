@@ -15,6 +15,10 @@
     "10.6 [OPTIONAL] Write property tests": {
       "status": "passed",
       "lastRunTimestamp": 1796097528232
+    },
+    "13.4 [OPTIONAL] Write property test for internal authentication": {
+      "status": "passed",
+      "lastRunTimestamp": 1796101825492
     }
   },
   "executionHistory": {
@@ -912,6 +916,21 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796098536548
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796101129317
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796101132912
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796101748082
       }
     ],
     "13.2 [BLOCKED] Implement the owner-side private-location read": [
@@ -919,6 +938,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064912574
+      },
+      {
+        "executionId": "63989d23-0ca3-4d3e-956f-163b8d7f3ab9",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796112744495
+      },
+      {
+        "executionId": "63989d23-0ca3-4d3e-956f-163b8d7f3ab9",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796113167388
       }
     ],
     "13.3 [REQUIRED] Write internal API tests": [
@@ -926,6 +955,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064912680
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796101767161
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108121325
       }
     ],
     "13.4 [OPTIONAL] Write property test for internal authentication": [
@@ -933,6 +972,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064912900
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796101767559
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796102423285
       }
     ],
     "14.1 [REQUIRED] Wire routers, middleware and use cases into the application": [
@@ -940,6 +989,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913046
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796101767729
+      },
+      {
+        "executionId": "d7e41cec-34fb-4395-86ae-d75f2d59c12c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796102423602
       }
     ],
     "14.2 [REQUIRED] Update `openapi.yaml`": [
@@ -947,6 +1006,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913162
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108142184
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108707474
       }
     ],
     "14.3 [REQUIRED] Write contract tests": [
@@ -954,6 +1023,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913269
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108708938
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796110785202
       }
     ],
     "14.4 [PO-APPROVAL] Add the Gateway compatibility fixtures and record the PL-002 change requests": [
@@ -961,6 +1040,21 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913395
+      },
+      {
+        "executionId": "0f2ca4ed-1d13-4f40-8015-bbfce5cb184c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796113912316
+      },
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796114036112
+      },
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796114408950
       }
     ],
     "15.1 [REQUIRED] Write the privacy suite": [
@@ -968,6 +1062,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913542
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108709882
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796110782763
       }
     ],
     "15.2 [REQUIRED] Write the messaging suite": [
@@ -975,6 +1079,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913688
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108710922
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796110783858
       }
     ],
     "15.3 [REQUIRED] Write the lifecycle and idempotency suite": [
@@ -982,6 +1096,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913827
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108711631
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796110785941
       }
     ],
     "15.4 [REQUIRED] Add metrics and readiness dependency for Storage": [
@@ -989,6 +1113,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064913943
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108142501
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108707786
       }
     ],
     "15.5 [REQUIRED] Add a local Docker Compose smoke script": [
@@ -996,6 +1130,26 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064914091
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108143626
+      },
+      {
+        "executionId": "63989d23-0ca3-4d3e-956f-163b8d7f3ab9",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796112743851
+      },
+      {
+        "executionId": "0f2ca4ed-1d13-4f40-8015-bbfce5cb184c",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796113912929
+      },
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796114035400
       }
     ],
     "15.6 [REQUIRED] Add the no-cloud and no-secret check for this spec": [
@@ -1003,6 +1157,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064914225
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108143212
+      },
+      {
+        "executionId": "66e695b2-ab41-4e85-8a3f-8843a67a8a7b",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796108708133
       }
     ],
     "16. Final checkpoint: completion gate": [
@@ -1010,6 +1174,16 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796064914350
+      },
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796114498095
+      },
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796115806786
       }
     ],
     "1. Configuration, policy port and error factories": [
@@ -1080,6 +1254,27 @@
         "executionId": "18367678-f17e-4ed8-9dbc-a0431c6f8b97",
         "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
         "timestamp": 1796097541990
+      }
+    ],
+    "13. Internal API: organization context": [
+      {
+        "executionId": "63989d23-0ca3-4d3e-956f-163b8d7f3ab9",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796113167619
+      }
+    ],
+    "15. Cross-cutting mandatory suites and hardening": [
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796114035780
+      }
+    ],
+    "14. Wiring, OpenAPI and contract validation": [
+      {
+        "executionId": "e7770f07-eba9-4a55-b077-a3369ca34609",
+        "chatSessionId": "sess_d7545e0f-2f11-4222-b785-a9234aef4fcc",
+        "timestamp": 1796114409383
       }
     ]
   }

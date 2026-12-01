@@ -112,6 +112,36 @@ export const serviceConfigSchema = baseConfigSchema
     SUPABASE_JWKS_URL: optionalUrl,
     SUPABASE_JWT_ISSUER: optionalString,
     SUPABASE_JWT_AUDIENCE: optionalString,
+    // Same names and semantics as the Gateway. Unset means token verification fails closed (503).
+    JWT_ALGORITHMS_ALLOWED: z.preprocess(
+      emptyToUndefined,
+      z
+        .string()
+        .transform(splitList)
+        .pipe(
+          z
+            .array(
+              z.enum([
+                "RS256",
+                "RS384",
+                "RS512",
+                "PS256",
+                "PS384",
+                "PS512",
+                "ES256",
+                "ES384",
+                "ES512",
+                "EdDSA",
+              ]),
+            )
+            .min(1),
+        )
+        .optional(),
+    ),
+    JWT_CLOCK_SKEW_SECONDS: optionalInt(0, 300),
+    JWKS_CACHE_TTL_SECONDS: optionalInt(1, 86400),
+    JWKS_REFRESH_MIN_INTERVAL_SECONDS: optionalInt(1, 86400),
+    JWKS_FETCH_TIMEOUT_MS: optionalInt(100, 60000),
 
     // Service identity: public keys of calling services. Server only, never logged.
     SERVICE_IDENTITY_PUBLIC_KEYS: publicKeyMap,

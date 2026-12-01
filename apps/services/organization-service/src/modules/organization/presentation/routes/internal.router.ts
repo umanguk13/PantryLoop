@@ -8,10 +8,20 @@
  *
  * Route order matters: `/organizations/snapshots` is registered before `/organizations/:id/...`.
  */
-import { AppError, badRequest } from "@pantryloop/backend-common";
+import {
+  AppError,
+  badRequest,
+  getCorrelationId,
+  notFound,
+} from "@pantryloop/backend-common";
+import type { ServiceIdentity } from "@pantryloop/backend-common";
 import type { ServiceIdentityVerifier } from "@pantryloop/backend-common";
 import express from "express";
 import type { Request, RequestHandler, Response, Router } from "express";
+import {
+  parsePurposeRef,
+  type PrivateLocationReader,
+} from "../../application/private-location-read.ts";
 import {
   parseSnapshotLimit,
   type ReadModels,
@@ -27,9 +37,14 @@ import { setNoStore } from "../no-store.ts";
 export const SCOPE_READ_MEMBERSHIP = "organization:read-membership";
 export const SCOPE_READ_SNAPSHOT = "organization:read-snapshot";
 
+/** ADR-0002 owner-side read (FR-120). Fulfillment owns the grant and checks it before calling. */
+export const SCOPE_READ_PRIVATE_LOCATION = "location:read-private";
+
 export interface InternalRouterDeps {
   readonly verifier: ServiceIdentityVerifier;
   readonly readModels: ReadModels;
+  /** When absent the private-location route is not mounted. */
+  readonly privateLocation?: PrivateLocationReader;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -61,11 +76,9 @@ export function createInternalRouter(deps: InternalRouterDeps): Router {
   router.use("/internal/v1", requireInternalAudience(deps.verifier));
 
   const handle =
-    (
-      work: (req: Request) => Promise<unknown>,
-    ): RequestHandler =>
+    (work: (req: Request, res: Response) => Promise<unknown>): RequestHandler =>
     async (req: Request, res: Response): Promise<void> => {
-      const body = await work(req).catch((error: unknown) => {
+      const body = await work(req, res).catch((error: unknown) => {
         if (error instanceof UnitOfWorkUnavailableError) {
           throw new AppError(
             503,
@@ -124,6 +137,39 @@ export function createInternalRouter(deps: InternalRouterDeps): Router {
       );
     }),
   );
+
+  const privateLocation = deps.privateLocation;
+  if (privateLocation !== undefined) {
+    // ADR-0002 section 4. The response body is never logged. `locationId` is required because an
+    // organization can own several locations and no default is defined.
+    router.get(
+      "/internal/v1/organizations/:id/private-location",
+      requireScope(SCOPE_READ_PRIVATE_LOCATION),
+      handle(async (req, res) => {
+        const organizationId = uuidParam(req.params["id"], "id");
+        const locationId = uuidParam(req.query["locationId"], "locationId");
+        const purposeRef = parsePurposeRef(req.query["purposeRef"]);
+        const identity = res.locals["serviceIdentity"] as ServiceIdentity;
+        const result = await privateLocation.read({
+          organizationId,
+          locationId,
+          purposeRef,
+          callerService: identity.caller,
+          correlationId: getCorrelationId(),
+        });
+        if (result.kind === "not_found") {
+          throw notFound("The location was not found.");
+        }
+        const { location } = result;
+        return {
+          locationId: location.locationId,
+          exactAddress: location.exactAddress,
+          exactLat: location.exactLat,
+          exactLng: location.exactLng,
+        };
+      }),
+    );
+  }
 
   return router;
 }

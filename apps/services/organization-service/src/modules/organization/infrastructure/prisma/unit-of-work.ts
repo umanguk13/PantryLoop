@@ -78,7 +78,7 @@ export type IsolationLevel =
   "ReadCommitted" | "RepeatableRead" | "Serializable";
 
 export interface UnitOfWorkOptions {
-  /** Total attempts including the first. Default 3. Clamped to 1..10. */
+  /** Total attempts including the first. Default 5. Clamped to 1..10. */
   readonly maxAttempts?: number;
   /** Base delay in ms for jittered exponential backoff between attempts. Default 25. */
   readonly retryBaseDelayMs?: number;
@@ -103,7 +103,7 @@ export class UnitOfWorkUnavailableError extends Error {
   }
 }
 
-const DEFAULT_MAX_ATTEMPTS = 3;
+const DEFAULT_MAX_ATTEMPTS = 5;
 const MAX_ATTEMPTS_CEILING = 10;
 /** PostgreSQL SQLSTATE codes: serialization_failure and deadlock_detected. */
 const RETRYABLE_SQLSTATES: ReadonlySet<string> = new Set(["40001", "40P01"]);

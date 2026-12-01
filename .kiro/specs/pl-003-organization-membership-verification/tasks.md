@@ -333,92 +333,92 @@ Gates use the identifiers of `requirements.md` (for example `OD-01`). A gate on 
 - [x] 12. Checkpoint: public API behavior
   - Ensure all tests pass, ask the user if questions arise. Run format, lint, strict typecheck and the service tests, report actual output, and list every task still BLOCKED or waiting for a Product Owner decision.
 
-- [ ] 13. Internal API: organization context
-  - [-] 13.1 [REQUIRED] Implement membership snapshot, membership check, eligibility snapshot and bulk snapshots
+- [x] 13. Internal API: organization context
+  - [x] 13.1 [REQUIRED] Implement membership snapshot, membership check, eligibility snapshot and bulk snapshots
     - Depends on: 12, 11.1, 11.2, 8.1, 8.2, 6.2
     - Routes under `/internal/v1` per the internal route inventory, with the scopes proposed there. Snapshots contain no private data. Bulk endpoint uses stable ordering and an opaque cursor
     - Files: `.../application/read-models.ts`, `.../presentation/routes/internal.router.ts`
     - Acceptance: AC-024 to AC-026
     - _Requirements: FR-060 to FR-065, SEC-005_
-  - [~] 13.2 [BLOCKED] Implement the owner-side private-location read
+  - [x] 13.2 [BLOCKED] Implement the owner-side private-location read
     - Depends on: 13.1. Blocked until ADR-0002 is Accepted (OD-15) and Fulfillment's grant design exists
     - Route `GET /internal/v1/organizations/{id}/private-location?purposeRef=` with scope `location:read-private`, `no-store`, audit without address. Until unblocked, the route is not mounted
     - Files: `.../application/private-location-read.ts`, `.../presentation/routes/internal.router.ts`
     - _Requirements: FR-120, PRV-002_
-  - [~] 13.3 [REQUIRED] Write internal API tests
+  - [x] 13.3 [REQUIRED] Write internal API tests
     - Depends on: 13.1
     - Snapshot reflects removal and disablement on the next call, user token only is rejected, missing scope rejected, eligibility snapshot contains no private fields, bulk pagination is stable under inserts
     - Files: `apps/services/organization-service/tests/internal-api.test.ts`
     - Acceptance: AC-010, AC-024 to AC-026, AC-035
     - _Requirements: FR-060 to FR-065, SEC-005_
-  - [~] 13.4 [OPTIONAL] Write property test for internal authentication
+  - [x] 13.4 [OPTIONAL] Write property test for internal authentication
     - Depends on: 13.1
     - **Property 19: Internal API requires a valid, correctly scoped service token**
     - **Validates: Requirements SEC-005**
 
-- [ ] 14. Wiring, OpenAPI and contract validation
-  - [~] 14.1 [REQUIRED] Wire routers, middleware and use cases into the application
+- [x] 14. Wiring, OpenAPI and contract validation
+  - [x] 14.1 [REQUIRED] Wire routers, middleware and use cases into the application
     - Depends on: 13.1, 7.5, 8.3, 9.3, 10.5, 11.4
     - Extend `src/app.ts` and `src/server.ts` to mount public and internal routers in the order defined by the design, construct dependencies (repositories, storage, policy, outbox relay), and keep PL-000 health, readiness and metrics unchanged
     - Files: `apps/services/organization-service/src/app.ts`, `.../src/server.ts`
     - Acceptance: service starts under Docker Compose with all routes reachable
     - _Requirements: API-001, API-002, API-007_
-  - [~] 14.2 [REQUIRED] Update `openapi.yaml`
+  - [x] 14.2 [REQUIRED] Update `openapi.yaml`
     - Depends on: 14.1
     - Document every route of the public and internal inventories, public and private response schemas, `Idempotency-Key`, `expectedVersion`, pagination, error codes, `no-store` headers. Internal routes under a distinct tag
     - Files: `apps/services/organization-service/openapi.yaml`, `libs/contracts/api/organization-service/README.md` (pointer only)
     - _Requirements: API-001 to API-008_
-  - [~] 14.3 [REQUIRED] Write contract tests
+  - [x] 14.3 [REQUIRED] Write contract tests
     - Depends on: 14.2, 4.4
     - Every route response validates against OpenAPI, no route exists that is not documented, every emitted event validates against its schema and passes `findPrivateData`
     - Files: `apps/services/organization-service/tests/contract/{openapi,events}.test.ts`
     - Acceptance: AC-036
     - _Requirements: API-006, API-007, EVT-004, EVT-005_
-  - [~] 14.4 [PO-APPROVAL] Add the Gateway compatibility fixtures and record the PL-002 change requests
+  - [x] 14.4 [PO-APPROVAL] Add the Gateway compatibility fixtures and record the PL-002 change requests
     - Depends on: 14.2. Needs OD-17 and OD-18. Does not edit PL-002 files
     - A test fixture of the Gateway route-policy entries, body-size override for document upload and `sensitive` rate-limit entries that PL-003 requires, plus a test that the real `membership-snapshot` response validates against the PL-002 `StubOrganizationServiceClient` fixture shape. Applying the entries to `apps/api-gateway` is a separate PL-002 task, started only after approval
     - Files: `apps/services/organization-service/tests/contract/{gateway-route-policy.fixture,gateway-stub-compat.test}.ts`
     - Acceptance: AC-037 (service side)
     - _Requirements: API-001, OD-17, OD-18_
 
-- [ ] 15. Cross-cutting mandatory suites and hardening
-  - [~] 15.1 [REQUIRED] Write the privacy suite
+- [x] 15. Cross-cutting mandatory suites and hardening
+  - [x] 15.1 [REQUIRED] Write the privacy suite
     - Depends on: 14.1, 13.1
     - Marketplace-style public reads return no exact address; NGO A cannot read NGO B's contacts, locations, members, invitations or verification data on every route; unassigned reviewer cannot read contacts; removed member and revoked access fail immediately; disclosure responses are `no-store`; consent record exists for each grant; log, audit, event and error capture across the whole suite contains no phone, email, address, exact coordinate, code or signed URL
     - Files: `apps/services/organization-service/tests/privacy/*.test.ts`
     - Acceptance: AC-006, AC-029, `testing.md` Privacy tests
     - _Requirements: PRV-001 to PRV-009, SEC-004, SEC-012, NFR-004_
-  - [~] 15.2 [REQUIRED] Write the messaging suite
+  - [x] 15.2 [REQUIRED] Write the messaging suite
     - Depends on: 14.1
     - Correlation ID from the request header appears in service logs, in the Outbox row, in the AMQP header and in the event envelope; replayed publish creates no duplicate effect for a consumer using the inbox; poison message reaches the dead-letter queue (using the RabbitMQ container and the PL-000 relay)
     - Files: `apps/services/organization-service/tests/messaging/*.test.ts`
     - Acceptance: AC-031
     - _Requirements: EVT-001, EVT-006, EVT-008, `testing.md` Messaging tests_
-  - [~] 15.3 [REQUIRED] Write the lifecycle and idempotency suite
+  - [x] 15.3 [REQUIRED] Write the lifecycle and idempotency suite
     - Depends on: 14.1
     - Replayed registration, repeated approve, repeated suspend, repeated invitation acceptance and repeated role change create no duplicate membership, event or audit row. Invalid actor, state and deadline transitions fail with stable errors
     - Files: `apps/services/organization-service/tests/lifecycle/*.test.ts`
     - Acceptance: AC-002, AC-016, AC-017, AC-032
     - _Requirements: NFR-006, EVT-008, FR-003, FR-086_
-  - [~] 15.4 [REQUIRED] Add metrics and readiness dependency for Storage
+  - [x] 15.4 [REQUIRED] Add metrics and readiness dependency for Storage
     - Depends on: 14.1
     - Register the proposed metrics through `createMetricsRegistry` with no identifying labels and add Storage as a non-critical dependency check in `src/observability/dependency-checks.ts`
     - Files: `.../src/observability/{observability,dependency-checks}.ts`, `.../src/app.ts` (readiness registration only)
     - Tests: metric names and label sets, readiness `degraded` when Storage is down and `down` only when the database is down
     - _Requirements: NFR-004, FS-023, FS-027_
-  - [~] 15.5 [REQUIRED] Add a local Docker Compose smoke script
+  - [x] 15.5 [REQUIRED] Add a local Docker Compose smoke script
     - Depends on: 14.1
     - A script under `tools/scripts/` that runs migration with `organization_mig` against the Compose PostGIS container, starts the service with the runtime role and checks `/health`, `/ready` and one authenticated round trip with test tokens. Local only, no cloud call
     - Files: `tools/scripts/organization-service-smoke.ts`
     - _Requirements: SEC-009, DO-002_
-  - [~] 15.6 [REQUIRED] Add the no-cloud and no-secret check for this spec
+  - [x] 15.6 [REQUIRED] Add the no-cloud and no-secret check for this spec
     - Depends on: 14.1
     - Extend or reuse the existing secret scan (`apps/frontend/e2e/guard/scan.mjs` pattern) so CI fails on a real secret or cloud provisioning artifact under the service, its migrations and its tests
     - Files: `tools/scripts/` (new check script) and its CI registration in `.github/workflows/ci.yml` (job entry only)
     - Acceptance: AC-038
     - _Requirements: `tech.md`, `security.md` Secrets_
 
-- [~] 16. Final checkpoint: completion gate
+- [x] 16. Final checkpoint: completion gate
   - Ensure all tests pass, ask the user if questions arise. Run format, lint, strict typecheck, unit, integration, concurrency, contract, privacy, messaging and lifecycle suites, OpenAPI and event contract validation, migration validation and the Nx build for `organization-service`. Report the actual output. Do not merge with failing privacy, lifecycle or concurrency tests.
 
 ## Completion criteria

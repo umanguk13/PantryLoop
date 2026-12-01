@@ -192,11 +192,17 @@ describe("internal read models", { skip: SKIP_REASON }, () => {
     await h.uow.run(({ repositories }) =>
       repositories.accountStatus.disableForInternal(userA, "test", ngoAdmin),
     );
-    assert.equal((await get(path, "membership")).json["accountStatus"], "DISABLED");
+    assert.equal(
+      (await get(path, "membership")).json["accountStatus"],
+      "DISABLED",
+    );
     await h.uow.run(({ repositories }) =>
       repositories.accountStatus.enableForInternal(userA),
     );
-    assert.equal((await get(path, "membership")).json["accountStatus"], "ACTIVE");
+    assert.equal(
+      (await get(path, "membership")).json["accountStatus"],
+      "ACTIVE",
+    );
   });
 
   test("FR-064: a check for an unknown organization is inactive with no status", async () => {
@@ -289,7 +295,14 @@ describe("internal read models", { skip: SKIP_REASON }, () => {
     assert.equal((polygon?.["vertices"] as unknown[]).length, 4);
     // PRV-001: no legal name, display name, contact, address or member user ids.
     const text = JSON.stringify(json);
-    for (const secret of [h.tag, ngoAdmin, "legal", "phone", "email", "address"]) {
+    for (const secret of [
+      h.tag,
+      ngoAdmin,
+      "legal",
+      "phone",
+      "email",
+      "address",
+    ]) {
       assert.ok(!text.toLowerCase().includes(secret.toLowerCase()), secret);
     }
   });
@@ -406,7 +419,11 @@ describe("internal read models", { skip: SKIP_REASON }, () => {
 
   test("AC-025, SEC-005: missing, user, wrong-audience and wrong-scope tokens are rejected on every route and return no data", async () => {
     const routes: Array<[string, string, string]> = [
-      [`/internal/v1/users/${userA}/membership-snapshot`, MEMBERSHIP, "snapshot"],
+      [
+        `/internal/v1/users/${userA}/membership-snapshot`,
+        MEMBERSHIP,
+        "snapshot",
+      ],
       [
         `/internal/v1/organizations/${donorOrg}/memberships/${userA}`,
         MEMBERSHIP,
@@ -430,7 +447,9 @@ describe("internal read models", { skip: SKIP_REASON }, () => {
       assert.equal(scope.status, 403, `${path} wrong scope`);
       for (const r of [none, user, aud, scope]) {
         const text = JSON.stringify(r.json);
-        assert.ok(!text.includes("memberships") || r.json["error"] !== undefined);
+        assert.ok(
+          !text.includes("memberships") || r.json["error"] !== undefined,
+        );
         assert.ok(!("items" in r.json) && !("accountStatus" in r.json));
       }
     }
