@@ -18,6 +18,7 @@ from app.core.errors import error_body
 from app.observability.metrics import Metrics
 
 _UNMATCHED = "unmatched"
+NO_STORE_PREFIX = "/api/v1/ai/"
 
 
 class RequestContextMiddleware:
@@ -44,7 +45,10 @@ class RequestContextMiddleware:
             if message["type"] == "http.response.start":
                 status = message["status"]
                 response_started = True
-                MutableHeaders(scope=message)[CORRELATION_HEADER] = correlation_id
+                headers = MutableHeaders(scope=message)
+                headers[CORRELATION_HEADER] = correlation_id
+                if scope["path"].startswith(NO_STORE_PREFIX):
+                    headers["cache-control"] = "no-store"  # SEC-006: every AI response
             await send(message)
 
         try:

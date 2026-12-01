@@ -12,6 +12,8 @@ dependencies = [
   "uvicorn>=0.32",
   "pydantic>=2.9",
   "prometheus-client>=0.21",
+  "psycopg[binary,pool]>=3.2",
+  "PyJWT[crypto]>=2.9",
 ]
 
 [project.optional-dependencies]
@@ -19,6 +21,7 @@ dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "httpx2",
+  "hypothesis>=6.100",
   "jsonschema>=4.23",
   "pyyaml>=6.0",
   "ruff>=0.8",
@@ -47,6 +50,7 @@ quote-style = "double"
 testpaths = ["tests"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
+markers = ["integration: needs the local PostgreSQL container (skipped when unreachable)"]
 filterwarnings = ["error"]
 
 [tool.mypy]

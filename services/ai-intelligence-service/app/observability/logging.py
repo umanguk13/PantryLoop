@@ -12,8 +12,27 @@ from app.core.correlation import get_correlation_id
 
 # Fields a log call may attach through `extra=`. Anything else is dropped so tokens,
 # addresses, phone numbers and emails cannot leak through by accident.
+#
+# PL-005 analysis fields: operation (Analysis_Operation or confirmation/history kind), outcome,
+# provider (provider name only), attempt_count, latency_ms, quota_decision, analysis_id.
+# The correlation ID is always emitted by the formatter. Never add donor text, image bytes or
+# references, tokens, addresses, emails, phones or raw provider errors.
 ALLOWED_FIELDS = frozenset(
-    {"method", "route", "status", "duration_ms", "error_code", "provider", "event"}
+    {
+        "method",
+        "route",
+        "status",
+        "duration_ms",
+        "error_code",
+        "provider",
+        "event",
+        "operation",
+        "outcome",
+        "attempt_count",
+        "latency_ms",
+        "quota_decision",
+        "analysis_id",
+    }
 )
 
 

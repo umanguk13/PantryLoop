@@ -59,6 +59,23 @@ def test_ready_never_exposes_check_error_text(settings: Settings) -> None:
     assert response.json()["checks"] == {"provider-stub": "down"}
 
 
+def test_ready_fails_when_database_down_but_health_stays_ok() -> None:
+    settings = Settings.from_env({"AI_DATABASE_URL": "postgresql://ai_rt:hunter2@127.0.0.1:1/db"})
+    with TestClient(create_app(settings)) as client:
+        ready = client.get("/ready")
+        health = client.get("/health")
+    assert ready.status_code == 503
+    assert ready.json() == {
+        "status": "fail",
+        "service": "ai-intelligence-service",
+        "checks": {"provider-stub": "up", "database": "down"},
+    }
+    assert "hunter2" not in ready.text
+    assert "127.0.0.1" not in ready.text
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+
 def test_metrics_prometheus_text_with_route_labels(client: TestClient) -> None:
     client.get("/health")
     client.get("/no-such-route")

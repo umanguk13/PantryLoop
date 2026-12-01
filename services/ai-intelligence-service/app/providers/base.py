@@ -5,7 +5,14 @@ from __future__ import annotations
 import asyncio
 from abc import ABC, abstractmethod
 
-from app.schemas.suggestion import ListingSuggestion, SuggestionRequest
+from app.schemas.suggestion import (
+    DescriptionRequest,
+    DescriptionSuggestion,
+    ImageAnalysisRequest,
+    ListingSuggestion,
+    NameCategoryRequest,
+    SuggestionRequest,
+)
 
 
 class ProviderError(Exception):
@@ -24,6 +31,18 @@ class AiProvider(ABC):
     @abstractmethod
     async def suggest_listing(self, request: SuggestionRequest) -> ListingSuggestion:
         """Return a suggestion with confidence and uncertainty. Never a certified claim."""
+
+    @abstractmethod
+    async def analyze_food_image(self, request: ImageAnalysisRequest) -> ListingSuggestion:
+        """Suggest items from an Image_Reference. Never a certified claim."""
+
+    @abstractmethod
+    async def suggest_name_category(self, request: NameCategoryRequest) -> ListingSuggestion:
+        """Suggest a name and category hint from text. Never a certified claim."""
+
+    @abstractmethod
+    async def generate_description(self, request: DescriptionRequest) -> DescriptionSuggestion:
+        """Suggest a description. Never a safety, expiry, temperature or quantity claim."""
 
     @abstractmethod
     async def is_ready(self) -> bool:

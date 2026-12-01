@@ -4,15 +4,30 @@ info:
   version: 0.1.0
   description: |
     Suggestions and metadata only. The service owns no donation truth, eligibility or food-safety decision.
-    This skeleton documents the operational endpoints and the safe error envelope only.
-    Suggestion endpoints are added by the AI feature spec.
+
+    AI output is a suggestion. The donor must confirm or edit every value. The service never
+    returns a food-safety, expiry, temperature, quantity or eligibility claim.
+
+    The AI step is optional for listing creation. When the provider fails or times out, an analysis
+    route still answers 200 with an uncertainty result (uncertainty provider_unavailable, stored outcome
+    provider_unavailable), never an HTTP error, and the donor can always create the listing manually.
+
+    All /api/v1/ai routes require a bearer token and an active donor membership. The organization
+    always comes from the authenticated context. Every /api/v1/ai response, including errors,
+    carries Cache-Control: no-store. Request and response field names are snake_case, except
+    the history page cursor (nextCursor) and the error envelope (correlationId).
+
     Any request to an undocumented route returns 404 with the error envelope.
 servers:
   - url: /
     description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+security:
+  - bearerAuth: []
 tags:
   - name: operations
     description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: ai
+    description: Optional AI suggestions, donor confirmation and the organization's analysis history.
 paths:
   /health:
     get:
@@ -85,8 +100,310 @@ paths:
           description: Metrics are disabled. Empty body.
         default:
           $ref: "#/components/responses/Error"
+  /api/v1/ai/analyze-food-image:
+    post:
+      operationId: analyzeFoodImage
+      tags: [ai]
+      summary: Suggest food items from an image reference
+      description: |
+        Optional step of listing creation. The output is a suggestion only. A provider failure
+        returns 200 with outcome provider_unavailable in the stored record and an uncertainty result,
+        so the donor can still list manually. The image is referenced by an opaque, organization-bound
+        image_reference. Image bytes are never accepted.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageAnalysisRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Analysis"
+        "400":
+          $ref: "#/components/responses/IdempotencyKeyRequired"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/AnalysisUnprocessable"
+        "429":
+          $ref: "#/components/responses/QuotaExceeded"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
+  /api/v1/ai/suggest-name-category:
+    post:
+      operationId: suggestNameCategory
+      tags: [ai]
+      summary: Suggest a food name and category hint from text
+      description: |
+        Optional step of listing creation. The output is a suggestion only. When the provider fails,
+        the response is still 200 with uncertainty provider_unavailable, and the donor can still list
+        manually.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NameCategoryRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Analysis"
+        "400":
+          $ref: "#/components/responses/IdempotencyKeyRequired"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/AnalysisUnprocessable"
+        "429":
+          $ref: "#/components/responses/QuotaExceeded"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
+  /api/v1/ai/generate-description:
+    post:
+      operationId: generateDescription
+      tags: [ai]
+      summary: Suggest a listing description
+      description: |
+        Optional step of listing creation. The output is a suggestion only. When the provider fails,
+        the response is still 200 with uncertainty provider_unavailable, and the donor can still list
+        manually.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DescriptionRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Analysis"
+        "400":
+          $ref: "#/components/responses/IdempotencyKeyRequired"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/AnalysisUnprocessable"
+        "429":
+          $ref: "#/components/responses/QuotaExceeded"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
+  /api/v1/ai/suggest-listing:
+    post:
+      operationId: suggestListing
+      tags: [ai]
+      summary: Suggest a structured listing (name and description)
+      description: |
+        Optional step of listing creation. The output is a suggestion only. When the provider fails,
+        the response is still 200 with uncertainty provider_unavailable, and the donor can still list
+        manually.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SuggestionRequest"
+      responses:
+        "200":
+          $ref: "#/components/responses/Analysis"
+        "400":
+          $ref: "#/components/responses/IdempotencyKeyRequired"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/AnalysisUnprocessable"
+        "429":
+          $ref: "#/components/responses/QuotaExceeded"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
+  /api/v1/ai/analyses:
+    get:
+      operationId: listAnalyses
+      tags: [ai]
+      summary: List the organization's analysis history
+      description: |
+        Newest first, cursor paginated, scoped to the caller's organization. Another organization's
+        records never appear.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          description: Page size, at least 1. Values above the configured maximum are capped.
+          schema:
+            type: integer
+            minimum: 1
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque cursor from a previous page's nextCursor. A malformed value is VALIDATION_FAILED.
+          schema:
+            type: string
+            maxLength: 512
+      responses:
+        "200":
+          description: A page of analysis records.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalysisHistoryPage"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
+  /api/v1/ai/analyses/{analysis_id}:
+    get:
+      operationId: getAnalysis
+      tags: [ai]
+      summary: Read one analysis record
+      description: Scoped to the caller's organization. Another organization's id, or a malformed id, is NOT_FOUND.
+      parameters:
+        - $ref: "#/components/parameters/AnalysisId"
+      responses:
+        "200":
+          description: The analysis record.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiAnalysisRecord"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
+  /api/v1/ai/analyses/{analysis_id}/confirmation:
+    post:
+      operationId: confirmAnalysis
+      tags: [ai]
+      summary: Record the donor's confirmation of an analysis
+      description: |
+        The donor accepts, edits then accepts, or rejects the suggestion. Only field names are
+        stored for edits, never the edited values. The user and time come from the server. One
+        confirmation per analysis. Donor-confirmed values override AI output.
+      parameters:
+        - $ref: "#/components/parameters/AnalysisId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConfirmationRequest"
+      responses:
+        "201":
+          description: The confirmation was recorded.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConfirmationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: CONFIRMATION_ALREADY_RECORDED. A confirmation already exists for this analysis.
+          headers:
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorEnvelope"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/AiError"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token. The service validates it itself and re-checks the forwarded membership claim.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Required on every analysis POST. Repeating a request with the same key and payload replays the
+        stored result without a second provider call or quota charge. Reusing a key with a different
+        payload is IDEMPOTENCY_KEY_REUSED. A missing or blank key is IDEMPOTENCY_KEY_REQUIRED (400).
+        A key longer than 255 characters is VALIDATION_FAILED. The framework schema marks the header as
+        optional on purpose, so a missing key gives this domain error and not a generic 422.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    AnalysisId:
+      name: analysis_id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   headers:
+    NoStore:
+      description: Always no-store. AI responses are never cached.
+      schema:
+        type: string
+        enum: [no-store]
+    RetryAfter:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+        minimum: 0
     CorrelationId:
       description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
       schema:
@@ -102,7 +419,457 @@ components:
         application/json:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
+    AiError:
+      description: Safe error envelope with a stable code, for an /api/v1/ai route. Carries Cache-Control no-store.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Analysis:
+      description: |
+        The analysis result. It is a suggestion only. A replay with the same Idempotency-Key and
+        payload returns the same body.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/AnalysisResponse"
+    IdempotencyKeyRequired:
+      description: IDEMPOTENCY_KEY_REQUIRED. The Idempotency-Key header is missing.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthenticated:
+      description: UNAUTHENTICATED (missing or invalid token) or TOKEN_EXPIRED (expired token).
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Forbidden:
+      description: FORBIDDEN. The caller is not an active donor member, or the membership claim is missing or malformed.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: NOT_FOUND. The analysis does not exist for the caller's organization, or the id is malformed.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    ValidationFailed:
+      description: VALIDATION_FAILED. Only field locations and error types are returned, never submitted values.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    AnalysisUnprocessable:
+      description: |
+        VALIDATION_FAILED (invalid body or an Idempotency-Key over 255 characters), IDEMPOTENCY_KEY_REUSED (key reused with a different payload)
+        or IMAGE_REFERENCE_INVALID (malformed, expired or not issued for the caller's organization).
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    QuotaExceeded:
+      description: AI_QUOTA_EXCEEDED. The organization's AI quota is used up. Retry after the given delay, or list manually.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unavailable:
+      description: |
+        POLICY_NOT_CONFIGURED (a required policy value is not set) or SERVICE_UNAVAILABLE (the
+        store is down). The donor can still list manually.
+      headers:
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
   schemas:
+    Uncertainty:
+      type: string
+      enum: [none, low_confidence, unknown_item, no_suggestion, provider_unavailable]
+    SuggestionRequest:
+      type: object
+      additionalProperties: false
+      required: [description]
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 500
+    ImageAnalysisRequest:
+      type: object
+      additionalProperties: false
+      required: [image_reference]
+      properties:
+        image_reference:
+          description: Opaque Image_Reference issued for the caller's organization. Never image bytes.
+          type: string
+          minLength: 1
+          maxLength: 2048
+    NameCategoryRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 500
+    DescriptionRequest:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category_hint:
+          type: string
+          nullable: true
+          maxLength: 60
+    SuggestedItem:
+      type: object
+      additionalProperties: false
+      required: [name, category_hint, confidence, uncertainty]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category_hint:
+          type: string
+          nullable: true
+          maxLength: 60
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        uncertainty:
+          $ref: "#/components/schemas/Uncertainty"
+    ListingSuggestion:
+      type: object
+      additionalProperties: false
+      required: [items, overall_confidence, uncertainty, provider, is_suggestion_only]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: "#/components/schemas/SuggestedItem"
+        overall_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        uncertainty:
+          $ref: "#/components/schemas/Uncertainty"
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 40
+        is_suggestion_only:
+          type: boolean
+          enum: [true]
+    DescriptionSuggestion:
+      type: object
+      additionalProperties: false
+      required: [description, confidence, uncertainty, is_suggestion_only]
+      properties:
+        description:
+          type: string
+          maxLength: 1000
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        uncertainty:
+          $ref: "#/components/schemas/Uncertainty"
+        is_suggestion_only:
+          type: boolean
+          enum: [true]
+    StructuredListingSuggestion:
+      type: object
+      additionalProperties: false
+      required:
+        [name_suggestion, description_suggestion, overall_confidence, uncertainty, provider, is_suggestion_only]
+      properties:
+        name_suggestion:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/SuggestedItem"
+        description_suggestion:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/DescriptionSuggestion"
+        overall_confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        uncertainty:
+          $ref: "#/components/schemas/Uncertainty"
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 40
+        is_suggestion_only:
+          type: boolean
+          enum: [true]
+    ModelMetadata:
+      type: object
+      additionalProperties: false
+      required: [provider, model, model_version]
+      properties:
+        provider:
+          type: string
+          minLength: 1
+          maxLength: 40
+        model:
+          type: string
+          minLength: 1
+          maxLength: 80
+        model_version:
+          type: string
+          minLength: 1
+          maxLength: 40
+    UsageMetadata:
+      type: object
+      additionalProperties: false
+      required: [input_units, output_units, estimated_cost, cost_currency]
+      properties:
+        input_units:
+          type: integer
+          minimum: 0
+        output_units:
+          type: integer
+          minimum: 0
+        estimated_cost:
+          type: number
+          minimum: 0
+        cost_currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+    AnalysisResponse:
+      description: A suggestion with its metadata. It makes no food-safety, expiry, temperature, quantity or eligibility claim.
+      type: object
+      additionalProperties: false
+      required: [analysis_id, model_metadata, usage_metadata, result]
+      properties:
+        analysis_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        model_metadata:
+          $ref: "#/components/schemas/ModelMetadata"
+        usage_metadata:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UsageMetadata"
+        result:
+          oneOf:
+            - $ref: "#/components/schemas/ListingSuggestion"
+            - $ref: "#/components/schemas/DescriptionSuggestion"
+            - $ref: "#/components/schemas/StructuredListingSuggestion"
+    ConfirmationDecision:
+      type: string
+      enum: [accepted, edited_then_accepted, rejected]
+    ConfirmationRequest:
+      description: |
+        edited_fields must be given exactly when decision is edited_then_accepted. Entries are field
+        names only (letters, digits, underscore, starting with a letter), never values. Identity and
+        time are not accepted.
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          $ref: "#/components/schemas/ConfirmationDecision"
+        edited_fields:
+          type: array
+          maxItems: 20
+          default: []
+          items:
+            type: string
+            pattern: "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+    ConfirmationResponse:
+      type: object
+      additionalProperties: false
+      required: [analysis_id, decision, edited_fields, confirmed_by_user_id, confirmed_at]
+      properties:
+        analysis_id:
+          type: string
+        decision:
+          $ref: "#/components/schemas/ConfirmationDecision"
+        edited_fields:
+          type: array
+          items:
+            type: string
+        confirmed_by_user_id:
+          type: string
+        confirmed_at:
+          type: string
+          format: date-time
+    Confirmation:
+      type: object
+      additionalProperties: false
+      required: [decision, edited_fields, confirmed_by_user_id, confirmed_at]
+      properties:
+        decision:
+          $ref: "#/components/schemas/ConfirmationDecision"
+        edited_fields:
+          type: array
+          items:
+            type: string
+        confirmed_by_user_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        confirmed_at:
+          type: string
+          format: date-time
+    AiAnalysisRecord:
+      type: object
+      additionalProperties: false
+      required:
+        - analysis_id
+        - organization_id
+        - requested_by_user_id
+        - operation
+        - image_reference_id
+        - model_metadata
+        - usage_metadata
+        - outcome
+        - suggestion
+        - confidence
+        - uncertainty
+        - created_at
+        - confirmation
+      properties:
+        analysis_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        organization_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        requested_by_user_id:
+          type: string
+          minLength: 1
+          maxLength: 64
+        operation:
+          type: string
+          enum:
+            - IMAGE_FOOD_ANALYSIS
+            - NAME_CATEGORY_SUGGESTION
+            - DESCRIPTION_GENERATION
+            - STRUCTURED_LISTING_SUGGESTION
+        image_reference_id:
+          description: Opaque id only, never the raw reference.
+          type: string
+          nullable: true
+          maxLength: 128
+        model_metadata:
+          $ref: "#/components/schemas/ModelMetadata"
+        usage_metadata:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/UsageMetadata"
+        outcome:
+          type: string
+          enum: [suggested, uncertain, provider_unavailable]
+        suggestion:
+          type: object
+          nullable: true
+          oneOf:
+            - $ref: "#/components/schemas/ListingSuggestion"
+            - $ref: "#/components/schemas/DescriptionSuggestion"
+            - $ref: "#/components/schemas/StructuredListingSuggestion"
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+        uncertainty:
+          $ref: "#/components/schemas/Uncertainty"
+        created_at:
+          type: string
+          format: date-time
+        confirmation:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/Confirmation"
+    AnalysisHistoryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiAnalysisRecord"
+        nextCursor:
+          description: Opaque cursor for the next page, or null on the last page.
+          type: string
+          nullable: true
     HealthResponse:
       type: object
       additionalProperties: false

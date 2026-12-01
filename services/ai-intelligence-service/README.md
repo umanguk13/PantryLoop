@@ -27,3 +27,7 @@ On macOS/Linux use `.venv/bin/` instead of `.venv\Scripts\`.
 `openapi.yaml` is hand-written and is the contract (`pnpm validate:openapi` lints it and checks the ErrorEnvelope). `tests/test_openapi_sync.py` checks it against the app's routes and real responses. FastAPI's own `/docs` and `/openapi.json` are disabled.
 
 Environment: `SERVICE_NAME`, `PORT` (8000), `LOG_LEVEL`, `METRICS_ENABLED`, `AI_PROVIDER` (only `stub`), `AI_API_KEY`, `AI_TIMEOUT_MS` (skeleton default 5000).
+
+## Open items
+
+- PLATFORM_ADMIN cross-organization read of analysis history (`/api/v1/ai/analyses`) is deferred by Product Owner decision. Admins get 403. Pending the admin claim shape and the audit sink for cross-organization reads.
