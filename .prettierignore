@@ -10,3 +10,5 @@ libs/frontend/core/api/src/generated/
 # Editor and Kiro managed files (steering, specs, hooks).
 .kiro/
 .vscode/
+# Generated Prisma runtime client.
+apps/services/donation-service/src/modules/donation/infrastructure/prisma/generated/

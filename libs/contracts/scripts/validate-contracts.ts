@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Ajv2020 } from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
 import { parse } from "yaml";
 import { OPENAPI_LOCATIONS } from "../src/index.ts";
 
@@ -29,6 +30,7 @@ const eventsDir = join(libRoot, "events");
 let eventSchemas = 0;
 if (existsSync(eventsDir)) {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
+  (addFormats as unknown as (instance: Ajv2020) => void)(ajv);
   for (const file of walk(eventsDir)) {
     if (!file.endsWith(".schema.json")) continue;
     eventSchemas += 1;

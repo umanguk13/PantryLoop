@@ -19,7 +19,16 @@ SELECT format('REVOKE ALL ON DATABASE %I FROM %I', current_database(), rolname) 
 CREATE SCHEMA IF NOT EXISTS pl_admin;
 REVOKE ALL ON SCHEMA pl_admin FROM PUBLIC;
 
--- Makes every <svc>.audit_event table append-only for <svc>_rt: SELECT and INSERT only.
+-- Registry of extra append-only tables per service (besides audit_event, which every service has).
+-- Rows are added by database/<svc>/bootstrap.sql. Same rule as audit_event: <svc>_rt gets SELECT, INSERT only.
+CREATE TABLE IF NOT EXISTS pl_admin.append_only_table (
+  schema_name text NOT NULL,
+  table_name  text NOT NULL,
+  PRIMARY KEY (schema_name, table_name)
+);
+REVOKE ALL ON TABLE pl_admin.append_only_table FROM PUBLIC;
+
+-- Makes every <svc>.audit_event table, and every table registered above, append-only for <svc>_rt: SELECT and INSERT only.
 -- Applies to schemas owned by <svc>_mig where the role <svc>_rt exists.
 -- SECURITY DEFINER, so it runs with admin rights even when the migration role triggers it.
 -- Callable by the admin as a manual step on hosts that forbid event triggers (see database/README.md).
@@ -38,7 +47,8 @@ BEGIN
     FROM pg_class c
     JOIN pg_namespace ns ON ns.oid = c.relnamespace
     JOIN pg_roles owner_role ON owner_role.oid = ns.nspowner
-    WHERE c.relname = 'audit_event'
+    WHERE (c.relname = 'audit_event'
+           OR EXISTS (SELECT 1 FROM pl_admin.append_only_table a WHERE a.schema_name = ns.nspname AND a.table_name = c.relname))
       AND c.relkind IN ('r', 'p')
       AND owner_role.rolname = ns.nspname || '_mig'
       AND EXISTS (SELECT 1 FROM pg_roles rt WHERE rt.rolname = ns.nspname || '_rt')

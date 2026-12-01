@@ -33,6 +33,8 @@ The script runs psql inside the Compose container as the admin. It is not an ini
 
 Default privileges give `<svc>_rt` UPDATE and DELETE on every new table. `pl_admin.enforce_audit_append_only()` (SECURITY DEFINER, admin-owned) then revokes everything on `<svc>.audit_event` from `<svc>_rt` and grants SELECT, INSERT only. An event trigger (`CREATE TABLE`, `ALTER TABLE`, `GRANT`, `REVOKE`) calls it right after any such command, so there is no window and a later `GRANT` by the migration role is undone. Task 16 migrations need no extra step.
 
+Other append-only tables are registered in `pl_admin.append_only_table` (schema, table) by the service's `bootstrap.sql` and get the same treatment. Donation registers `donation_status_history`, `donation_quantity_history`, `donation_revision` and `donor_declaration`.
+
 The same function revokes all privileges on `<svc>._prisma_migrations` from `<svc>_rt`. The runtime role has no need to read or write migration history, and without this it would hold DML there through the default privileges. The migration role owns the table and is unaffected.
 
 Tests: `pnpm test:db` (task 17) starts a throwaway PostGIS container and logs in as every role over TCP. It needs Docker and fails if Docker is missing, unless `PANTRYLOOP_DB_TESTS_SKIP_WITHOUT_DOCKER=1` is set.

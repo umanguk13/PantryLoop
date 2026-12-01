@@ -27,12 +27,18 @@ export async function connectAmqp(url: string): Promise<ChannelModel> {
  */
 export class AmqpPublisher implements MessagePublisher {
   private readonly channel: ConfirmChannel;
-  private constructor(channel: ConfirmChannel) {
+  private readonly exchange: string;
+  private constructor(channel: ConfirmChannel, exchange: string) {
     this.channel = channel;
+    this.exchange = exchange;
   }
 
-  static async create(connection: ChannelModel): Promise<AmqpPublisher> {
-    return new AmqpPublisher(await connection.createConfirmChannel());
+  /** `exchange` defaults to the shared events exchange. Tests pass an isolated one. */
+  static async create(
+    connection: ChannelModel,
+    exchange: string = EVENTS_EXCHANGE,
+  ): Promise<AmqpPublisher> {
+    return new AmqpPublisher(await connection.createConfirmChannel(), exchange);
   }
 
   async publish(
@@ -42,7 +48,7 @@ export class AmqpPublisher implements MessagePublisher {
     assertValidEvent(event);
     await new Promise<void>((resolve, reject) => {
       this.channel.publish(
-        EVENTS_EXCHANGE,
+        this.exchange,
         event.eventType,
         Buffer.from(JSON.stringify(event), "utf8"),
         {

@@ -102,3 +102,6 @@ signing.properties
 *.aab
 *.ipa
 *.xcarchive
+
+# Generated Prisma runtime client (pnpm generate:prisma:client)
+apps/services/donation-service/src/modules/donation/infrastructure/prisma/generated/

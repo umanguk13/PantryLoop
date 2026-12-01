@@ -12,6 +12,7 @@ export default [
       "**/.nx",
       "tools/fixtures/**",
       "libs/frontend/core/api/src/generated/**",
+      "apps/services/*/src/modules/*/infrastructure/prisma/generated/**",
     ],
   },
 ];

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationUpdated.v1.schema.json",
+  "title": "DonationUpdated v1 payload",
+  "description": "Produced by donation-service when a published donation's content changes. Lists changed field codes only, never values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "donationId",
+    "aggregateVersion",
+    "reservable",
+    "changedFieldCodes"
+  ],
+  "properties": {
+    "donationId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "reservable": { "type": "boolean" },
+    "changedFieldCodes": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "maxItems": 64,
+      "items": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.]{0,63}$" }
+    }
+  }
+}

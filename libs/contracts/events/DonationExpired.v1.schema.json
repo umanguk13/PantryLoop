@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationExpired.v1.schema.json",
+  "title": "DonationExpired v1 payload",
+  "description": "Produced by donation-service when the collection deadline passes without reservation completion.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["donationId", "aggregateVersion"],
+  "properties": {
+    "donationId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 }
+  }
+}
