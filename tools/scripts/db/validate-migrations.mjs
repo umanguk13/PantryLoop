@@ -18,6 +18,11 @@ import { startThrowawayPostgres } from "./throwaway-postgres.mjs";
 
 const keep = process.argv.includes("--keep");
 
+const EXPECTED_TABLES = {
+  organization:
+    "_prisma_migrations,account_status,audit_event,capability_version,consent_record,idempotency_record,inbox,invitation,location,location_private,location_public,membership,membership_history,organization,outbox,platform_role_assignment,private_contact,private_profile,public_profile,service_area,status_history,storefront_designation,verification_case,verification_document",
+};
+
 const failures = [];
 const check = (ok, message) => {
   console.log(`${ok ? "PASS" : "FAIL"} ${message}`);
@@ -60,8 +65,11 @@ async function main() {
     const tables = admin(
       `SELECT string_agg(table_name, ',' ORDER BY table_name) FROM information_schema.tables WHERE table_schema='${service}'`,
     ).out;
+    // Services with domain tables list their full expected set (PL-003 adds the organization domain).
+    const expectedTables =
+      EXPECTED_TABLES[service] ?? "_prisma_migrations,audit_event,inbox,outbox";
     check(
-      tables === "_prisma_migrations,audit_event,inbox,outbox",
+      tables === expectedTables,
       `${service}: tables in schema ${service} = ${tables}`,
     );
 

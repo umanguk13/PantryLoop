@@ -1,7 +1,7 @@
 # ADR-0002: Cross-service address disclosure
 
-Status: Proposed. Must be Accepted by the Product Owner before PL-007 or PL-008 implementation starts.
-Date: 2026-11-24
+Status: Accepted. Product Owner approval recorded in PL-003 task 13.2.
+Date: 2026-12-01
 
 ## Context
 

@@ -1,0 +1,26 @@
+# PL-002 change requests from PL-003
+
+Status: Product Owner approved OD-17 and OD-18 on 2026-12-01 (PL-003 requirements.md). Nothing here is applied. PL-003 task 14.4 edits no PL-002 file. Applying these is a separate PL-002 task.
+
+Fixture of the proposed entries: `apps/services/organization-service/tests/contract/gateway-route-policy.fixture.ts` (PL-002 `RouteEntry` shape). Checked against `openapi.yaml` by `tests/contract/gateway-stub-compat.test.ts`.
+
+| ID   | Change                                                                                                                                                                                                                                                                                                              | Why                                                                                                                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CR-1 | Add the `PL3-01` to `PL3-43` entries of the fixture to `ROUTE_REGISTRY`, replacing or refining RT-04 to RT-09 where they overlap.                                                                                                                                                                                   | AC-037: routes reachable only by the roles in the PL-003 route inventory.                                                                                                     |
+| CR-2 | Body override: RT-07 `POST /api/v1/organizations/{organizationId}/verification-cases/{caseId}/documents` uses body class `upload-document` and timeout class `upload`. Set `BODY_LIMIT_UPLOAD_DOCUMENT_BYTES`.                                                                                                      | OD-18.                                                                                                                                                                        |
+| CR-3 | Add `rateClass: "sensitive"` to: `POST .../invitations/accept` (RT-05), `POST .../{organizationId}/invitations`, `GET .../{organizationId}/contacts`, `GET .../locations/{locationId}/private`, `POST .../documents`, both document `.../access` reads, `GET /api/v1/verification-cases/{caseId}/private-contacts`. | OD-18 and SEC-011. RT-06 and RT-09 are the C-16 candidates, now confirmed by PL-003.                                                                                          |
+| CR-4 | Route `/api/v1/verification-cases/**` to organization-service (access `PLATFORM_ADMIN`).                                                                                                                                                                                                                            | The implemented admin-side paths are `/api/v1/verification-cases...`, outside the `organizations` prefix. The Gateway has no entry, so they are denied by default.            |
+| CR-5 | Correct RT-08 and RT-09 paths to the implemented ones: `.../verification-cases/{caseId}/documents/{documentId}/access` (RT-08 omits `verification-cases/{caseId}`), and private contacts at `/api/v1/verification-cases/{caseId}/private-contacts` (RT-09 puts it under `/organizations`).                          | Path mismatch with `openapi.yaml`.                                                                                                                                            |
+| CR-6 | Role gating: Admin_Role routes use `DONOR_ADMIN`, `NGO_ADMIN`, `DELIVERY_ADMIN`. Routes with mixed actors (members read, admin write, self leave, public profile, status history, audit events) stay `ANY_AUTHENTICATED`.                                                                                           | The Gateway role check is against the active organization, which may differ from the `{organizationId}` in the URL. The service re-checks. PL-002 to confirm it accepts this. |
+
+## Value that is not decided
+
+The document upload size is not stated in the spec. It is the Product Owner's OD-01 policy `ORG_VERIFICATION_MAX_DOCUMENT_BYTES` (unset). The Gateway limit must be at least that value plus multipart overhead. No number is proposed here.
+
+## Contract compatibility
+
+The real `GET /internal/v1/users/{userId}/membership-snapshot` response is accepted by the PL-002 `HttpOrganizationServiceClient` and has the same keys as `StubOrganizationServiceClient` snapshots (`accountStatus`, `memberships[]`, `platformRoles`). No mismatch found.
+
+## Divergence from the requirements inventory (informational)
+
+The implemented admin-side paths are `/api/v1/verification-cases/**`, and `openapi.yaml` is the contract, not the `organizations/verification-cases` paths in the requirements route inventory.

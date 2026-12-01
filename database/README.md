@@ -34,6 +34,7 @@ The script runs psql inside the Compose container as the admin. It is not an ini
 Default privileges give `<svc>_rt` UPDATE and DELETE on every new table. `pl_admin.enforce_audit_append_only()` (SECURITY DEFINER, admin-owned) then revokes everything on `<svc>.audit_event` from `<svc>_rt` and grants SELECT, INSERT only. An event trigger (`CREATE TABLE`, `ALTER TABLE`, `GRANT`, `REVOKE`) calls it right after any such command, so there is no window and a later `GRANT` by the migration role is undone. Task 16 migrations need no extra step.
 
 Other append-only tables are registered in `pl_admin.append_only_table` (schema, table) by the service's `bootstrap.sql` and get the same treatment. Donation registers `donation_status_history`, `donation_quantity_history`, `donation_revision` and `donor_declaration`.
+The same function applies the same SELECT and INSERT only rule to the other append-only tables of the organization service: `organization.status_history`, `membership_history`, `consent_record` and `capability_version` (PL-003 SEC-010). To add a table for another service, extend the `(schema, table)` list in the first loop of `pl_admin.enforce_audit_append_only`.
 
 The same function revokes all privileges on `<svc>._prisma_migrations` from `<svc>_rt`. The runtime role has no need to read or write migration history, and without this it would hold DML there through the default privileges. The migration role owns the table and is unaffected.
 
@@ -45,3 +46,6 @@ Hosts that forbid event triggers (possibly Supabase, see task 18): after each mi
 
 - The migration role cannot `CREATE SCHEMA` (no database CREATE); the schema already exists, so do not let Prisma try to create it.
 - Connect with `search_path` for the service schema (`?schema=<svc>` in the Prisma URL).
+
+## Platform_Admin seed (local/demo only, OD-07)
+`PANTRYLOOP_ALLOW_DEMO_SEED=1 node tools/scripts/db/seed-demo-platform-admin.mjs` inserts one synthetic Platform_Admin (`00000000-0000-4000-8000-00000000d3a0`, SQL in `database/organization/seed-demo.sql`) using `ORGANIZATION_MIGRATION_DATABASE_URL`. It refuses when `NODE_ENV`, `APP_ENV` or `ENVIRONMENT` is `production`/`prod`, without the opt-in variable, or when the database host is not local. The production Platform_Admin bootstrap is NOT implemented and stays blocked on PL-003 OD-07. No API grants `PLATFORM_ADMIN` (FR-101).

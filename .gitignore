@@ -105,3 +105,5 @@ signing.properties
 
 # Generated Prisma runtime client (pnpm generate:prisma:client)
 apps/services/donation-service/src/modules/donation/infrastructure/prisma/generated/
+# Generated Prisma clients (prisma generate)
+apps/services/*/src/generated/

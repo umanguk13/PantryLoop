@@ -41,6 +41,24 @@ if (existsSync(eventsDir)) {
     }
   }
 }
+// Registered event payload schemas that must exist (organization-service, PL-003 EVT-003).
+const REQUIRED_EVENT_SCHEMAS = [
+  "OrganizationRegistered",
+  "OrganizationPublicProfileChanged",
+  "OrganizationVerified",
+  "OrganizationRejected",
+  "OrganizationSuspended",
+  "OrganizationReactivated",
+  "VerificationSubmitted",
+  "NgoCapabilitiesChanged",
+  "OrganizationServiceAreaChanged",
+  "MembershipChanged",
+  "AuditEventRecorded",
+];
+for (const name of REQUIRED_EVENT_SCHEMAS) {
+  if (!existsSync(join(eventsDir, `${name}.v1.schema.json`)))
+    errors.push(`missing libs/contracts/events/${name}.v1.schema.json`);
+}
 notes.push(`envelope schemas: ok, event payload schemas: ${eventSchemas}`);
 
 for (const [service, location] of Object.entries(OPENAPI_LOCATIONS)) {

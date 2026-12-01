@@ -543,12 +543,22 @@ importers:
       '@pantryloop/contracts':
         specifier: workspace:*
         version: link:../../../libs/contracts
+      busboy:
+        specifier: 1.6.0
+        version: 1.6.0
       express:
         specifier: ^5.3.0
         version: 5.3.0(supports-color@7.2.0)
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@24.19.2)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
+    devDependencies:
+      '@types/busboy':
+        specifier: 1.5.5
+        version: 1.5.5
 
   apps/services/reservation-service:
     dependencies:
@@ -3187,6 +3197,9 @@ packages:
 
   '@types/body-parser@1.19.6':
     resolution: {integrity: sha512-HLFeCYgz89uk22N5Qg3dvGvsv46B8GLvKKo1zKG4NybA8U2DiEO3w9lqGg29t/tfLRJpJ6iQxnVw4OnB7MoM9g==}
+
+  '@types/busboy@1.5.5':
+    resolution: {integrity: sha512-IwqrfVFxWa23c4WeE7uZswssCqGfvnl5Q7b1pdshbT3HaQDa3UIbJx5BAxtcj9nZYX9tVDArM9TUv9SpvORbpQ==}
 
   '@types/cacheable-request@6.0.3':
     resolution: {integrity: sha512-IQ3EbTzGxIigb1I3qPZc1rWJnH0BmSKv5QYTalEwweFvyBDLSAe24zP0le/hyi7ecGfZVlIVAg4BZqb8WBwKqw==}
@@ -9653,6 +9666,10 @@ snapshots:
   '@types/body-parser@1.19.6':
     dependencies:
       '@types/connect': 3.4.38
+      '@types/node': 24.19.2
+
+  '@types/busboy@1.5.5':
+    dependencies:
       '@types/node': 24.19.2
 
   '@types/cacheable-request@6.0.3':

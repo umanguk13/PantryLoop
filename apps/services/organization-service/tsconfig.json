@@ -13,8 +13,11 @@
   "include": [
     "src/**/*.ts",
     "tests/**/*.ts",
+    "../../api-gateway/src/clients/organization-service-client.ts",
+    "../../api-gateway/src/authorization/route-registry.ts",
     "../../../libs/backend/common/src/**/*.ts",
     "../../../libs/contracts/src/**/*.ts",
-    "../../../libs/contracts/schemas/*.json"
+    "../../../libs/contracts/schemas/*.json",
+    "../../../libs/contracts/events/*.json"
   ]
 }

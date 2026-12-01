@@ -69,3 +69,5 @@ ALTER DEFAULT PRIVILEGES FOR ROLE :"mig" REVOKE EXECUTE ON FUNCTIONS FROM PUBLIC
 -- Audit append-only: the default grant above gives the runtime role UPDATE and DELETE on every table,
 -- including <svc>.audit_event. The event trigger from 00-admin.sql (pl_admin.enforce_audit_append_only)
 -- narrows audit_event to SELECT and INSERT as part of the same DDL command that creates the table.
+-- The same function does this for the extra append-only tables listed there (organization: status_history,
+-- membership_history, consent_record, capability_version).
