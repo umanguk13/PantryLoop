@@ -2,7 +2,7 @@
 
 ## Overview
 
-Status: REVISION 2. Do not execute until the Product Owner approves requirements.md, design.md and this file. Tooling decisions are made: pnpm (exact pin), Node 24, Python 3.13.
+Status: REVISION 2. The Product Owner approved the current documented assumptions and proposals on 2026-12-02. Tooling decisions are made: pnpm (exact pin), Node 24, Python 3.13. Final task verification and any external provisioning gates remain tracked below.
 Cloud resources are never provisioned by these tasks. Task 18 is gated and needs separate approval.
 
 Moved to PL-001 and not part of this list: Angular application shell, shared Angular libraries, PWA, Capacitor, Electron, platform adapters, translation setup, role navigation.

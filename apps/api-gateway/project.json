@@ -16,7 +16,7 @@
       "executor": "nx:run-commands",
       "continuous": true,
       "options": {
-        "command": "node src/server.ts",
+        "command": "node ../../tools/scripts/dev-api-gateway.mjs",
         "cwd": "apps/api-gateway",
         "env": {
           "SERVICE_NAME": "api-gateway",

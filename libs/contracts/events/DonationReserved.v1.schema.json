@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationReserved.v1.schema.json",
+  "title": "DonationReserved v1 payload",
+  "description": "Produced by reservation-service when a reservation is created. Carries no address or contact data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservationId",
+    "donationId",
+    "ngoOrganizationId",
+    "fulfillmentMode",
+    "aggregateVersion",
+    "occurredAt"
+  ],
+  "properties": {
+    "reservationId": { "type": "string", "format": "uuid" },
+    "donationId": { "type": "string", "format": "uuid" },
+    "ngoOrganizationId": { "type": "string", "format": "uuid" },
+    "fulfillmentMode": {
+      "type": "string",
+      "enum": ["NGO_SELF_PICKUP", "DELIVERY_PARTNER"]
+    },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

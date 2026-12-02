@@ -53,12 +53,11 @@ export interface ApiAuthContextSourceDeps<I> {
 export const ME_PATH = "/me";
 export const ACTIVE_ORGANIZATION_PATH = "/me/active-organization";
 
-// TEMPORARY wire model (Requirement 21.4): `/me` and `/me/active-organization` are not in
-// apps/api-gateway/openapi.yaml yet. Shape follows PL-001-PL-002-INTEGRATION-CONTRACT section 8
-// (mirrored by `MeResponseBody` in shared/testing). Replace with the generated type in task 46.1.
-// Only the fields read below are listed. Anything else in the body is ignored.
+// Wire model: components.schemas.MeResponse in apps/api-gateway/openapi.yaml (published by PL-002).
+// This library never imports core/api, so the parsers below stay hand-written runtime checks and
+// gateway-contract.test.ts checks them against the generated type. Only the fields read below are
+// used. Anything else in the body (provider, platformRoles) is ignored.
 //   { userId: string, memberships: Membership[], activeOrganizationId: string | null, ... }
-// The marked parsers below are registered in tools/scripts/api-types/temporary-models.json.
 
 const ROLES: Readonly<Record<PlatformRole, true>> = {
   PLATFORM_ADMIN: true,
@@ -95,7 +94,6 @@ const asRecord = (value: unknown): Record<string, unknown> | undefined =>
     ? (value as Record<string, unknown>)
     : undefined;
 
-// TEMPORARY(contract: GET /api/v1/me memberships[] (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
 function parseMembership(value: unknown): Membership | undefined {
   const raw = asRecord(value);
   if (raw === undefined) return undefined;
@@ -113,7 +111,6 @@ function parseMembership(value: unknown): Membership | undefined {
   return { organizationId, organizationType, role, organizationStatus };
 }
 
-// TEMPORARY(contract: GET /api/v1/me and POST /api/v1/me/active-organization responses (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
 /**
  * Maps the `/me` wire body to `RequestContext`, or returns `undefined` when the structure is wrong.
  * - A membership that does not parse is dropped (fewer permissions, never more).

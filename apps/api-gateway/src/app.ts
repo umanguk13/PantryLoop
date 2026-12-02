@@ -65,6 +65,7 @@ import type {
   RateLimitCounterStore,
   RateLimitPolicies,
 } from "./middleware/rate-limit.ts";
+import { pathNormalization } from "./middleware/path-normalization.ts";
 import { requestContext } from "./middleware/request-context.ts";
 import { securityHeaders } from "./middleware/security-headers.ts";
 import { authRoutes } from "./routes/auth.ts";
@@ -235,9 +236,17 @@ function literalPrefix(pattern: string): string {
 }
 
 /**
- * Middleware order is defined here and only here:
- * correlation ID, metrics, CORS, security headers, health/metrics, rate limiter, body-size
- * limit, auth routes (no authn), authn, request context, /me routes, authz, proxy.
+ * Middleware order (PL-002 Amendment A1, task 28, design A1.D2) is defined here and only here:
+ * correlation ID, access log and metrics (observers, so rejected requests are recorded too),
+ * path normalization, CORS and security headers, health/metrics, rate limiter by registry class
+ * (unmatched requests count as `general`), JSON body for gateway-owned routes, auth routes
+ * (PUBLIC, no authn), authn (skipped for PUBLIC), request context, /me routes, authz (unmatched
+ * requests get 404 here), body limit (JSON for default-class routes, byte-counted stream for
+ * upload classes), streaming proxy with timeout class.
+ *
+ * Every step resolves the route with the pure `resolveRoute` over the one normalized path, so
+ * they cannot disagree. The JSON body of a proxied route is read only after authz, so an
+ * unauthorized caller cannot make the Gateway read a body.
  */
 export function createApp(deps: AppDependencies): Express {
   const { config, logger, metrics } = deps;
@@ -246,6 +255,7 @@ export function createApp(deps: AppDependencies): Express {
   app.use(correlationIdMiddleware());
   app.use(accessLog({ logger }));
   app.use(metricsMiddleware(metrics));
+  app.use(pathNormalization());
   app.use(cors(config.CORS_ALLOWED_ORIGINS));
   app.use(securityHeaders(config.NODE_ENV));
   app.use(
@@ -279,15 +289,8 @@ export function createApp(deps: AppDependencies): Express {
   const defaultBodyBytes =
     config.BODY_LIMIT_DEFAULT_BYTES ?? FALLBACK_JSON_BODY_LIMIT_BYTES;
   const jsonParser = bodySizeLimit(defaultBodyBytes);
-  // R51: upload-class registry routes are streamed and must not be parsed. Task 28 owns the final order.
-  app.use((req, res, next) => {
-    const entry = resolveRoute(req.method, req.path);
-    if (entry !== undefined && isStreamedBodyClass(entry.bodyClass)) {
-      next();
-      return;
-    }
-    jsonParser(req, res, next);
-  });
+  // Gateway-owned routes handle their own bodies before authz runs.
+  app.use(["/api/v1/auth", "/api/v1/me"], jsonParser);
 
   // Auth routes talk to Supabase themselves and need no verified identity.
   const supabase =
@@ -353,6 +356,15 @@ export function createApp(deps: AppDependencies): Express {
       },
     }),
   );
+  // Body step, after authz. R51: upload classes are streamed and byte-counted, never parsed.
+  app.use((req, res, next) => {
+    const entry = routeEntryOf(res);
+    if (entry !== undefined && isStreamedBodyClass(entry.bodyClass)) {
+      next();
+      return;
+    }
+    jsonParser(req, res, next);
+  });
   app.use(bodyLimit(resolveBodyLimits(config, defaultBodyBytes)));
   const downstreamRoutes = buildDownstreamRoutes(config);
   app.use(

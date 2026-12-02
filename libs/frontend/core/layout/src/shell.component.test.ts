@@ -506,5 +506,8 @@ describe("Shell stylesheet (Requirement 7.1)", () => {
     ).sort((a, b) => a - b);
     expect(widths).toEqual(Object.values(SHELL_LAYOUT_BREAKPOINTS));
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
+    expect(css).toContain("background: var(--pl-color-surface-alt)");
+    expect(css).toContain("border-radius: var(--pl-radius-lg)");
+    expect(css).toContain("box-shadow: var(--pl-elevation-1)");
   });
 });

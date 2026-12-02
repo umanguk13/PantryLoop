@@ -4,6 +4,7 @@ import { createServer } from "node:net";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
 import { loadConfig } from "@pantryloop/backend-common";
+import fc from "fast-check";
 import type { DependencyCheck } from "@pantryloop/backend-common";
 import { validateErrorEnvelope } from "@pantryloop/contracts";
 import { createApp } from "../src/app.ts";
@@ -81,8 +82,10 @@ test("GET /health returns 200 and echoes a correlation ID", async () => {
   });
 });
 
-test("GET /ready is ok when nothing is configured", async () => {
-  await withApp({}, async (url) => {
+const POLL = { RESERVATION_EXPIRY_POLL_INTERVAL_MS: "60000" };
+
+test("GET /ready is ok when nothing but the poll interval is configured", async () => {
+  await withApp({ env: POLL }, async (url) => {
     const res = await fetch(`${url}/ready`);
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), {
@@ -93,11 +96,28 @@ test("GET /ready is ok when nothing is configured", async () => {
   });
 });
 
+test("GET /ready reports the expiry scheduler as degraded when the poll interval is unset", async () => {
+  await withApp({}, async (url) => {
+    const res = await fetch(`${url}/ready`);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), {
+      status: "degraded",
+      service: SERVICE,
+      checks: { "expiry-scheduler": "down" },
+    });
+  });
+});
+
 test("GET /ready reports a reachable dependency as up", async () => {
   const { port, close } = await listeningPort();
   try {
     await withApp(
-      { env: { RESERVATION_DATABASE_URL: `postgresql://127.0.0.1:${port}` } },
+      {
+        env: {
+          ...POLL,
+          RESERVATION_DATABASE_URL: `postgresql://127.0.0.1:${port}`,
+        },
+      },
       async (url) => {
         const res = await fetch(`${url}/ready`);
         assert.equal(res.status, 200);
@@ -114,7 +134,12 @@ test("GET /ready reports a reachable dependency as up", async () => {
 test("GET /ready reflects an unreachable database (fail)", async () => {
   const port = await closedPort();
   await withApp(
-    { env: { RESERVATION_DATABASE_URL: `postgresql://127.0.0.1:${port}` } },
+    {
+      env: {
+        ...POLL,
+        RESERVATION_DATABASE_URL: `postgresql://127.0.0.1:${port}`,
+      },
+    },
     async (url) => {
       const res = await fetch(`${url}/ready`);
       assert.equal(res.status, 503);
@@ -167,17 +192,22 @@ test("GET /metrics is 404 when METRICS_ENABLED is false", async () => {
 
 test("an unknown route returns the error envelope with the request correlation ID", async () => {
   await withApp({}, async (url) => {
-    const res = await fetch(`${url}/no-such-route`, {
-      headers: { "x-correlation-id": "trace-404-1" },
-    });
-    assert.equal(res.status, 404);
-    const body = (await res.json()) as {
-      error: { code: string; correlationId: string };
-    };
-    assert.deepEqual(validateErrorEnvelope(body), { valid: true });
-    assert.equal(body.error.code, "NOT_FOUND");
-    assert.equal(body.error.correlationId, "trace-404-1");
-    assert.equal(res.headers.get("x-correlation-id"), "trace-404-1");
+    await fc.assert(
+      fc.asyncProperty(fc.uuid(), async (correlationId) => {
+        const res = await fetch(`${url}/no-such-route`, {
+          headers: { "x-correlation-id": correlationId },
+        });
+        assert.equal(res.status, 404);
+        const body = (await res.json()) as {
+          error: { code: string; correlationId: string };
+        };
+        assert.deepEqual(validateErrorEnvelope(body), { valid: true });
+        assert.equal(body.error.code, "NOT_FOUND");
+        assert.equal(body.error.correlationId, correlationId);
+        assert.equal(res.headers.get("x-correlation-id"), correlationId);
+      }),
+      { numRuns: 8 },
+    );
   });
 });
 

@@ -624,11 +624,11 @@ Each item lists options and a recommendation. None is approved. Details and trad
 
 ## Amendment A1 (post-implementation review)
 
-Status: DRAFT, proposal. Added after tasks 1 to 44 were implemented. Nothing above this heading has been edited. Where this amendment conflicts with text above, this amendment is the proposal and the earlier text stays in force until the Product Owner decides OD-F20. Nothing here is a Product Owner decision.
+Status: DRAFT, proposal. Added after tasks 1 to 44 were implemented. Nothing above this heading has been edited. The supplied archive has been inspected; see `docs/architecture/frontend-cuba-inspection.md`. Amendment A2 initially recorded OD-F20 option (a); the Product Owner's later Amendment A3 supersedes it with a clean-room PantryLoop layout using the existing OD-F3 foundation. OD-F21 remains unverified, and no CUBA content is used.
 
 ### A1.1 Trigger
 
-The Product Owner's new brief makes the CUBA Angular Theme the mandatory primary UI foundation. PL-001 implemented Angular Material and CDK behind `libs/frontend/shared/ui` under OD-F3. The CUBA archive is not in the workspace (searched), so no CUBA source has been inspected. Every statement about CUBA in this amendment is therefore a question to be answered by inspection, not a finding. Locked decisions that stay in force: pnpm 12.5.1, Node 24, Angular 21.2.x (OD-F1), TypeScript 5.9.x.
+The Product Owner's new brief makes the CUBA Angular Theme the mandatory primary UI foundation. PL-001 implemented Angular Material and CDK behind `libs/frontend/shared/ui` under OD-F3. The archive was supplied and inspected after this amendment was drafted; findings are recorded in `docs/architecture/frontend-cuba-inspection.md`. Locked decisions that stay in force: pnpm 12.5.1, Node 24, Angular 21.2.x (OD-F1), TypeScript 5.9.x.
 
 ### A1.2 Additional glossary terms
 
@@ -659,7 +659,7 @@ Each row of the Product Owner's new brief was checked against the existing requi
 | Notification adapter | 24.1 and 24.8 (push readiness: registration, permission state, received-notification event, no provider) | 10.1 | Partly covered. Local and in-app notification display scope is not decided (`business-rules.md` lists notification scope as not decided) and 23.8 excludes push-driven work. No requirement added. Recorded as OD-F22. |
 | Unit, component and E2E testing | 10.8, 30.1 to 30.5, 31.1 to 31.6, 32.1 to 32.5 | 3.7, 13.x, 42.x | Covered. |
 | CUBA as mandatory primary UI foundation | None. OD-F3 and Requirement 9.5 chose Angular Material. | 15.1 | Conflict. Added as Requirements 38 to 40 and 42. |
-| CUBA source inspection, reuse matrix, integration recommendation | None | None | Added as Requirements 39 and 40. BLOCKED until the CUBA_Archive is supplied. |
+| CUBA source inspection, reuse matrix, integration recommendation | None | None | Added as Requirements 39 and 40. Inspection report is recorded; OD-F20 option (a) is decided and OD-F21 remains open. |
 
 ### A1.4 Additional requirements
 
@@ -725,12 +725,12 @@ Each row of the Product Owner's new brief was checked against the existing requi
 2. WHERE OD-F20 selects an option other than keeping Angular Material, THE `libs/frontend/shared/ui` library SHALL remain the only library that imports the UI foundation, so that feature libraries do not import CUBA_Theme code directly.
 3. WHERE OD-F20 selects an option other than keeping Angular Material, THE Workspace SHALL keep the dependency additions inside the pnpm catalog and SHALL keep `pnpm install --frozen-lockfile` passing for all existing projects.
 
-### A1.5 Additional open decisions
+### A1.5 Additional decisions and open decisions
 
 | ID | Decision | Recommendation |
 |---|---|---|
-| OD-F20 | UI foundation: (a) adopt CUBA_Theme fully, (b) use CUBA_Theme as a styling and layout reference over the existing Angular Material kit, (c) keep Angular Material and document the exception to the brief. Supersedes OD-F3 only when decided. | No recommendation until the Inspection_Report exists. Option (b) is the lowest-risk default to evaluate first, because it keeps the implemented, tested accessibility and boundary work, but this is a hypothesis, not a finding. |
-| OD-F21 | Whether CUBA_Theme licence terms allow committing theme files to this repository and shipping them in web, Capacitor and Electron builds | Decide after the licence is read in the Inspection_Report. |
+| OD-F20 | UI foundation: (a) adopt CUBA_Theme fully, (b) use CUBA_Theme as a styling and layout reference over the existing Angular Material kit, (c) keep Angular Material and document the exception to the brief. | Amendment A2 initially selected (a); Amendment A3 supersedes that target with a clean-room layout on the existing OD-F3 foundation. No CUBA material is used. |
+| OD-F21 | Whether CUBA_Theme licence terms allow committing theme files to this repository and shipping them in web, Capacitor and Electron builds | Requires authoritative licence terms or vendor/marketplace evidence; the supplied archive and its metadata do not establish these rights. |
 | OD-F22 | Scope of the notification adapter beyond push readiness (local notifications, in-app notification center) | Defer to the first feature spec that defines notification content. No change in PL-001. |
 
 ### A1.6 Change log
@@ -746,3 +746,15 @@ Each row of the Product Owner's new brief was checked against the existing requi
 | A1-R-7 | Added Requirement 41 (design system documentation) | A1.4 | No |
 | A1-R-8 | Added Requirement 42 (conformance after a UI foundation change, conditional) | A1.4 | No |
 | A1-R-9 | Added open decisions OD-F20, OD-F21, OD-F22. OD-F3 is unchanged and is superseded only if OD-F20 selects (a) or (b). | A1.5 | No |
+
+### A2 Product Owner decision (2026-12-02; CC-PL001-01)
+
+The Product Owner selected **OD-F20 option (a), adopt the CUBA Angular Theme fully**. The original OD-F3 text remains unchanged; option (a) is the recorded target foundation. The deployed implementation remains Angular Material until the migration is authorized and validated.
+
+The Product Owner reported that OD-F21 license evidence is unavailable. OD-F21 remains open; no CUBA source, styles, assets, or dependencies may be copied, committed, modified, or shipped until authoritative license terms establish the intended rights. The inspection report's option (b) recommendation is advisory and was not selected. The migration task list and implementation gates are in `design.md`, Amendment A2.
+
+### A3 Product Owner decision: clean-room PantryLoop layout (2026-12-02; CC-PL001-01)
+
+The Product Owner selected an original PantryLoop base layout using existing requirements and Design_Tokens, without CUBA source, assets, styles, dependencies, distinctive layout or source-derived design details. This supersedes the A2 OD-F20 option (a) target and retains OD-F3 Angular Material. The A2 choice and CUBA inspection remain historical records.
+
+OD-F21 is still unverified; this decision does not grant, imply or document CUBA license rights. Since no CUBA material is used, OD-F21 does not block the clean-room layout. Tasks 45 and 48 remain open pending full-workspace verification.

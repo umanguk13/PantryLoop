@@ -7,8 +7,7 @@
  */
 import { InjectionToken } from "@angular/core";
 
-// TEMPORARY(contract: /api/v1/auth/session, /refresh and /logout paths (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
-/** The only Gateway paths a session strategy calls. */
+/** The only Gateway paths a session strategy calls. Published in apps/api-gateway/openapi.yaml. */
 export const AUTH_ENDPOINT_PATHS = {
   session: "/api/v1/auth/session",
   refresh: "/api/v1/auth/refresh",
@@ -18,7 +17,6 @@ export const AUTH_ENDPOINT_PATHS = {
 export type AuthEndpointPath =
   (typeof AUTH_ENDPOINT_PATHS)[keyof typeof AUTH_ENDPOINT_PATHS];
 
-// TEMPORARY(contract: POST /api/v1/auth/* request shape (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
 export interface AuthTransportRequest {
   readonly method: "POST";
   readonly path: AuthEndpointPath;
@@ -28,7 +26,6 @@ export interface AuthTransportRequest {
   readonly credentials: "include" | "omit";
 }
 
-// TEMPORARY(contract: POST /api/v1/auth/* response shape (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
 export interface AuthTransportResponse {
   readonly status: number;
   /** Parsed JSON body, or `undefined` when there is none. */

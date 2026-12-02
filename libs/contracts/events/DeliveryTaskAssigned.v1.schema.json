@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DeliveryTaskAssigned.v1.schema.json",
+  "title": "DeliveryTaskAssigned v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskId",
+    "fulfillmentId",
+    "partnerOrgId",
+    "operatorUserId",
+    "assignmentMode",
+    "aggregateVersion"
+  ],
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fulfillmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "partnerOrgId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "operatorUserId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "assignmentMode": {
+      "type": "string",
+      "enum": ["ADMIN_ASSIGNED", "SELF_ASSIGNED"]
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

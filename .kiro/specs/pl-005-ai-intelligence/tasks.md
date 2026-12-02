@@ -2,7 +2,7 @@
 
 ## Overview
 
-Status: Proposed, waiting for Product Owner approval of `requirements.md`, `design.md` and this file, and specifically of the open decisions OD-01 to OD-12 in `requirements.md`. No task is complete. Implementation language is Python 3.13 (FastAPI, Pydantic), matching the `services/ai-intelligence-service` skeleton and the design, so no language selection is needed.
+Status: The Product Owner approved the current documented OD-01 to OD-12 assumptions and proposals on 2026-12-02. Task completion remains unverified; task 4.5 is still blocked pending the Donation Image_Reference contract. Implementation language is Python 3.13 (FastAPI, Pydantic), matching the `services/ai-intelligence-service` skeleton and the design, so no language selection is needed.
 
 The plan extends the PL-000 `ai-intelligence-service` skeleton (`/health`, `/ready`, `/metrics`, correlation ID, safe error envelope, structured JSON logging, the `stub` Provider, `SuggestionRequest`/`ListingSuggestion` Pydantic models) without changing accepted PL-000 decisions. It depends on pieces that are not yet implemented in other specs (PL-002's real Gateway routing/rate-limit entries for `/api/v1/ai`, and the Donation service's Image_Reference issuance contract, which has no owning spec yet). Tasks that need them are marked BLOCKED and use documented test doubles (`InMemoryImageReferenceValidator`, an `InMemoryAuthVerifier`) for development until the real pieces land. This spec does not install a real AI Provider SDK, does not call a real model API, does not provision a cloud resource, and does not implement the Donation service. All database work runs against the local Docker Compose PostgreSQL container with the existing `ai`/`ai_rt`/`ai_mig` bootstrap.
 

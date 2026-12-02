@@ -16,7 +16,6 @@ import type {
 } from "@pantryloop/frontend/shared/models";
 import type { SessionSecurityLevel } from "./session-strategy.ts";
 
-// TEMPORARY(contract: POST /api/v1/auth/session request body (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
 /** Credentials passed to `login`. Never logged, never stored by the adapter. */
 export interface LoginCredentials {
   readonly email: string;

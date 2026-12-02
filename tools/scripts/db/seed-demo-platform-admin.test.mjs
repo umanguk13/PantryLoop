@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { seedRefusal } from "./seed-demo-platform-admin.mjs";
 
-const LOCAL = "postgresql://organization_mig:pw@localhost:55433/pantryloop?schema=organization";
+const LOCAL = "postgresql://organization_mig:pw@localhost:55432/pantryloop?schema=organization";
 const ok = { PANTRYLOOP_ALLOW_DEMO_SEED: "1" };
 
 test("allows an explicit local run", () => {

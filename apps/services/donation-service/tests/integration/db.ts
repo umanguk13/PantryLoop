@@ -43,7 +43,7 @@ const LOCAL_DEFAULT_PASSWORD = {
 } as const;
 
 export const host = "127.0.0.1";
-export const port = Number(process.env["POSTGRES_PORT"] ?? 5433);
+export const port = Number(process.env["POSTGRES_PORT"] ?? 5432);
 export const database = process.env["POSTGRES_DB"] ?? "pantryloop";
 
 export const INSUFFICIENT_PRIVILEGE = "42501";

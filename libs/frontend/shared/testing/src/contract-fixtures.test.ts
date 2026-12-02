@@ -217,12 +217,27 @@ describe("success fixtures", () => {
   });
 });
 
-describe("pending marking and privacy", () => {
-  test("every fixture is pending and cites the contract and TEMPORARY", () => {
+describe("validated marking and privacy", () => {
+  test("every fixture is validated against the published description and cites the contract", () => {
     for (const fixture of ALL_FIXTURES) {
-      expect(isPending(fixture)).toBe(true);
-      expect(fixture.source).toContain("TEMPORARY");
+      expect(fixture.status).toBe("validated");
+      expect(isPending(fixture)).toBe(false);
+      expect(fixture.source).not.toContain("TEMPORARY");
+      expect(fixture.source).toContain("openapi.yaml");
       expect(fixture.source).toContain("PL-001-PL-002-INTEGRATION-CONTRACT");
+    }
+  });
+
+  test("/me fixtures carry platformRoles and the correlation ID header (published MeResponse)", () => {
+    for (const fixture of [
+      SUCCESS_FIXTURES.meSingleMembership,
+      SUCCESS_FIXTURES.meMultipleMembershipsUnresolved,
+      SUCCESS_FIXTURES.activeOrganization,
+    ]) {
+      expect((fixture.response.body as MeResponseBody).platformRoles).toEqual(
+        [],
+      );
+      expect(fixture.response.headers["x-correlation-id"]).toBeTruthy();
     }
   });
 

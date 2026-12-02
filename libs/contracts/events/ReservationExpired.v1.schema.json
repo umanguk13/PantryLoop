@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/ReservationExpired.v1.schema.json",
+  "title": "ReservationExpired v1 payload",
+  "description": "Produced by reservation-service when a reservation expires.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservationId",
+    "donationId",
+    "ngoOrganizationId",
+    "priorStatus",
+    "aggregateVersion"
+  ],
+  "properties": {
+    "reservationId": { "type": "string", "format": "uuid" },
+    "donationId": { "type": "string", "format": "uuid" },
+    "ngoOrganizationId": { "type": "string", "format": "uuid" },
+    "priorStatus": { "type": "string", "enum": ["RESERVED", "ACCEPTED"] },
+    "aggregateVersion": { "type": "integer", "minimum": 1 }
+  }
+}

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Status: Proposed, waiting for Product Owner approval of requirements.md, design.md and this file, and specifically of the open decisions listed in requirements.md (OD-1 through OD-10). Implementation language is TypeScript (Node 24, Express), matching the existing `apps/api-gateway` skeleton and `libs/backend/common`; the design document uses TypeScript throughout, so no language selection is needed.
+Status: The Product Owner approved the current documented OD-1 through OD-10 assumptions and proposals on 2026-12-02. Amendment A1 and the named cross-spec dependency remain separate gates; task acceptance still requires final verification. Implementation language is TypeScript (Node 24, Express), matching the existing `apps/api-gateway` skeleton and `libs/backend/common`; the design document uses TypeScript throughout, so no language selection is needed.
 
 Convert the feature design into a series of prompts for a code-generation LLM that will implement each step with incremental progress. Each task below builds on the previous ones and ends with wiring the new middleware/routes into `apps/api-gateway/src/app.ts`. No task leaves orphaned code that isn't integrated into the running application.
 
@@ -449,37 +449,37 @@ No task here installs a package, edits `package.json`, provisions a cloud resour
     - Algorithm confusion, `alg: none`, header key references, and a flood of unknown `kid` values
     - _Requirements: R61, R5_
 
-- [ ] 27. Implement secret validation and logging rules
+- [x] 27. Implement secret validation and logging rules
   - [x] 27.1 Validate secrets at startup
     - Depends on: 19, 13.1. Parse `SERVICE_IDENTITY_PRIVATE_KEY` and `SERVICE_IDENTITY_PUBLIC_KEYS` in `loadConfigOrExit`, and exit with a message that names the variable and holds no value. Add a test that the message and the config logger never contain the value
     - _Requirements: R62, S6_
   - [x] 27.2 Add the access log and authorization decision fields
     - Depends on: 20.1, 10.1. Log the entry `id`, path template, method, status, latency and correlation ID, and for each authorization decision the `accessMode`, `outcome`, `reasonCode` and opaque `userId`. Never log the raw URL or query string
     - _Requirements: R63, N3_
-  - [ ] 27.3 Write tests for log content
+  - [x] 27.3 Write tests for log content
     - Extend the redaction tests to assert that a request with a cursor query value and a path parameter leaves neither in any log line
     - _Requirements: R63, A12_
 
-- [ ] 28. Wire the Amendment A1 middleware order in `app.ts`
+- [x] 28. Wire the Amendment A1 middleware order in `app.ts`
   - Depends on: 20.2, 21.2, 22.1, 23.3, 27.2 and tasks 3.1, 5.1, 9.1, 9.5, 10.1, 12.1. Mount in this order, as one change: correlation ID, path normalization, CORS and security headers, `resolveRoute`, rate limiter, authN (skipped for `PUBLIC`), request context, `/me` and auth routes, authZ, body limit, streaming proxy with timeout class. Replace the hardcoded route list with the registry. An unmatched request returns the existing `notFoundHandler()` after the `general` limiter
   - _Requirements: R44, R45, R42, R43, R14_
 
-- [ ] 29. Security negative tests and CI gate
-  - [ ] 29.1 Write the negative security suite
+- [x] 29. Security negative tests and CI gate
+  - [x] 29.1 Write the negative security suite
     - Depends on: 28. Cover A40 to A43 and the list in A1.D13 for every registry route where it applies
     - _Requirements: R66, A40, A41, A42, A43_
-  - [ ] 29.2 Write the trusted-header spoof test over the whole registry
+  - [x] 29.2 Write the trusted-header spoof test over the whole registry
     - Depends on: 28. For each registry entry send every trusted-context header with a forged value and assert the stub downstream receives only the Gateway's values (A42), including the omitted `X-Active-Organization-Id` for a platform-only caller (R68)
     - _Requirements: R18, R68, R66_
-  - [ ] 29.3 Verify the dependency and security CI gate
+  - [x] 29.3 Verify the dependency and security CI gate
     - Check `.github/workflows/ci.yml` runs the dependency/security check of `testing.md` for `api-gateway` and `backend-common`, and add the missing step only if absent. Report the finding. Do not change other jobs
     - _Requirements: R66_
 
-- [ ] 30. Extend `apps/api-gateway/openapi.yaml` for Amendment A1
+- [x] 30. Extend `apps/api-gateway/openapi.yaml` for Amendment A1
   - Depends on: 18, 28. Add `platformRoles` to the `/api/v1/me` response, the `BAD_REQUEST` 400 path-validation response, the 413 response with the class note, the `UPSTREAM_INVALID_RESPONSE` 502 response (marked proposal until OD-13), and a description of the pass-through of downstream 429 and `Retry-After`. Run `pnpm validate:openapi`
   - _Requirements: R42, R43, R47, R51, R54, R55_
 
-- [ ] 31. Checkpoint - ensure all Amendment A1 tests pass
+- [x] 31. Checkpoint - ensure all Amendment A1 tests pass
   - Run `pnpm exec nx run api-gateway:test`, `pnpm exec nx run backend-common:test`, `pnpm exec nx run contracts:test`, lint and typecheck for the three projects. Ask the user if questions arise.
 
 ## Amendment A1 Notes

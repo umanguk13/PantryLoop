@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/PickupDetailsAuthorized.v1.schema.json",
+  "title": "PickupDetailsAuthorized v1 payload",
+  "description": "Produced by reservation-service when the donor approves pickup address release. Carries no address; Fulfillment creates the grant (ADR-0002).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservationId",
+    "donationId",
+    "ngoOrganizationId",
+    "consentPolicyVersion",
+    "aggregateVersion"
+  ],
+  "properties": {
+    "reservationId": { "type": "string", "format": "uuid" },
+    "donationId": { "type": "string", "format": "uuid" },
+    "ngoOrganizationId": { "type": "string", "format": "uuid" },
+    "consentRecordId": { "type": "string", "format": "uuid" },
+    "consentPolicyVersion": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "aggregateVersion": { "type": "integer", "minimum": 1 }
+  }
+}

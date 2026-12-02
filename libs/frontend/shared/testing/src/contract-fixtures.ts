@@ -2,18 +2,20 @@
  * Contract_Fixtures (Requirement 36.1), shaped from
  * docs/architecture/PL-001-PL-002-INTEGRATION-CONTRACT.md sections 1, 8, 13.1 and 17.
  *
- * PENDING / TEMPORARY: none of the `/api/v1/auth/*` or `/api/v1/me*` paths is in
- * apps/api-gateway/openapi.yaml yet (it only describes /health, /ready, /metrics and
- * /api/v1/organizations/ping). Every fixture here is therefore `pending`. The reconciliation
- * task (Requirement 36.3) validates them against the published OpenAPI description, and any
- * difference is recorded as a change request on PL-002 (Requirement 36.4).
+ * VALIDATED (task 46.2): PL-002 published `/api/v1/auth/*` and `/api/v1/me*` in
+ * apps/api-gateway/openapi.yaml. Every fixture here is checked against that description by
+ * `pnpm validate:fixtures` (tools/scripts/api-types/validate-fixtures.mjs): success fixtures by
+ * method, path, status, headers and body schema, error fixtures by the published ErrorEnvelope.
+ * The tool also fails when a fixture's declared `status` disagrees with its result. Differences
+ * found are recorded in docs/api/pl-002-change-requests-from-pl-001.md (Requirement 36.4).
  *
  * The error envelope shape is copied from libs/contracts/schemas/error-envelope.schema.json.
  * Backend code is not imported.
  */
 import type { Membership } from "@pantryloop/frontend/shared/models";
 
-export type FixtureStatus = "pending" | "published";
+/** `validated`: checked against the published OpenAPI description. `pending`: endpoint not published. */
+export type FixtureStatus = "pending" | "validated";
 
 /** HTTP-level description of one recorded exchange. */
 export interface FixtureResponse<TBody = unknown> {
@@ -26,30 +28,36 @@ export interface ContractFixture<TBody = unknown> {
   readonly id: string;
   readonly method: "GET" | "POST";
   readonly path: string;
-  /** `pending` while the path is absent from apps/api-gateway/openapi.yaml. */
+  /** `pending` while the path is absent from apps/api-gateway/openapi.yaml, else `validated`. */
   readonly status: FixtureStatus;
-  /** Why it is TEMPORARY and which contract section it follows. */
+  /** Which contract documents it follows. */
   readonly source: string;
   readonly response: FixtureResponse<TBody>;
 }
 
-// TEMPORARY(contract: POST /api/v1/auth/session and /api/v1/auth/refresh response (not in apps/api-gateway/openapi.yaml; integration contract sections 8 and 13.1), reconcile: task 46)
-/** TEMPORARY: `/auth/session` and `/auth/refresh` response, cookie mode (web). */
+// shared/testing must not import core/api (core/api tests import shared/testing, so that would be a
+// project cycle). These bodies mirror components.schemas.SessionResponse and MeResponse in
+// apps/api-gateway/openapi.yaml. libs/frontend/core/api/src/gateway-contract.test.ts checks them
+// against the generated types, and `pnpm validate:fixtures` checks the fixture values.
+
+/** `/auth/session` and `/auth/refresh` response (components.schemas.SessionResponse). */
 export interface SessionResponseBody {
   readonly accessToken: string;
   readonly tokenType: "Bearer";
-  /** ISO 8601 UTC. */
+  /** Access token expiry, ISO 8601 UTC in practice. */
   readonly expiresAt: string;
   /** Body mode only (capacitor, electron). */
   readonly refreshToken?: string;
 }
 
-// TEMPORARY(contract: GET /api/v1/me and POST /api/v1/me/active-organization response (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
-/** TEMPORARY: `/me` and `/me/active-organization` response. `activeOrganizationId` is null when unresolved. */
+/** `/me` and `/me/active-organization` response (components.schemas.MeResponse). */
 export interface MeResponseBody {
   readonly userId: string;
   readonly provider: string;
   readonly memberships: readonly Membership[];
+  /** Membership-less platform roles. Empty when the caller holds none. */
+  readonly platformRoles: readonly "PLATFORM_ADMIN"[];
+  /** Null when no organization is active. */
   readonly activeOrganizationId: string | null;
 }
 
@@ -80,13 +88,14 @@ export const STABLE_ERROR_CODES = [
 ] as const;
 export type StableErrorCode = (typeof STABLE_ERROR_CODES)[number];
 
+const FIXTURE_CORRELATION_ID = "fixture-correlation-id";
 const NO_STORE = {
   "cache-control": "no-store",
   "content-type": "application/json",
+  "x-correlation-id": FIXTURE_CORRELATION_ID,
 } as const;
-const FIXTURE_CORRELATION_ID = "fixture-correlation-id";
 const CONTRACT = "PL-001-PL-002-INTEGRATION-CONTRACT";
-const TEMP = "TEMPORARY: path not yet in apps/api-gateway/openapi.yaml.";
+const PUBLISHED = "Validated against apps/api-gateway/openapi.yaml.";
 
 export const FIXTURE_USER_ID = "00000000-0000-4000-8000-0000000000a1";
 export const FIXTURE_ORG_ID_DONOR = "00000000-0000-4000-8000-0000000000b1";
@@ -125,12 +134,14 @@ const meSingle: MeResponseBody = {
   userId: FIXTURE_USER_ID,
   provider: "supabase",
   memberships: [DONOR_MEMBERSHIP],
+  platformRoles: [],
   activeOrganizationId: FIXTURE_ORG_ID_DONOR,
 };
 const meMulti: MeResponseBody = {
   userId: FIXTURE_USER_ID,
   provider: "supabase",
   memberships: [DONOR_MEMBERSHIP, NGO_MEMBERSHIP],
+  platformRoles: [],
   activeOrganizationId: null,
 };
 const meSwitched: MeResponseBody = {
@@ -150,8 +161,8 @@ const ok = <T>(
   id,
   method,
   path,
-  status: "pending",
-  source: `${CONTRACT} ${note}${TEMP}`.trim(),
+  status: "validated",
+  source: `${CONTRACT} ${note}${PUBLISHED}`.trim(),
   response: {
     status,
     headers: { ...NO_STORE, ...extraHeaders },
@@ -344,8 +355,8 @@ export const ERROR_FIXTURES: Readonly<
       id: `error.${code}`,
       method: "GET",
       path: "*",
-      status: "pending",
-      source: `${CONTRACT} ${spec.note}. TEMPORARY: error codes not yet enumerated in apps/api-gateway/openapi.yaml.`,
+      status: "validated",
+      source: `${CONTRACT} ${spec.note}. ${PUBLISHED} (ErrorEnvelope; the code list is not enumerated there).`,
       response: {
         status: spec.status,
         headers: {
@@ -370,6 +381,6 @@ export const ALL_FIXTURES: readonly ContractFixture[] = [
   ...Object.values(ERROR_FIXTURES),
 ];
 
-/** True while the fixture awaits reconciliation against the published OpenAPI description. */
+/** True while the fixture's endpoint is absent from the published OpenAPI description. */
 export const isPending = (fixture: ContractFixture): boolean =>
   fixture.status === "pending";

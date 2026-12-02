@@ -29,9 +29,8 @@ CREATE TABLE IF NOT EXISTS pl_admin.append_only_table (
 REVOKE ALL ON TABLE pl_admin.append_only_table FROM PUBLIC;
 
 -- Makes every <svc>.audit_event table, and every table registered above, append-only for <svc>_rt: SELECT and INSERT only.
--- Makes every <svc>.audit_event table append-only for <svc>_rt: SELECT and INSERT only.
--- Services with more append-only tables list them in the (schema, table) set in the first loop below (organization: status_history,
--- membership_history, consent_record, capability_version, per PL-003 SEC-010). The rule is identical.
+-- The organization tables (status_history, membership_history, consent_record, capability_version, PL-003 SEC-010)
+-- are listed inline in the first loop below; other services register theirs in pl_admin.append_only_table. The rule is identical.
 -- Applies to schemas owned by <svc>_mig where the role <svc>_rt exists.
 -- SECURITY DEFINER, so it runs with admin rights even when the migration role triggers it.
 -- Callable by the admin as a manual step on hosts that forbid event triggers (see database/README.md).
@@ -50,10 +49,9 @@ BEGIN
     FROM pg_class c
     JOIN pg_namespace ns ON ns.oid = c.relnamespace
     JOIN pg_roles owner_role ON owner_role.oid = ns.nspowner
-    WHERE (c.relname = 'audit_event'
-           OR EXISTS (SELECT 1 FROM pl_admin.append_only_table a WHERE a.schema_name = ns.nspname AND a.table_name = c.relname))
     WHERE (
         c.relname = 'audit_event'
+        OR EXISTS (SELECT 1 FROM pl_admin.append_only_table a WHERE a.schema_name = ns.nspname AND a.table_name = c.relname)
         OR (ns.nspname, c.relname) IN (
           ('organization', 'status_history'),
           ('organization', 'membership_history'),

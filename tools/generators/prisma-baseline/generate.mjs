@@ -31,13 +31,21 @@ export const SERVICES = PROJECTS.filter((p) => p.kind === "service");
  */
 export const CLIENT_OUTPUT = {
   donation: "../src/modules/donation/infrastructure/prisma/generated",
+  matching: "../src/modules/matching/infrastructure/prisma/generated",
+  reservation: "../src/modules/reservation/infrastructure/prisma/generated",
+  fulfillment: "../src/modules/fulfillment/infrastructure/prisma/generated",
 };
 
 /**
  * Services whose schema.prisma continues after the baseline with hand-maintained models (PL-004 onward).
  * The generator owns everything up to and including the baseline models and keeps the rest untouched.
  */
-export const EXTENDED_SCHEMAS = new Set(["donation"]);
+export const EXTENDED_SCHEMAS = new Set([
+  "donation",
+  "matching",
+  "reservation",
+  "fulfillment",
+]);
 const BASELINE_END = `  @@map("audit_event")\n}\n`;
 
 function clientBlock(p) {

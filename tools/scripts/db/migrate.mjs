@@ -4,7 +4,7 @@
 //
 // Usage: node tools/scripts/db/migrate.mjs [service ...]     (default: all seven Node services)
 // Env:   <SERVICE>_MIGRATION_DATABASE_URL  (from the shell or .env), e.g.
-//        postgresql://donation_mig:<password>@localhost:5433/pantryloop?schema=donation
+//        postgresql://donation_mig:<password>@localhost:5432/pantryloop?schema=donation
 import { loadDotEnv, nodeServices, runPrisma } from "./common.mjs";
 
 loadDotEnv();

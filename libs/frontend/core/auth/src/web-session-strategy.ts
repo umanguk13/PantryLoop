@@ -50,7 +50,7 @@ function errorCode(response: AuthTransportResponse): string | undefined {
   return typeof code === "string" ? code : undefined;
 }
 
-// TEMPORARY(contract: POST /api/v1/auth/session and /api/v1/auth/refresh response (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
+// Wire model: components.schemas.SessionResponse (cookie mode: refreshToken is absent).
 function toGrant(response: AuthTransportResponse): SessionStrategyResult {
   const body = asRecord(response.body);
   const accessToken = body["accessToken"];

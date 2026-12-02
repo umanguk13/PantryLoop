@@ -5,12 +5,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, describe, test } from "node:test";
 import { findPrivateData } from "@pantryloop/contracts";
 import { AUDIT_METADATA_ALLOWLIST } from "../../src/modules/donation/infrastructure/audit/audit-writer.ts";
-import {
-  createHarness,
-  TEST_RESOURCE_PREFIX,
-  testEvent,
-  type Harness,
-} from "./runtime.ts";
+import { createHarness, testEvent, type Harness } from "./runtime.ts";
 
 let h: Harness;
 before(async () => {
@@ -85,7 +80,7 @@ describe("outbox (EVT-001)", () => {
 
 describe("audit writer (AC-028, EVT-008)", () => {
   test("audit row and AuditEventRecorded commit together and roll back together", async () => {
-    const resource = `${TEST_RESOURCE_PREFIX}${randomUUID()}`;
+    const resource = h.newResource();
     const entry = {
       actor: "it-user",
       action: "DONATION_CREATED",
@@ -125,7 +120,7 @@ describe("audit writer (AC-028, EVT-008)", () => {
   });
 
   test("audit rows and their events carry no private data", async () => {
-    const resource = `${TEST_RESOURCE_PREFIX}${randomUUID()}`;
+    const resource = h.newResource();
     const donationId = randomUUID();
     const secrets = [
       "12 Synthetic Road Ahmedabad",
@@ -188,7 +183,7 @@ describe("audit writer (AC-028, EVT-008)", () => {
   });
 
   test("an allowlisted key whose value is a phone number or email is dropped", async () => {
-    const resource = `${TEST_RESOURCE_PREFIX}${randomUUID()}`;
+    const resource = h.newResource();
     await h.uow.run(({ audit }) =>
       audit.record({
         actor: "it-user",

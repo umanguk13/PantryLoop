@@ -1,82 +1,10 @@
 {
-  "$comment": "Registry of // TEMPORARY(contract: ..., reconcile: task 46) markers under libs/frontend (PL-001 task 21.2, Requirement 21.4). Verified by temporary-models.test.mjs. Task 46.1 resolves and removes each entry. Optional generatedPath/generatedSchema name the generated OpenAPI path or schema that, once published in gateway.ts, supersedes the model (task 21.3, temporary-conflicts.test.mjs). Entries without either key are not auto-detected.",
+  "$comment": "Registry of // TEMPORARY(contract: ..., reconcile: task 46) markers under libs/frontend (PL-001 task 21.2, Requirement 21.4). Verified by temporary-models.test.mjs. Task 46.1 resolved every entry whose endpoint PL-002 published. The remaining entry waits for the first list endpoint. Optional generatedPath/generatedSchema name the generated OpenAPI path or schema that, once published in gateway.ts, supersedes the model (task 21.3, temporary-conflicts.test.mjs). Entries without either key are not auto-detected.",
   "models": [
     {
       "file": "libs/frontend/core/api/src/page-adapter.ts",
       "symbol": "WirePage",
       "contract": "list endpoint pagination envelope (no list endpoint in apps/api-gateway/openapi.yaml; integration contract section 18)"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/api-auth-context-source.ts",
-      "symbol": "parseMeBody",
-      "contract": "GET /api/v1/me and POST /api/v1/me/active-organization responses (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/me"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/api-auth-context-source.ts",
-      "symbol": "parseMembership",
-      "contract": "GET /api/v1/me memberships[] (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/me"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/auth-adapter.ts",
-      "symbol": "LoginCredentials",
-      "contract": "POST /api/v1/auth/session request body (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/auth/session"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/auth-transport.ts",
-      "symbol": "AUTH_ENDPOINT_PATHS",
-      "contract": "/api/v1/auth/session, /refresh and /logout paths (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/auth/session"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/auth-transport.ts",
-      "symbol": "AuthTransportRequest",
-      "contract": "POST /api/v1/auth/* request shape (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/auth/session"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/auth-transport.ts",
-      "symbol": "AuthTransportResponse",
-      "contract": "POST /api/v1/auth/* response shape (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/auth/session"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/capacitor-session-strategy.ts",
-      "symbol": "parseSession",
-      "contract": "POST /api/v1/auth/session and /api/v1/auth/refresh body-mode response (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/auth/session"
-    },
-    {
-      "file": "libs/frontend/core/auth/src/web-session-strategy.ts",
-      "symbol": "toGrant",
-      "contract": "POST /api/v1/auth/session and /api/v1/auth/refresh response (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/auth/session"
-    },
-    {
-      "file": "libs/frontend/shared/models/src/models.ts",
-      "symbol": "Membership",
-      "contract": "GET /api/v1/me (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/me"
-    },
-    {
-      "file": "libs/frontend/shared/models/src/models.ts",
-      "symbol": "RequestContext",
-      "contract": "GET /api/v1/me (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/me"
-    },
-    {
-      "file": "libs/frontend/shared/testing/src/contract-fixtures.ts",
-      "symbol": "MeResponseBody",
-      "contract": "GET /api/v1/me and POST /api/v1/me/active-organization response (not in apps/api-gateway/openapi.yaml; integration contract section 8)",
-      "generatedPath": "/api/v1/me"
-    },
-    {
-      "file": "libs/frontend/shared/testing/src/contract-fixtures.ts",
-      "symbol": "SessionResponseBody",
-      "contract": "POST /api/v1/auth/session and /api/v1/auth/refresh response (not in apps/api-gateway/openapi.yaml; integration contract sections 8 and 13.1)",
-      "generatedPath": "/api/v1/auth/session"
     }
   ]
 }

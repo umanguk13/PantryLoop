@@ -183,7 +183,7 @@ function registerSuite() {
   });
 
   describe("fixture", () => {
-    test("eight schemas, each with the four tables, owned by <svc>_mig", async () => {
+    test("eight schemas, each with the four baseline tables, every table owned by <svc>_mig", async () => {
       assert.equal(services.length, 8);
       assert.ok(services.includes("ai"));
       const result = db.admin(
@@ -193,10 +193,18 @@ function registerSuite() {
       );
       assert.equal(result.status, 0, result.out);
       const rows = result.out.split(",");
-      const expected = services.flatMap((s) =>
+      // Services add domain tables in their own migrations (PL-003 onward), so the baseline set is
+      // a subset. Ownership must hold for every table, baseline or domain.
+      const baseline = services.flatMap((s) =>
         TABLES.map((t) => `${s}.${t}:${s}_mig`),
       );
-      assert.deepEqual([...rows].sort(), [...expected].sort());
+      const missing = baseline.filter((r) => !rows.includes(r));
+      assert.deepEqual(missing, [], "baseline tables missing or wrongly owned");
+      const wrongOwner = rows.filter((r) => {
+        const [qualified, owner] = r.split(":");
+        return owner !== `${(qualified ?? "").split(".")[0]}_mig`;
+      });
+      assert.deepEqual(wrongOwner, [], "tables not owned by their <svc>_mig");
     });
   });
 

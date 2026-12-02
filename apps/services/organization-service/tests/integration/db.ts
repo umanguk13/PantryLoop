@@ -5,9 +5,9 @@ import pg from "pg";
 //
 // Gate: the tests run only when both ORGANIZATION_DATABASE_URL (organization_rt) and
 // ORGANIZATION_MIGRATION_DATABASE_URL (organization_mig) are set in the process environment.
-// Node does not read .env by itself. Example for the local Compose container on host port 55433:
-//   $env:ORGANIZATION_DATABASE_URL='postgresql://organization_rt:<pw>@localhost:55433/pantryloop?schema=organization'
-//   $env:ORGANIZATION_MIGRATION_DATABASE_URL='postgresql://organization_mig:<pw>@localhost:55433/pantryloop?schema=organization'
+// Node does not read .env by itself. Example for the local Compose container on host port 55432:
+//   $env:ORGANIZATION_DATABASE_URL='postgresql://organization_rt:<pw>@localhost:55432/pantryloop?schema=organization'
+//   $env:ORGANIZATION_MIGRATION_DATABASE_URL='postgresql://organization_mig:<pw>@localhost:55432/pantryloop?schema=organization'
 // Local only: the helper refuses any host other than localhost, 127.0.0.1 or ::1.
 
 export type DbClient = InstanceType<typeof pg.Client>;

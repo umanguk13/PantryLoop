@@ -21,8 +21,23 @@
     },
     "test": {
       "executor": "nx:run-commands",
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/docs/architecture/frontend-design-system.md",
+        "{workspaceRoot}/tools/scripts/design-system-doc.test.mjs"
+      ],
       "options": {
-        "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs",
+        "commands": [
+          {
+            "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs"
+          },
+          {
+            "command": "node --test ../../../../tools/scripts/design-system-doc.test.mjs",
+            "forwardAllArgs": false
+          }
+        ],
+        "parallel": false,
         "cwd": "libs/frontend/shared/ui"
       }
     }

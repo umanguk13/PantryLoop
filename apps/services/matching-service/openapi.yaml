@@ -1,19 +1,56 @@
 openapi: 3.0.3
 info:
   title: PantryLoop Matching Service
-  version: 0.1.0
+  version: 0.2.0
   description: |
     Eligibility policy versions, deterministic scoring, explanations and the marketplace discovery projection.
-
-    This skeleton documents the operational endpoints and the safe error envelope only.
-    Domain endpoints under /api/v1 are added by the owning feature spec.
+    Operational endpoints (`/health`, `/ready`, `/metrics`) are not part of the versioned API.
     Any request to an undocumented route returns 404 with the error envelope.
+
+    **Public API** (`/api/v1/marketplace`, `/api/v1/matches`, `/api/v1/match-policies`). Reached through the
+    gateway. Every route needs a user token (`bearerAuth`), which this service validates again. Marketplace and
+    recommendation reads also need `X-Active-Organization-Id`: an active membership in a VERIFIED NGO is checked
+    live on every request, and the id alone grants nothing. Match-policy routes are for a Platform_Admin only.
+    Weights and policy values are visible to administrators only.
+
+    **Internal API** (`/internal/v1`, tag `internal`). Never routed by the gateway. Every route needs a
+    short-lived service token (`serviceToken`) with audience `matching-service` and the scope of the route. A user
+    token is refused with `403 FORBIDDEN`.
+
+    **Location privacy.** A listing carries the approximate location of the source projection and nothing
+    finer: no address, exact coordinates, contact person, phone or email. The response schemas reject unknown
+    properties so a private field cannot be added unnoticed.
+
+    **Caching.** Every response of the public and internal routers, errors included, carries
+    `Cache-Control: no-store`. The `eligibility/evaluate` response is no-store because it echoes caller-supplied
+    snapshot data.
+
+    **Recommendations are not reservations.** `matches` responses are labelled `RECOMMENDATION` with
+    `isReservation: false`. Reservation re-evaluates every check on authoritative data.
+
+    **Pagination.** List routes take `limit` and an opaque `cursor`. A requested `limit` above the configured
+    maximum is reduced to the maximum. `nextCursor` is `null` on the last page. A malformed cursor is
+    `400 VALIDATION_FAILED`.
+
+    **Stable error codes.** `VALIDATION_FAILED` (400), `UNAUTHENTICATED` (401), `TOKEN_EXPIRED` (401),
+    `FORBIDDEN` (403), `NGO_NOT_VERIFIED` (403), `NOT_FOUND` (404), `PROJECTION_NOT_FOUND` (404),
+    `POLICY_VERSION_NOT_FOUND` (404), `PAYLOAD_TOO_LARGE` (413), `POLICY_VERSION_INCOMPLETE` (422),
+    `POLICY_NOT_CONFIGURED` (503), `REBUILD_NOT_CONFIGURED` (503), `UPSTREAM_UNAVAILABLE` (503),
+    `AUTH_PROVIDER_UNAVAILABLE` (503). `RATE_LIMITED` (429) is produced by the gateway only.
 servers:
   - url: /
     description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
 tags:
   - name: operations
     description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: marketplace
+    description: Discovery of reservable donations for a verified NGO under /api/v1/marketplace.
+  - name: matches
+    description: Ranked, explainable recommendations under /api/v1/matches. A recommendation is not a reservation.
+  - name: match-policies
+    description: Policy versions and projection rebuild for Platform_Admins under /api/v1/match-policies.
+  - name: internal
+    description: Internal service-to-service API under /internal/v1. Not exposed by the gateway. Service token required.
 paths:
   /health:
     get:
@@ -41,9 +78,9 @@ paths:
       security: []
       summary: Readiness probe
       description: |
-        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
-        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
-        Only dependency names and up/down are returned, never error text.
+        Reports dependency state as up or down. A failed critical dependency (PostgreSQL), or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency (RabbitMQ, Redis) gives 200 with status
+        degraded. Only dependency names and up/down are returned, never error text.
       responses:
         "200":
           description: Ready (status ok) or ready with an optional dependency down (status degraded).
@@ -71,7 +108,10 @@ paths:
       tags: [operations]
       security: []
       summary: Prometheus metrics
-      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      description: |
+        Prometheus text exposition format. Includes the unlabelled gauge
+        `matching_projection_refresh_lag_max_seconds` (largest observed projection refresh lag, FR-008), which is
+        for operators only and never gates a request. Returns 404 with an empty body when METRICS_ENABLED is false.
       responses:
         "200":
           description: Metrics in Prometheus text format.
@@ -86,19 +126,692 @@ paths:
           description: Metrics are disabled. Empty body.
         default:
           $ref: "#/components/responses/Error"
+  /api/v1/marketplace:
+    get:
+      operationId: searchMarketplace
+      tags: [marketplace]
+      security:
+        - bearerAuth: []
+      summary: Search reservable donations
+      description: |
+        Lists PUBLISHED donations whose collection deadline is still in the future, from Matching's own
+        projection. Every supplied filter is ANDed. Results are ordered by collection deadline, then donation id.
+        The caller organization comes from the verified-NGO gate, never from the query.
+
+        Geographic filters: supply `centerLat`, `centerLng` and `radiusMeters` together (a point and a radius), or
+        `withinMyServiceAreas=true` (the caller NGO's own service areas), not both. A radius above the configured
+        ceiling is `400 VALIDATION_FAILED`, and an unset ceiling answers `503 POLICY_NOT_CONFIGURED`.
+        `pickupFrom` and `pickupTo` are supplied together. With no active policy version every request answers
+        `503 POLICY_NOT_CONFIGURED`. Unknown query keys are rejected.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+        - name: categoryCodes
+          in: query
+          required: false
+          description: Category codes to match (any of). Repeat the key or separate values with commas.
+          schema:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              maxLength: 100
+            minItems: 1
+            maxItems: 50
+          style: form
+          explode: true
+        - name: centerLat
+          in: query
+          required: false
+          description: Latitude of the search center. Needs `centerLng` and `radiusMeters`.
+          schema:
+            type: number
+            minimum: -90
+            maximum: 90
+        - name: centerLng
+          in: query
+          required: false
+          description: Longitude of the search center. Needs `centerLat` and `radiusMeters`.
+          schema:
+            type: number
+            minimum: -180
+            maximum: 180
+        - name: radiusMeters
+          in: query
+          required: false
+          description: Search radius in meters. Needs `centerLat` and `centerLng`. Not above the configured ceiling.
+          schema:
+            type: number
+            minimum: 0
+            exclusiveMinimum: true
+        - name: withinMyServiceAreas
+          in: query
+          required: false
+          description: When `true`, only donations inside the caller NGO's service areas. Not combined with a center.
+          schema:
+            type: string
+            enum: ["true", "false"]
+        - name: pickupFrom
+          in: query
+          required: false
+          description: Start of the pickup window filter (ISO 8601). Needs `pickupTo`, not after it.
+          schema:
+            type: string
+            format: date-time
+        - name: pickupTo
+          in: query
+          required: false
+          description: End of the pickup window filter (ISO 8601). Needs `pickupFrom`.
+          schema:
+            type: string
+            format: date-time
+        - name: minQuantity
+          in: query
+          required: false
+          description: Smallest quantity, in the unit of each donation. Not above `maxQuantity`.
+          schema:
+            type: number
+            minimum: 0
+        - name: maxQuantity
+          in: query
+          required: false
+          description: Largest quantity, in the unit of each donation.
+          schema:
+            type: number
+            minimum: 0
+        - name: requiredHandlingStorageTags
+          in: query
+          required: false
+          description: Handling and storage tags the donation must carry (all of). Repeat the key or use commas.
+          schema:
+            type: array
+            items:
+              type: string
+              minLength: 1
+              maxLength: 100
+            minItems: 1
+            maxItems: 50
+          style: form
+          explode: true
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of listings.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketplacePage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/marketplace/{donationId}:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getMarketplaceListing
+      tags: [marketplace]
+      security:
+        - bearerAuth: []
+      summary: Get one listing with the caller's own eligibility and score
+      description: |
+        Returns the listing, the caller NGO's own eligibility result under the active policy version, and its
+        score when it is ELIGIBLE. This is a display read from projections. Reservation re-evaluates on
+        authoritative data. A donation with no projection row answers `404 PROJECTION_NOT_FOUND` (retry after the
+        owning service's event or a rebuild). A donation that is not reservable now answers `404 NOT_FOUND`. A
+        malformed id is `400 VALIDATION_FAILED`.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      responses:
+        "200":
+          description: The listing and the caller's own result.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketplaceListingDetail"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/matches/for-ngo:
+    get:
+      operationId: getRecommendationsForNgo
+      tags: [matches]
+      security:
+        - bearerAuth: []
+      summary: Recommended donations for the caller's NGO
+      description: |
+        ELIGIBLE donations for the caller's own NGO, ranked by score, then the policy tie-breakers, then donation
+        id. Computed from projections under the active policy version. The response is labelled
+        `RECOMMENDATION` with `isReservation: false` and carries the observed projection refresh lag. When more
+        candidates existed than the scan bound, `candidatesTruncated` is `true`. A caller NGO with no projection
+        row is stopped by the verified-NGO gate (`403 NGO_NOT_VERIFIED`), never served a guess.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of ranked recommendations.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NgoRecommendations"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/matches/for-donation/{donationId}:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getRecommendationsForDonation
+      tags: [matches]
+      security:
+        - bearerAuth: []
+      summary: Recommended NGOs for one donation
+      description: |
+        ELIGIBLE verified NGOs for one donation, ranked. Allowed for an active Platform_Admin, or for the donor
+        that owns the donation when the ownership check is available (otherwise only a Platform_Admin). Any other
+        caller is `403 FORBIDDEN`. A donation that is not reservable now has no eligible NGO, so its list is
+        empty. Organization ids only: no NGO name, contact or address.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationIdOptional"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of ranked recommendations.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationRecommendations"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/match-policies:
+    get:
+      operationId: listMatchPolicies
+      tags: [match-policies]
+      security:
+        - bearerAuth: []
+      summary: List policy versions
+      description: |
+        Platform_Admin only. Newest first. Superseded versions stay readable. Weights and thresholds are
+        visible to administrators only.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of policy versions.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyVersionPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    post:
+      operationId: createMatchPolicy
+      tags: [match-policies]
+      security:
+        - bearerAuth: []
+      summary: Create an inactive policy version
+      description: |
+        Platform_Admin only. Creates a policy version that is not active. Every value comes from the Product
+        Owner through this call, and the service supplies no default. A body that lacks or malforms a required
+        parameter answers `422 POLICY_VERSION_INCOMPLETE` with `details.missingFields` (field paths only) and
+        writes nothing. A scoring weight for a factor this service cannot compute is reported the same way.
+        Unknown top-level keys are `400 VALIDATION_FAILED`. The creation is audited.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePolicyRequest"
+      responses:
+        "201":
+          description: The created policy version, inactive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/match-policies/rebuild-projections:
+    post:
+      operationId: rebuildProjections
+      tags: [match-policies]
+      security:
+        - bearerAuth: []
+      summary: Rebuild a projection from the owning service's snapshots
+      description: |
+        Platform_Admin only. Starts a rebuild of one projection from the owner's paged bulk snapshot API and
+        answers `202` at once. The rebuild runs in the background, resumes from its stored cursor after an
+        interruption, and never lowers a row. The request and the completion are audited. A failure of the
+        background run is logged by error code and is not returned here. When a setting the rebuild needs has no
+        value (batch size, the owner's URL, the signing key, or for donations the coordinate precision), nothing
+        is fetched and the answer is `503 REBUILD_NOT_CONFIGURED`.
+      parameters:
+        - name: target
+          in: query
+          required: true
+          description: The projection to rebuild.
+          schema:
+            type: string
+            enum: [donation, organization]
+      responses:
+        "202":
+          description: The rebuild was accepted and runs in the background.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RebuildAccepted"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/match-policies/{id}:
+    parameters:
+      - $ref: "#/components/parameters/PolicyId"
+    get:
+      operationId: getMatchPolicy
+      tags: [match-policies]
+      security:
+        - bearerAuth: []
+      summary: Get one policy version
+      description: Platform_Admin only. Any version stays readable after it is superseded. A malformed id is `400 VALIDATION_FAILED`.
+      responses:
+        "200":
+          description: The policy version.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/match-policies/{id}/activate:
+    parameters:
+      - $ref: "#/components/parameters/PolicyId"
+    post:
+      operationId: activateMatchPolicy
+      tags: [match-policies]
+      security:
+        - bearerAuth: []
+      summary: Make a policy version the active one
+      description: |
+        Platform_Admin only. Takes effect at once without a restart, and exactly one version stays active.
+        Activating the version that is already active changes nothing and writes no audit record. A real change
+        is audited.
+      responses:
+        "200":
+          description: The policy version, now active.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PolicyVersion"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/eligibility/evaluate:
+    post:
+      operationId: evaluateEligibility
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Evaluate eligibility on caller-supplied snapshots
+      description: |
+        Needs scope `matching:evaluate`. Used by Reservation on authoritative data. It evaluates only the
+        snapshots in the body under the named policy version (or the active one) and never reads a projection.
+        The six mandatory checks run in a fixed order and every failed check is returned. With `includeScore`
+        and an ELIGIBLE result it also returns the score. Snapshots carry the approximate location only: a
+        field that is not in the schema (an address, exact coordinates, a contact) is `400 VALIDATION_FAILED`.
+        The response is `Cache-Control: no-store` because it echoes caller-supplied data.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EvaluateRequest"
+      responses:
+        "200":
+          description: The eligibility result and, when requested and eligible, the score.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluateResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/match-policies/active:
+    get:
+      operationId: getActivePolicyId
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Get the id of the active policy version
+      description: Needs scope `matching:read-policy`. Returns the id only, never the weights. No active version answers `503 POLICY_NOT_CONFIGURED`.
+      responses:
+        "200":
+          description: The active policy version id.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivePolicy"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase user access token. Validated again by this service on every request.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived signed service token with caller identity, audience `matching-service` and scopes. A user token gives 403 FORBIDDEN.
   headers:
     CorrelationId:
       description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
       schema:
         type: string
         pattern: "^[A-Za-z0-9._-]{1,128}$"
+    NoStore:
+      description: Always `no-store`.
+      schema:
+        type: string
+        enum: [no-store]
+  parameters:
+    ActiveOrganizationId:
+      name: X-Active-Organization-Id
+      in: header
+      required: true
+      description: |
+        The NGO the caller acts for. Checked against a live active membership and the organization's VERIFIED
+        status. It never grants access by itself. A missing value is `403 FORBIDDEN`, an unverified or foreign
+        organization is `403 NGO_NOT_VERIFIED`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    ActiveOrganizationIdOptional:
+      name: X-Active-Organization-Id
+      in: header
+      required: false
+      description: Used for the donor ownership check. A Platform_Admin omits it.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    DonationId:
+      name: donationId
+      in: path
+      required: true
+      description: Donation id.
+      schema:
+        type: string
+        format: uuid
+    PolicyId:
+      name: id
+      in: path
+      required: true
+      description: Policy version id.
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size. Above the configured maximum it is reduced to the maximum. Below 1 is `VALIDATION_FAILED`.
+      schema:
+        type: integer
+        minimum: 1
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from `nextCursor` of the previous page. A malformed cursor is `VALIDATION_FAILED`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
   responses:
     Error:
       description: Safe error envelope with a stable code. No stack traces or private data.
       headers:
         x-correlation-id:
           $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    BadRequest:
+      description: "`VALIDATION_FAILED`. `details.issues` lists field paths and rule codes only, never submitted values."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthorized:
+      description: "`UNAUTHENTICATED` or `TOKEN_EXPIRED`: the token is missing, malformed, unknown or expired."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Forbidden:
+      description: |
+        `FORBIDDEN` (not allowed, wrong audience or scope, a user token on an internal route, a non-admin on a
+        policy route) or `NGO_NOT_VERIFIED` (no active membership in a VERIFIED NGO).
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: "`NOT_FOUND`, `PROJECTION_NOT_FOUND` (no projection row yet, retry later) or `POLICY_VERSION_NOT_FOUND`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    PayloadTooLarge:
+      description: "`PAYLOAD_TOO_LARGE`: the body is above the route limit (64 kB for a policy, 256 kB for an evaluate body)."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unprocessable:
+      description: "`POLICY_VERSION_INCOMPLETE`: a required policy parameter is missing or malformed. `details.missingFields` lists field paths."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unavailable:
+      description: |
+        The request fails closed. `POLICY_NOT_CONFIGURED` (no active policy version, an incomplete one, or an
+        unset technical limit), `REBUILD_NOT_CONFIGURED`, `UPSTREAM_UNAVAILABLE` (database or Organization
+        Service) or `AUTH_PROVIDER_UNAVAILABLE` (user-token settings incomplete or the key set unreachable).
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Cache-Control:
+          $ref: "#/components/headers/NoStore"
       content:
         application/json:
           schema:
@@ -132,6 +845,591 @@ components:
           additionalProperties:
             type: string
             enum: [up, down]
+    EligibilityReasonCode:
+      description: Stable reason code of a failed check, in the fixed evaluation order.
+      type: string
+      enum:
+        - ORG_NOT_VERIFIED_OR_DONATION_NOT_RESERVABLE
+        - SERVICE_AREA_INELIGIBLE
+        - CATEGORY_NOT_ACCEPTED
+        - QUANTITY_CAPACITY_INCOMPATIBLE
+        - HANDLING_STORAGE_INCOMPATIBLE
+        - NOT_COLLECTION_READY
+        - DEADLINE_NOT_SUITABLE
+    MarketplaceListing:
+      description: |
+        The only shape a donation takes in a public response. The location is the approximate one of the source
+        projection, passed through unchanged.
+      type: object
+      additionalProperties: false
+      required:
+        - donationId
+        - categoryCode
+        - quantity
+        - unit
+        - collectionDeadline
+        - pickupWindow
+        - handlingStorageTags
+        - approxLocation
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        categoryCode:
+          type: string
+        quantity:
+          type: number
+        unit:
+          type: string
+        collectionDeadline:
+          type: string
+          format: date-time
+        pickupWindow:
+          type: object
+          additionalProperties: false
+          required: [from, to]
+          properties:
+            from:
+              type: string
+              format: date-time
+            to:
+              type: string
+              format: date-time
+        handlingStorageTags:
+          type: array
+          items:
+            type: string
+        approxLocation:
+          type: object
+          additionalProperties: false
+          required: [lat, lng]
+          properties:
+            lat:
+              type: number
+              minimum: -90
+              maximum: 90
+            lng:
+              type: number
+              minimum: -180
+              maximum: 180
+    MarketplacePage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/MarketplaceListing"
+        nextCursor:
+          type: string
+          nullable: true
+          description: Opaque cursor of the next page, `null` on the last page.
+    EligibilityView:
+      type: object
+      additionalProperties: false
+      required: [status, failedChecks, reasons]
+      properties:
+        status:
+          type: string
+          enum: [ELIGIBLE, INELIGIBLE]
+        failedChecks:
+          type: array
+          description: Fixed order. Empty if and only if the status is ELIGIBLE.
+          items:
+            $ref: "#/components/schemas/EligibilityReasonCode"
+        reasons:
+          type: array
+          description: Display text of each failed check, from the policy's reason-code catalog.
+          items:
+            type: object
+            additionalProperties: false
+            required: [code, text]
+            properties:
+              code:
+                $ref: "#/components/schemas/EligibilityReasonCode"
+              text:
+                type: string
+    ScoreExplanationEntry:
+      type: object
+      additionalProperties: false
+      required: [factor, contribution, description]
+      properties:
+        factor:
+          type: string
+        contribution:
+          type: number
+          description: Points this factor adds to the 0-100 score, rounded to two decimals.
+        description:
+          type: string
+    ScoreView:
+      type: object
+      additionalProperties: false
+      required: [score, policyVersionId, explanation]
+      properties:
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+        policyVersionId:
+          type: string
+          format: uuid
+        explanation:
+          type: array
+          minItems: 1
+          description: Ordered by factor name ascending.
+          items:
+            $ref: "#/components/schemas/ScoreExplanationEntry"
+    MarketplaceListingDetail:
+      type: object
+      additionalProperties: false
+      required: [listing, eligibility, policyVersionId]
+      properties:
+        listing:
+          $ref: "#/components/schemas/MarketplaceListing"
+        eligibility:
+          $ref: "#/components/schemas/EligibilityView"
+        score:
+          $ref: "#/components/schemas/ScoreView"
+        policyVersionId:
+          type: string
+          format: uuid
+    RecommendationEnvelope:
+      description: Common fields of the two recommendation responses.
+      type: object
+      required:
+        - type
+        - isReservation
+        - policyVersionId
+        - refreshLag
+        - candidatesTruncated
+        - nextCursor
+      properties:
+        type:
+          type: string
+          enum: [RECOMMENDATION]
+        isReservation:
+          type: boolean
+          enum: [false]
+        policyVersionId:
+          type: string
+          format: uuid
+        refreshLag:
+          type: object
+          additionalProperties: false
+          required: [maxMilliseconds]
+          properties:
+            maxMilliseconds:
+              type: integer
+              minimum: 0
+              nullable: true
+              description: Observed projection refresh lag behind this response. Informational, it never blocks anything.
+        candidatesTruncated:
+          type: boolean
+        nextCursor:
+          type: string
+          nullable: true
+    NgoRecommendationItem:
+      type: object
+      additionalProperties: false
+      required: [rank, listing, score]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        listing:
+          $ref: "#/components/schemas/MarketplaceListing"
+        score:
+          $ref: "#/components/schemas/ScoreView"
+    NgoRecommendations:
+      allOf:
+        - $ref: "#/components/schemas/RecommendationEnvelope"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/NgoRecommendationItem"
+    DonationRecommendationItem:
+      type: object
+      additionalProperties: false
+      required: [rank, organizationId, score]
+      properties:
+        rank:
+          type: integer
+          minimum: 1
+        organizationId:
+          type: string
+          format: uuid
+        score:
+          $ref: "#/components/schemas/ScoreView"
+    DonationRecommendations:
+      allOf:
+        - $ref: "#/components/schemas/RecommendationEnvelope"
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: "#/components/schemas/DonationRecommendationItem"
+    PolicyVersion:
+      description: A policy version as a Platform_Admin reads it. Every value was supplied by the Product Owner.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - createdAt
+        - isActive
+        - eligibilityParameters
+        - scoringWeights
+        - tieBreakers
+        - reasonCodeCatalog
+        - createdByUserId
+      properties:
+        id:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        isActive:
+          type: boolean
+        eligibilityParameters:
+          $ref: "#/components/schemas/EligibilityParameters"
+        scoringWeights:
+          $ref: "#/components/schemas/ScoringWeights"
+        tieBreakers:
+          $ref: "#/components/schemas/TieBreakers"
+        reasonCodeCatalog:
+          $ref: "#/components/schemas/ReasonCodeCatalog"
+        createdByUserId:
+          type: string
+        activatedAt:
+          type: string
+          format: date-time
+        activatedByUserId:
+          type: string
+    EligibilityParameters:
+      type: object
+      required:
+        - acceptedCategoryCodes
+        - serviceAreaRule
+        - capacityComparisonRule
+        - handlingStorageMapping
+        - readinessRequiresFlag
+        - minimumLeadTimeSeconds
+      properties:
+        acceptedCategoryCodes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+        serviceAreaRule:
+          type: object
+          required: [maxRadiusMeters]
+          properties:
+            maxRadiusMeters:
+              type: number
+              minimum: 0
+              exclusiveMinimum: true
+        capacityComparisonRule:
+          type: string
+          enum: [UNIT_EXACT]
+        handlingStorageMapping:
+          type: object
+          description: Handling or storage tag to the capability codes that satisfy it.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        readinessRequiresFlag:
+          type: boolean
+        minimumLeadTimeSeconds:
+          type: number
+          minimum: 0
+    ScoringWeights:
+      type: object
+      description: Scoring factor name to a non-negative weight. At least one weight is positive.
+      minProperties: 1
+      additionalProperties:
+        type: number
+        minimum: 0
+    TieBreakers:
+      type: array
+      description: Applied in order after the score. An empty list is valid.
+      items:
+        type: object
+        required: [field, direction]
+        properties:
+          field:
+            type: string
+          direction:
+            type: string
+            enum: [ASC, DESC]
+    ReasonCodeCatalog:
+      type: object
+      description: Display text for every eligibility reason code.
+      required:
+        - ORG_NOT_VERIFIED_OR_DONATION_NOT_RESERVABLE
+        - SERVICE_AREA_INELIGIBLE
+        - CATEGORY_NOT_ACCEPTED
+        - QUANTITY_CAPACITY_INCOMPATIBLE
+        - HANDLING_STORAGE_INCOMPATIBLE
+        - NOT_COLLECTION_READY
+        - DEADLINE_NOT_SUITABLE
+      additionalProperties:
+        type: string
+    PolicyVersionPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PolicyVersion"
+        nextCursor:
+          type: string
+          nullable: true
+    CreatePolicyRequest:
+      description: |
+        The four policy sections. Each is required for a usable policy, and a missing or malformed section is
+        reported as `422 POLICY_VERSION_INCOMPLETE` with its field paths, not as a generic 400.
+      type: object
+      additionalProperties: false
+      properties:
+        eligibilityParameters:
+          $ref: "#/components/schemas/EligibilityParameters"
+        scoringWeights:
+          $ref: "#/components/schemas/ScoringWeights"
+        tieBreakers:
+          $ref: "#/components/schemas/TieBreakers"
+        reasonCodeCatalog:
+          $ref: "#/components/schemas/ReasonCodeCatalog"
+    RebuildAccepted:
+      type: object
+      additionalProperties: false
+      required: [target, status]
+      properties:
+        target:
+          type: string
+          enum: [donation, organization]
+        status:
+          type: string
+          enum: [ACCEPTED]
+    ActivePolicy:
+      type: object
+      additionalProperties: false
+      required: [policyVersionId]
+      properties:
+        policyVersionId:
+          type: string
+          format: uuid
+    DonationSnapshotInput:
+      description: Donation snapshot supplied by the caller. Approximate location only, unknown properties are rejected.
+      type: object
+      additionalProperties: false
+      required:
+        - donationId
+        - aggregateVersion
+        - listingStatus
+        - categoryCode
+        - quantity
+        - unit
+        - collectionDeadline
+        - pickupWindow
+        - handlingStorageTags
+        - approxLat
+        - approxLng
+        - approxPrecisionMeters
+      properties:
+        donationId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        aggregateVersion:
+          type: integer
+          minimum: 0
+        listingStatus:
+          type: string
+          enum:
+            [DRAFT, PUBLISHED, PAUSED, CANCELLED, EXPIRED, RESERVED, COMPLETED]
+        categoryCode:
+          type: string
+          minLength: 1
+          maxLength: 100
+        quantity:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        unit:
+          type: string
+          minLength: 1
+          maxLength: 100
+        collectionDeadline:
+          type: string
+          format: date-time
+        pickupWindow:
+          type: object
+          additionalProperties: false
+          required: [from, to]
+          properties:
+            from:
+              type: string
+              format: date-time
+            to:
+              type: string
+              format: date-time
+        handlingStorageTags:
+          type: array
+          maxItems: 100
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        approxLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        approxLng:
+          type: number
+          minimum: -180
+          maximum: 180
+        approxPrecisionMeters:
+          type: number
+          minimum: 0
+    ServiceAreaInput:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [kind, centerLat, centerLng, radiusMeters]
+          properties:
+            kind:
+              type: string
+              enum: [RADIUS]
+            centerLat:
+              type: number
+              minimum: -90
+              maximum: 90
+            centerLng:
+              type: number
+              minimum: -180
+              maximum: 180
+            radiusMeters:
+              type: number
+              minimum: 0
+              exclusiveMinimum: true
+        - type: object
+          additionalProperties: false
+          required: [kind, vertices]
+          properties:
+            kind:
+              type: string
+              enum: [POLYGON]
+            vertices:
+              type: array
+              minItems: 3
+              maxItems: 1000
+              items:
+                type: object
+                additionalProperties: false
+                required: [lat, lng]
+                properties:
+                  lat:
+                    type: number
+                    minimum: -90
+                    maximum: 90
+                  lng:
+                    type: number
+                    minimum: -180
+                    maximum: 180
+    OrganizationSnapshotInput:
+      description: NGO snapshot supplied by the caller. Unknown properties, including any contact field, are rejected.
+      type: object
+      additionalProperties: false
+      required:
+        - organizationId
+        - aggregateVersion
+        - organizationType
+        - verificationStatus
+        - serviceAreas
+        - capabilityCodes
+      properties:
+        organizationId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        aggregateVersion:
+          type: integer
+          minimum: 0
+        organizationType:
+          type: string
+          enum: [NGO]
+        verificationStatus:
+          type: string
+          enum: [PENDING, VERIFIED, REJECTED, SUSPENDED]
+        serviceAreas:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ServiceAreaInput"
+        capabilityCodes:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+        capacityValue:
+          type: number
+          minimum: 0
+        capacityUnit:
+          type: string
+          minLength: 1
+          maxLength: 100
+        readinessFlag:
+          type: boolean
+    EvaluateRequest:
+      type: object
+      additionalProperties: false
+      required: [donation, organization]
+      properties:
+        donation:
+          $ref: "#/components/schemas/DonationSnapshotInput"
+        organization:
+          $ref: "#/components/schemas/OrganizationSnapshotInput"
+        policyVersionId:
+          type: string
+          format: uuid
+          description: A specific policy version. Absent means the active one. An unknown id is `404 POLICY_VERSION_NOT_FOUND`.
+        includeScore:
+          type: boolean
+          description: Absent means false. The score is computed only for an ELIGIBLE result.
+    EvaluateResponse:
+      type: object
+      additionalProperties: false
+      required: [result, policyVersionId]
+      properties:
+        result:
+          type: object
+          additionalProperties: false
+          required: [status, failedChecks]
+          properties:
+            status:
+              type: string
+              enum: [ELIGIBLE, INELIGIBLE]
+            failedChecks:
+              type: array
+              description: Fixed order. Empty if and only if ELIGIBLE.
+              items:
+                $ref: "#/components/schemas/EligibilityReasonCode"
+        score:
+          $ref: "#/components/schemas/ScoreView"
+        policyVersionId:
+          type: string
+          format: uuid
     ErrorEnvelope:
       description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
       type: object

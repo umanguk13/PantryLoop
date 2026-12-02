@@ -76,7 +76,9 @@ export type PlatformRole =
   | "DELIVERY_ADMIN"
   | "DELIVERY_OPERATOR";
 
-// TEMPORARY(contract: GET /api/v1/me (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
+// Wire shape: components.schemas.Membership in apps/api-gateway/openapi.yaml. This library stays free
+// of other libraries, so the match with the generated type is a compile-time check in
+// core/api (gateway-contract.test.ts).
 export interface Membership {
   readonly organizationId: string;
   readonly organizationType: "DONOR" | "NGO" | "DELIVERY_PARTNER";
@@ -85,7 +87,10 @@ export interface Membership {
     "PENDING" | "VERIFIED" | "REJECTED" | "SUSPENDED";
 }
 
-// TEMPORARY(contract: GET /api/v1/me (not in apps/api-gateway/openapi.yaml; integration contract section 8), reconcile: task 46)
+/**
+ * Client-side identity context derived from /api/v1/me (components.schemas.MeResponse). It is not a
+ * wire type: a null active organization becomes absent, and provider and platformRoles are not kept.
+ */
 export interface RequestContext {
   readonly userId: string;
   readonly memberships: readonly Membership[];

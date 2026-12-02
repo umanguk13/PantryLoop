@@ -34,6 +34,8 @@ export interface Harness {
   newOrganization(): string;
   /** Event ids whose outbox rows are removed by `cleanup`. */
   newEventId(): string;
+  /** A unique audit `resource` (prefixed) whose audit and outbox rows are removed by `cleanup`. */
+  newResource(): string;
   cleanup(): Promise<void>;
 }
 
@@ -55,6 +57,7 @@ export async function createHarness(retry?: RetryPolicy): Promise<Harness> {
   const mig = await connectAs("donation_mig");
   const organizations: string[] = [];
   const eventIds: string[] = [];
+  const resources: string[] = [];
   return {
     prisma,
     uow,
@@ -69,9 +72,19 @@ export async function createHarness(retry?: RetryPolicy): Promise<Harness> {
       eventIds.push(id);
       return id;
     },
+    newResource: () => {
+      const resource = `${TEST_RESOURCE_PREFIX}${randomUUID()}`;
+      resources.push(resource);
+      return resource;
+    },
     cleanup: async () => {
       try {
-        await deleteTestRows(mig, eventIds, organizations);
+        // Only this harness's rows: test files run in parallel and share the prefix.
+        const ownResources = [
+          ...resources,
+          ...organizations.map((id) => `${TEST_RESOURCE_PREFIX}${id}`),
+        ];
+        await deleteTestRows(mig, eventIds, organizations, ownResources);
       } finally {
         await Promise.allSettled([prisma.$disconnect(), mig.end()]);
       }
@@ -96,16 +109,18 @@ async function deleteTestRows(
   mig: PgClient,
   eventIds: readonly string[],
   organizations: readonly string[],
+  resources: readonly string[],
 ): Promise<void> {
   // Audit events emit an AuditEventRecorded outbox row whose event id is random, so match by payload.
   await mig.query(
     `DELETE FROM donation.outbox WHERE event_id = ANY($1::uuid[])
-        OR payload->>'aggregateId' IN (SELECT id::text FROM donation.audit_event WHERE resource LIKE $2)`,
-    [eventIds, `${TEST_RESOURCE_PREFIX}%`],
+        OR payload->>'aggregateId' IN (SELECT id::text FROM donation.audit_event WHERE resource = ANY($2::text[]))`,
+    [eventIds, resources],
   );
-  await mig.query(`DELETE FROM donation.audit_event WHERE resource LIKE $1`, [
-    `${TEST_RESOURCE_PREFIX}%`,
-  ]);
+  await mig.query(
+    `DELETE FROM donation.audit_event WHERE resource = ANY($1::text[])`,
+    [resources],
+  );
   await mig.query(
     `DELETE FROM donation.donation_idempotency_record WHERE donor_organization_id = ANY($1::uuid[])`,
     [organizations],

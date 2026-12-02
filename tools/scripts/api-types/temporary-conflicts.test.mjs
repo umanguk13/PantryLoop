@@ -101,11 +101,17 @@ test("no TEMPORARY model conflicts with the generated gateway types", () => {
 
 test("fails with a reconcile message when a generated path or schema for a TEMPORARY model appears", () => {
   const registry = loadRegistry();
-  const withPath = registry.models.find((m) => m.generatedPath);
-  assert.ok(withPath, "registry needs at least one generatedPath entry");
+  // Task 46.1 removed every real generatedPath entry, so the path case uses a synthetic one.
+  const withPath = {
+    file: "p.ts",
+    symbol: "PathFixture",
+    contract: "x openapi.yaml",
+    generatedPath: "/api/v1/fixture-path",
+  };
   const registryWithSchema = {
     models: [
       ...registry.models,
+      withPath,
       {
         file: "f.ts",
         symbol: "Fixture",

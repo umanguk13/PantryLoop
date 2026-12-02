@@ -5,7 +5,7 @@ import {
   parseRuntimeConnection,
 } from "../src/modules/donation/infrastructure/prisma/client.ts";
 
-const base = "postgresql://donation_rt:secret@localhost:5433/pantryloop";
+const base = "postgresql://donation_rt:secret@localhost:5432/pantryloop";
 
 test("accepts the runtime role and strips the Prisma schema parameter", () => {
   const parsed = parseRuntimeConnection(`${base}?schema=donation`);

@@ -15,11 +15,19 @@ const json = {
   "content-type": "application/json",
   "x-correlation-id": "abc-1",
 };
-const fx = (id, method, path, status, body, headers = json) => ({
+const fx = (
   id,
   method,
   path,
-  status: "published",
+  status,
+  body,
+  headers = json,
+  declared = "validated",
+) => ({
+  id,
+  method,
+  path,
+  status: declared,
   source: "test",
   response: { status, headers, body },
 });
@@ -75,14 +83,64 @@ test("mismatching header fails", () => {
 
 test("unpublished endpoint is pending", () => {
   const r = validateFixtures(
-    [fx("me", "GET", "/api/v1/me", 200, { anything: true })],
+    [
+      fx(
+        "list",
+        "GET",
+        "/api/v1/donations",
+        200,
+        { anything: true },
+        json,
+        "pending",
+      ),
+    ],
     doc,
   );
-  assert.deepEqual(r.pending, ["me"]);
+  assert.deepEqual(r.pending, ["list"]);
   assert.equal(r.failures.length, 0);
 });
 
-test("wildcard error fixtures are pending but must match ErrorEnvelope", () => {
+test("published /api/v1/me validates and a body without platformRoles fails", () => {
+  const me = {
+    userId: "u1",
+    provider: "supabase",
+    memberships: [],
+    platformRoles: [],
+    activeOrganizationId: null,
+  };
+  const noStore = { ...json, "cache-control": "no-store" };
+  const ok = validateFixtures(
+    [fx("me", "GET", "/api/v1/me", 200, me, noStore)],
+    doc,
+  );
+  assert.deepEqual(ok.validated, ["me"]);
+  const { platformRoles: _omitted, ...legacy } = me;
+  const bad = validateFixtures(
+    [fx("old", "GET", "/api/v1/me", 200, legacy, noStore)],
+    doc,
+  );
+  assert.match(bad.failures[0].problems[0], /platformRoles/);
+});
+
+test("a declared status that disagrees with the published description fails", () => {
+  const r = validateFixtures(
+    [
+      fx(
+        "stale",
+        "GET",
+        "/api/v1/donations",
+        200,
+        { anything: true },
+        json,
+        "validated",
+      ),
+    ],
+    doc,
+  );
+  assert.match(r.failures[0].problems[0], /declared status "validated"/);
+});
+
+test("wildcard error fixtures are validated against ErrorEnvelope when they match", () => {
   const good = fx("g", "GET", "*", 401, {
     error: { code: "UNAUTHENTICATED", message: "m", correlationId: "c1" },
   });
@@ -90,6 +148,7 @@ test("wildcard error fixtures are pending but must match ErrorEnvelope", () => {
     error: { code: "lower", message: "m", correlationId: "c1" },
   });
   const r = validateFixtures([good, bad], doc);
-  assert.deepEqual(r.pending, ["g"]);
+  assert.deepEqual(r.validated, ["g"]);
+  assert.deepEqual(r.pending, []);
   assert.equal(r.failures[0].id, "b");
 });

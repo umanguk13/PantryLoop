@@ -13,8 +13,24 @@ info:
     Stable error codes: UNAUTHENTICATED (401), TOKEN_EXPIRED (401), FORBIDDEN (403),
     ORGANIZATION_SUSPENDED (403), NOT_FOUND (404), METHOD_NOT_ALLOWED (405), PAYLOAD_TOO_LARGE (413),
     UNSUPPORTED_MEDIA_TYPE (415), VALIDATION_FAILED (400), BAD_REQUEST (400), RATE_LIMITED (429),
-    INTERNAL_ERROR (500), UPSTREAM_UNAVAILABLE (503), AUTH_PROVIDER_UNAVAILABLE (503), UPSTREAM_TIMEOUT (504).
+    INTERNAL_ERROR (500), UPSTREAM_INVALID_RESPONSE (502, proposal until OD-13), UPSTREAM_UNAVAILABLE (503),
+    AUTH_PROVIDER_UNAVAILABLE (503), UPSTREAM_TIMEOUT (504).
     A downstream service may return its own codes, which pass through unchanged.
+
+    Amendment A1 behavior that applies to every route:
+    - Path validation (R42, R43). Before route lookup the Gateway rejects a path with a NUL byte, an
+      invalid percent-encoding, an encoded `/` or `\`, a dot segment (decoded or encoded) or a duplicate
+      slash with 400 BAD_REQUEST. Any spelling of `/internal` and any version other than `/api/v1` gives
+      404 NOT_FOUND. Unreserved characters are decoded once, so one spelling reaches policy and service.
+    - Body size per class (R51). JSON routes use the default limit (`BODY_LIMIT_DEFAULT_BYTES`). Upload
+      routes use their own class limit (`upload-document`, `upload-image`, `upload-evidence`) and are
+      streamed and byte-counted, never parsed. Over the limit gives 413 PAYLOAD_TOO_LARGE. A body is read
+      only after authorization passes.
+    - Downstream 429 (R54). A 429 from a downstream service passes through with its status, error code
+      and `Retry-After` header unchanged. The Gateway's own limiter answers 429 RATE_LIMITED.
+    - Invalid downstream response (R55, proposal until OD-13). When `UPSTREAM_INVALID_RESPONSE_ENABLED`
+      is on, a downstream 5xx whose body is not the error envelope gives 502 UPSTREAM_INVALID_RESPONSE and
+      the body is not forwarded.
 servers:
   - url: /
     description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
@@ -89,6 +105,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MeResponse"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
         "429":
           $ref: "#/components/responses/RateLimited"
         default:
@@ -287,6 +305,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/PingResponse"
+        "400":
+          $ref: "#/components/responses/BadPath"
+        "429":
+          $ref: "#/components/responses/DownstreamRateLimited"
+        "502":
+          $ref: "#/components/responses/UpstreamInvalidResponse"
         default:
           $ref: "#/components/responses/Error"
 components:
@@ -395,6 +419,54 @@ components:
           $ref: "#/components/headers/CorrelationId"
         Retry-After:
           $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    BadPath:
+      description: |
+        Code BAD_REQUEST. The path has a NUL byte, an invalid percent-encoding, an encoded `/` or `\`,
+        a dot segment or a duplicate slash (R43). Returned before route lookup.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    PayloadTooLarge:
+      description: |
+        Code PAYLOAD_TOO_LARGE. The body exceeds the limit of the route's body class (R51): the default
+        JSON limit, or the `upload-document`, `upload-image` or `upload-evidence` class limit. The
+        connection is closed after the answer.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    DownstreamRateLimited:
+      description: |
+        A 429 from the Gateway limiter (code RATE_LIMITED) or from the downstream service, passed through
+        with its status, error code and Retry-After unchanged (R54).
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+        Retry-After:
+          $ref: "#/components/headers/RetryAfter"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    UpstreamInvalidResponse:
+      description: |
+        Proposal until OD-13. Code UPSTREAM_INVALID_RESPONSE. The downstream service answered 5xx with a
+        body that is not the error envelope, and `UPSTREAM_INVALID_RESPONSE_ENABLED` is on (R55). The
+        downstream body is not forwarded.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
       content:
         application/json:
           schema:

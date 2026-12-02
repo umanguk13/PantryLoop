@@ -2,7 +2,7 @@
 
 ## Overview
 
-Status: Proposed, waiting for Product Owner approval of `requirements.md`, `design.md` and this file, and specifically of the open decisions OD-01 to OD-24 in `requirements.md`. No task is complete. Implementation language is TypeScript (Node 24, Express, Zod, Prisma), matching `apps/services/organization-service` and the design, so no language selection is needed.
+Status: The Product Owner approved the current documented OD-01 to OD-24 assumptions and proposals on 2026-12-02. Task completion remains unverified; task 13.2 is still blocked pending acceptance of ADR-0002. Implementation language is TypeScript (Node 24, Express, Zod, Prisma), matching `apps/services/organization-service` and the design, so no language selection is needed.
 
 The plan extends the PL-000 `organization-service` skeleton (health, readiness, metrics, correlation, error envelope, baseline `outbox`, `inbox` and `audit_event`) without changing accepted PL-000 decisions. It uses PL-002 pieces (user-token middleware, service-identity verifier, route policy) that are not finished yet. Tasks that need them are marked BLOCKED and use the existing in-memory test doubles for development until the real pieces land.
 

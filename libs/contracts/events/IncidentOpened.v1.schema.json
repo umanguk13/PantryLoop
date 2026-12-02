@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/IncidentOpened.v1.schema.json",
+  "title": "IncidentOpened v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fulfillmentId", "incidentId", "type", "aggregateVersion"],
+  "properties": {
+    "fulfillmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "incidentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "type": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

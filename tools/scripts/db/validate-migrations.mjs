@@ -21,6 +21,17 @@ const keep = process.argv.includes("--keep");
 const EXPECTED_TABLES = {
   organization:
     "_prisma_migrations,account_status,audit_event,capability_version,consent_record,idempotency_record,inbox,invitation,location,location_private,location_public,membership,membership_history,organization,outbox,platform_role_assignment,private_contact,private_profile,public_profile,service_area,status_history,storefront_designation,verification_case,verification_document",
+  // PL-004 donation domain (migration 20261126000000_donation_domain).
+  donation:
+    "_prisma_migrations,audit_event,donation,donation_hold,donation_idempotency_record,donation_image,donation_location_private,donation_location_public,donation_quantity_history,donation_revision,donation_status_history,donor_declaration,field_provenance,inbox,outbox",
+  // PL-006 matching domain (migrations 20261126000000_matching_domain, 20261127000000_projection_rebuild_state).
+  matching:
+    "_prisma_migrations,audit_event,donation_projection,inbox,ngo_projection,ngo_projection_service_area,outbox,policy_version,projection_rebuild_state",
+  // PL-007 reservation domain (migration 20261126000000_reservation_domain).
+  reservation:
+    "_prisma_migrations,audit_event,consent_record,donation_projection_checkpoint,idempotency_record,inbox,no_show_record,outbox,reservation,status_history",
+  fulfillment:
+    "_prisma_migrations,assignment,audit_event,consent_record,delivery_task,evidence_item,fulfillment,fulfillment_status_history,idempotency_record,inbox,incident,location_access_grant,otp,outbox,pickup_authorization,quantity_adjustment,source_event_checkpoint",
 };
 
 const failures = [];

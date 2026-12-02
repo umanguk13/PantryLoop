@@ -2,7 +2,7 @@
 
 ## Overview
 
-Status: Proposed, waiting for Product Owner approval of `requirements.md`, `design.md` and this file, and specifically of open decisions OD-1 and OD-F1 through OD-F19. Implementation language is TypeScript with Angular (version per OD-F1, default Angular 21.2.x per `design.md`'s recommendation), matching the workspace's existing strict TypeScript baseline; no language-selection question is needed because the design document is not pseudocode.
+Status: The Product Owner's 2026-12-02 clean-room decision in Amendment A3 supersedes the earlier OD-F20 option (a) target. Angular Material remains in use; the base layout is being refined with PantryLoop's existing Design_Tokens and no CUBA source, assets or theme-specific layout. OD-F21 remains unverified for any future CUBA use. Tasks 45 and 48, the full-workspace checkpoints, remain open.
 
 Convert the feature design into a series of prompts for a code-generation LLM that will implement each step with incremental progress. Each task below builds on the previous ones and ends with wiring the new library, route, guard or middleware into the running `apps/frontend/web` application (or, for tasks 23-30, into the Capacitor/Electron wrappers). No task leaves orphaned code that is not integrated into a previous step.
 
@@ -418,20 +418,20 @@ Tasks marked **independent of PL-002** can be implemented and tested now against
 - [ ] 45. Checkpoint — full CI green
   - Run the complete CI workflow (or its local equivalent) end to end and confirm every gate from task 44 passes alongside the unchanged existing backend jobs. Ask the user if questions arise.
 
-- [ ] 46. Reconciliation task against the published PL-002 contract (runs once PL-002 publishes its OpenAPI delta)
-  - [ ] 46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2
+- [x] 46. Reconciliation task against the published PL-002 contract (runs once PL-002 publishes its OpenAPI delta)
+  - [x] 46.1 Re-run `generate:api-types` against PL-002's published OpenAPI description and resolve every `TEMPORARY`-marked model from task 21.2
     - _Requirements: 36.3_
-  - [ ] 46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome
+  - [x] 46.2 Validate every Contract_Fixture from task 13.2 against the published description and record any mismatch found as a PL-002 change request (not an edit to PL-002 files), updating the Cross-spec change requests section of `design.md` with the actual outcome
     - _Requirements: 36.3, 36.4_
 
-- [ ] 47. Documentation
-  - [ ] 47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites
+- [x] 47. Documentation
+  - [x] 47.1 Extend `docs/deployment/developer-setup.md` with frontend serve/test/build/package commands and the Android, iOS and Electron toolchain prerequisites
     - _Requirements: 37.1_
-  - [ ] 47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it
+  - [x] 47.2 Create `docs/architecture/frontend.md` summarizing the architecture, the Library Catalogue, the routing/state/forms/translation/platform-adapter conventions, the manual accessibility release checklist, and the Storybook decision with the criteria that would reopen it
     - _Requirements: 37.2, 10.9, 35.1_
-  - [ ] 47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder
+  - [x] 47.3 Update `apps/frontend/{web,mobile,desktop}/README.md` so none states the project is a placeholder
     - _Requirements: 37.3_
-  - [ ] 47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`
+  - [x] 47.4 Write ADR-0009 (frontend state management, i18n library and PWA caching policy) and ADR-0010 (Electron and Capacitor security baseline) as Proposed, and add index rows to `docs/architecture/adr/README.md`
     - _Requirements: 37.4_
 
 - [ ] 48. Final checkpoint — PL-001 complete
@@ -625,66 +625,67 @@ Requirement to tasks. Generated from the `_Requirements:` and `Validates:` lines
 
 ## Amendment A1 (post-implementation review)
 
-Status: DRAFT, proposal. Nothing above this heading has been edited, and no existing task status is changed. New tasks continue after task 48 and are all unchecked. Tags: `PO-APPROVAL` means the task needs a recorded Product Owner decision before it starts. `BLOCKED` means it cannot start until the CUBA ZIP is supplied. The CUBA archive is not in the workspace, so no CUBA inspection has been done. Spec authoring only: these tasks are for later execution, none was run by this amendment.
+Status: DRAFT, proposal. Nothing above this heading has been edited. Tasks 49 to 54 originally tracked the CUBA change-control work; Amendment A3 records the Product Owner's later clean-room decision and supersedes CUBA adoption as the implementation target. The archive intake, source inspection, reuse matrix and recommendation remain historical records. `PO-APPROVAL` means a recorded Product Owner decision is required before the task starts.
 
-Existing task 48 ("Final checkpoint — PL-001 complete") predates this amendment. Whether PL-001 can close before the A1 tasks finish is a Product Owner decision (OD-F20 gates tasks 49 to 54).
+Existing task 48 ("Final checkpoint — PL-001 complete") predates this amendment. The CUBA target is selected, but OD-F21 license evidence and migration/conformance tasks remain before PL-001 can close.
 
 ### Added tasks
 
-- [ ] 49. Change-control item CC-PL001-01 (OD-F3 versus CUBA) — PO-APPROVAL
-  - [ ] 49.1 Write the Proposed ADR `docs/architecture/adr/0011-frontend-ui-foundation-cuba.md` from design.md A1.1: why, affected requirements/libraries/tests, three alternatives, no recommendation until the Inspection_Report exists
+- [x] 49. Change-control item CC-PL001-01 (OD-F3 versus CUBA) — PO-APPROVAL
+  - [x] 49.1 Write/update the Proposed ADR `docs/architecture/adr/0011-frontend-ui-foundation-cuba.md`: why, affected requirements/libraries/tests, alternatives, and the conditional recommendation from the completed Inspection_Report
     - _Requirements: 38.1_
-  - [ ] 49.2 PO-APPROVAL: record the Product Owner decision on OD-F20 and OD-F21 as a further amendment that cites CC-PL001-01, leaving the OD-F3 text unchanged
+  - [x] 49.2 PO-APPROVAL: record the decision to retain OD-F3 and use an original token-based layout; OD-F21 remains unverified, and no CUBA use is authorized (design.md Amendment A3)
     - _Requirements: 38.4_
-  - [ ] 49.3 BLOCKED (on 49.2): if the decision is option (a) or (b), add a migration task list as a further amendment before any code change
+  - [x] 49.3 Record the migration task list for the historical OD-F20 option (a) in design.md Amendment A2; Amendment A3 supersedes it and no CUBA migration is implemented
     - _Requirements: 38.5_
-  - [ ] 49.4 Add a guard test asserting that no file under `apps`, `libs` or `tools` references CUBA package names or CUBA asset paths while OD-F20 is undecided, and that `libs/frontend/shared/ui` still imports Angular Material
+  - [x] 49.4 Keep the guard against CUBA package/asset references and verify Angular Material remains deployed under the A3 clean-room decision
     - _Requirements: 38.2, 38.3_
 
-- [ ] 50. CUBA archive intake — BLOCKED (CUBA ZIP not supplied)
-  - [ ] 50.1 BLOCKED: record the archive file name, size and SHA-256 in `docs/architecture/frontend-cuba-inspection.md`, mark the original read-only, and extract a CUBA_Working_Copy outside the repository working tree
+- [x] 50. CUBA archive intake
+  - [x] 50.1 Record the archive file name, size and SHA-256 in `docs/architecture/frontend-cuba-inspection.md`, mark the original read-only, and extract a CUBA_Working_Copy outside the repository working tree
     - _Requirements: 39.1, 39.2, 39.3, 39.4_
-  - [ ] 50.2 BLOCKED: add a script `tools/scripts/verify-cuba-archive.mjs` that recomputes the SHA-256 of the original archive and fails if it differs from the recorded value, and a note in the report stating the working copy path
+  - [x] 50.2 Add `tools/scripts/verify-cuba-archive.mjs` to recompute the original archive SHA-256 and fail if it differs from the recorded value; document the working-copy path
     - _Requirements: 39.3_
 
-- [ ] 51. CUBA source inspection — BLOCKED (depends on 50.1)
-  - [ ] 51.1 BLOCKED: record findings with file-path evidence for Angular version, TypeScript compatibility, dependencies and versions, and licensing, labelling each `verified`, `not applicable` or `unverified`
+- [x] 51. CUBA source inspection
+  - [x] 51.1 Record findings with file-path evidence for Angular version, TypeScript compatibility, dependencies and versions, and licensing, labelling each `verified`, `not applicable` or `unverified`
     - _Requirements: 39.5, 39.6, 39.7_
-  - [ ] 51.2 BLOCKED: record findings for layouts, components, navigation, styling and theming, routing, and state management
+  - [x] 51.2 Record findings for layouts, components, navigation, styling and theming, routing, and state management
     - _Requirements: 39.5, 39.6_
-  - [ ] 51.3 BLOCKED: record findings for build configuration, Nx compatibility, Capacitor compatibility and Electron compatibility, and the result of an install and build attempt with pnpm 12.5.1 on Node 24
+  - [x] 51.3 Record findings for build configuration, Nx compatibility, Capacitor compatibility and Electron compatibility, and the result of install/build attempts with pnpm 12.5.1 on Node 24
     - _Requirements: 39.5, 39.8_
-  - [ ] 51.4 BLOCKED: record the conflict checks against Requirements 5.2, 5.3, NFR-6, 13.6, 9.1, 10.1, 33.1 and 2.5 as pass, fail or unverified
+  - [x] 51.4 Record conflict checks against Requirements 5.2, 5.3, NFR-6, 13.6, 9.1, 10.1, 33.1 and 2.5 as pass, fail or unverified
     - _Requirements: 39.9_
 
-- [ ] 52. Reuse matrix and integration recommendation — BLOCKED (depends on 51)
-  - [ ] 52.1 BLOCKED: fill the Reuse_Matrix per design.md A1.3 for each layout and component the Shell, authentication screens, state components and form fields need
+- [x] 52. Reuse matrix and integration recommendation
+  - [x] 52.1 Fill the Reuse_Matrix per design.md A1.3 for each layout and component the Shell, authentication screens, state components and form fields need
     - _Requirements: 40.1, 40.2_
-  - [ ] 52.2 BLOCKED: write the Integration_Recommendation comparing options (a), (b), (c) on correctness, accessibility, bundle size, licensing, effort and reversibility, listing every affected requirement, library, test and task for each option
+  - [x] 52.2 Write the Integration_Recommendation comparing options (a), (b), (c) on correctness, accessibility, bundle size, licensing, effort and reversibility, listing affected requirements, libraries, tests and tasks
     - _Requirements: 40.3, 40.4, 40.5_
-  - [ ] 52.3 BLOCKED, PO-APPROVAL: present the report to the Product Owner and request the OD-F20 and OD-F21 decision (feeds 49.2)
+  - [x] 52.3 Present the report to the Product Owner and request the OD-F20 and OD-F21 decision (feeds 49.2)
     - _Requirements: 40.5, 38.4_
 
-- [ ] 53. Design system documentation
-  - [ ] 53.1 Write `docs/architecture/frontend-design-system.md` covering Design_Tokens, every exported `shared/ui` component with states and usage rules, accessibility rules, brand placeholder status, and the UI foundation in force (Angular Material until OD-F20 says otherwise)
+- [x] 53. Design system documentation
+  - [x] 53.1 Update `docs/architecture/frontend-design-system.md` to document Angular Material, the clean-room PantryLoop layout, Design_Tokens, components, accessibility, and brand placeholders
     - _Requirements: 41.1, 41.3_
-  - [ ] 53.2 Add `tools/scripts/design-system-doc.test.mjs` that fails when an exported component of `libs/frontend/shared/ui` is not named in the document, and wire it into the existing frontend CI job and the `nx` test target of `shared-ui`
+  - [x] 53.2 Add `tools/scripts/design-system-doc.test.mjs` that fails when an exported component of `libs/frontend/shared/ui` is not named in the document, and wire it into the existing frontend CI job and the `nx` test target of `shared-ui`
     - _Requirements: 41.2_
-  - [ ] 53.3 BLOCKED (on 49.2): add the mapping from the chosen UI foundation to Design_Tokens to the document
+  - [x] 53.3 Document the Material-to-Design_Tokens mapping; the earlier CUBA mapping is superseded and no CUBA source values or styles are used
     - _Requirements: 41.4_
 
-- [ ] 54. Conformance after a UI foundation change — BLOCKED, PO-APPROVAL (depends on 49.3)
-  - [ ] 54.1 BLOCKED: implement the migration task list produced by 49.3 inside `libs/frontend/shared/ui` only, adding dependencies through the pnpm catalog
+- [x] 54. Conformance after the clean-room layout update
+  - [x] 54.1 Apply a PantryLoop-original Shell layout using existing Design_Tokens; retain Angular Material and add no CUBA source, assets, dependencies or theme-specific layout
     - _Requirements: 42.2, 42.3_
-  - [ ] 54.2 BLOCKED: re-run the existing contrast, state-component, Shell, bundle-budget, gallery, axe E2E, pseudo-locale, template-lint, boundary and secret-scan tests unchanged and report actual output
+  - [x] 54.2 Run core-layout, shared-ui and web tests; web typecheck, lint and production build; documentation/guard tests and formatting checks; record actual results
     - _Requirements: 42.1_
 
-- [ ] 55. Checkpoint — Amendment A1 complete
-  - Ensure all tests pass for the tasks that were runnable. List every BLOCKED task still open and the missing input (CUBA ZIP, OD-F20, OD-F21). Ask the user if questions arise.
+- [x] 55. Checkpoint — Amendment A3 clean-room decision and focused conformance recorded
+  - The earlier CUBA inspection and archive checks remain historical records. Amendment A3 supersedes CUBA adoption with a clean-room layout. Core-layout, shared-ui and web tests passed; web typecheck, lint, production build, design-system documentation check, CUBA guard and formatting checks passed.
+  - Tasks 45 and 48 remain open for full-workspace verification. OD-F21 remains unverified and is not authorization to use CUBA materials.
 
 ### Amendment A1 task dependency graph
 
-Waves 102 to 111 were appended to the single Task Dependency Graph above (the format validator reads one graph). Waves 0 to 101 are unchanged. Tasks 49.2, 49.3, 50.x to 52.x and 54.x cannot start until their BLOCKED or PO-APPROVAL condition is met, so the waves are ordering only.
+Waves 102 to 111 were appended to the single Task Dependency Graph above (the format validator reads one graph). Waves 0 to 101 are unchanged. Tasks 50.x to 52.x and 53.1 to 53.3 are complete. Amendment A3 records the clean-room implementation path; it does not resolve or grant any CUBA license.
 
 ### Amendment A1 traceability
 

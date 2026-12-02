@@ -59,7 +59,7 @@ def _connect(role: str, password_var: str) -> psycopg.Connection[tuple[object, .
         pytest.skip(f"{password_var} is not set in the environment or .env")
     return psycopg.connect(
         host=_setting("POSTGRES_HOST", "127.0.0.1"),
-        port=int(_setting("POSTGRES_PORT", "5433") or "5433"),
+        port=int(_setting("POSTGRES_PORT", "5432") or "5432"),
         dbname=_setting("POSTGRES_DB", "pantryloop"),
         user=role,
         password=password,
@@ -131,7 +131,7 @@ async def database(_db_ready: None) -> AsyncIterator[Database]:
     assert password  # _db_ready already skipped when AI_MIG_PASSWORD is missing
     dsn = make_conninfo(
         host=_setting("POSTGRES_HOST", "127.0.0.1"),
-        port=int(_setting("POSTGRES_PORT", "5433") or "5433"),
+        port=int(_setting("POSTGRES_PORT", "5432") or "5432"),
         dbname=_setting("POSTGRES_DB", "pantryloop"),
         user="ai_rt",
         password=password,

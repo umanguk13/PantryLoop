@@ -1,6 +1,6 @@
 # Design Document: PL-008 Fulfillment and Delivery
 
-Status: Proposed, waiting for Product Owner approval of `requirements.md`, this file and `tasks.md`, and specifically of OD-01 through OD-16 in `requirements.md`. Depends on PL-000 (`apps/services/fulfillment-service` skeleton), PL-002 (user-token middleware, `JwtServiceIdentityVerifier`, route policy, rate-limit classes, Gateway routing for the two Disclosure routes), PL-003 (delivered: membership check, owner-side private-location read blocked until ADR-0002 Accepted), PL-004 and PL-007 (not yet delivered: Donation snapshot/private-location, Reservation events/snapshot) through stubbed contract doubles. ADR-0002 must be Accepted before the real owner-side private-location routes are called; until then `Stub*Client` doubles stand in. Items marked (proposal) are not yet Product Owner decisions.
+Status: Safe-path implementation authorized by the Product Owner on 2026-12-02, including proposed contract additions, without supplying business policy values or accepting ADR-0002. Depends on PL-000 (service skeleton), PL-002 (authentication and Gateway routing), PL-003 (membership), PL-004 (Donation) and PL-007 (Reservation). The original design used doubles for undelivered upstream contracts; implementations now exist in those services and each required contract must be verified before wiring it. ADR-0002 must still be Accepted before real owner-side private-location routes are called; until then contract doubles stand in for disclosure. Other open decisions retain their documented safe behavior.
 
 ## Overview
 
@@ -11,6 +11,21 @@ PL-008 turns the `fulfillment-service` skeleton into the system that converts an
 3. **Every policy-dependent behavior fails closed**, except evidence, which is explicitly disabled (not merely blocked) until the Product Owner defines its rules (OD-06), because gating a transition on an undefined evidence rule would invent the rule.
 
 ## Architecture
+
+### Implemented layout and contract clarifications
+
+- Related commands share the typed `application/fulfillment-service.ts`, rather than one forwarding file per action. Event application, scoped reads and live disclosure live in `consume-events.ts`, `read-fulfillment.ts` and `disclose-location.ts`. Scope-bound child repositories share `infrastructure/prisma/scoped-repositories.ts`; transaction-bound audit, outbox and idempotency writers are reused throughout. The component responsibilities below are unchanged.
+- Inbox effects and source checkpoints commit together. Acceptance and pickup authorization are independent reservation facts, so either arrival order works. Cancellation prevents later resurrection. Versioned source events verify their producer and aggregate identity; unversioned membership events use their occurrence time and a separate organization/user checkpoint.
+- Claim accepts an optional `partnerOrgId`; a delivery administrator with multiple eligible organizations must select one explicitly. Concurrent mutations retain an expected aggregate version and the database still enforces a single current assignment.
+- History uses `(occurredAt, aggregateVersion, id)` ordering and version-bearing cursors, preserving the complete sequence even when several transitions share a timestamp.
+- OTP issuance returns the plaintext once. Idempotent issuance replay returns only issuance metadata, never a stored plaintext code. Failed verification attempts commit before returning their error, so transaction rollback cannot bypass lockout. Only explicitly configured `NUMERIC_6` is supported; its TTL and attempt policy have no business defaults.
+- FR-082 incident termination applies to every mode-valid non-completed/non-cancelled stage, including early incidents, failed pickup and held receipt. It cannot erase an already completed impact. Resolving another incident on an already cancelled fulfillment adds no duplicate cancellation.
+- Consent recording alone creates no grant. FR-091's only grant triggers remain designation/replacement, operator acceptance and partner pickup; consent must exist when the relevant delivery trigger runs.
+- A nonparty disclosure denial audits the requested identifier without discovering another tenant's fulfillment. Party denials associate their grant where available and count repeated denials transactionally. Neither audit events nor their emitted notifications contain an address or OTP.
+- `materialDiscrepancyThreshold`, when supplied, is compared in the donation's declared quantity units. No threshold or other undecided business value is supplied by the implementation.
+- Production owner clients use real scoped service identities for delivered snapshots and membership contracts. Pickup disclosure stays disabled pending ADR-0002; drop-off additionally requires an authoritative Organization location identifier. Authorized disclosure acceptance tests use owner doubles, never a successful production fallback.
+
+See [testing.md](./testing.md) for executable acceptance and optional-property coverage. This backend implementation does not add frontend fulfillment screens.
 
 ### Position in the system
 
@@ -540,6 +555,16 @@ model IdempotencyRecord {
 `Outbox`, `Inbox` and `AuditEvent` are the existing PL-000 baseline models, not redefined here. Database roles stay `fulfillment_rt` (DML on schema `fulfillment`, no DDL; SELECT/INSERT only on `audit_event`, `fulfillment_status_history`, `consent_record`, `quantity_adjustment` per SEC-005) and `fulfillment_mig` (DDL on schema `fulfillment` only). `incident` keeps ordinary UPDATE rights for its resolution fields, the same deliberate asymmetry PL-007 applies to `no_show_record`: the fact that an incident was opened, by whom and why, is never rewritten; only its resolution sub-state is mutable. `database/fulfillment/bootstrap.sql` needs the per-table privilege trim already applied in PL-000, extended to the four append-only tables above.
 
 ### Policy configuration (fails closed when unset; evidence is disabled, not failed, per FR-072)
+
+Implementation clarifications (2026-12-02): the disclosure context also carries the requested purpose,
+grant purpose and authorized user, active-account and role checks so that a grant cannot be reused by
+another user or for another custody stage. Non-party requests are still mapped to `NOT_FOUND` by the
+application layer before this pure function is called. The schema persists `donationPaused` separately
+from the derived Hold, binds each OTP to its authorized user, records the incident resolution reason,
+and ties a grant's consent to the same fulfillment through a composite foreign key. These additions
+preserve the existing requirements rather than adding new policy. The completion-event unique index
+uses the nested payload of the complete event envelope stored in `outbox.payload`, consistent with the
+existing services' outbox format.
 
 ```ts
 interface FulfillmentPolicyConfig {

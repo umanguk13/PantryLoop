@@ -15,3 +15,4 @@ A decision that changes a LOCKED blueprint item follows the change-control rule 
 | 0008 | Frontend session model and token storage                                | Proposed                                                           | PL-001/PL-002 package    |
 | 0009 | Frontend state management, i18n library and PWA caching policy          | Proposed                                                           | PL-001 package           |
 | 0010 | Electron and Capacitor security baseline                                | Proposed                                                           | PL-001 package           |
+| 0011 | Frontend UI foundation: Angular Material or CUBA theme (OD-F20)         | Proposed (no recommendation until Inspection_Report exists)        | PL-001 amendment A1      |

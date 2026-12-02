@@ -2,7 +2,8 @@
  * Mock gateway request handlers (Requirement 36.1). Transport-agnostic: a test adapter
  * (fetch stub, Angular HttpTestingController, Playwright route) calls `handle` and relays
  * the returned response. Behaviour follows the integration contract sections 1, 6, 7, 8
- * and 13.1. Every route is PENDING until PL-002 publishes it in openapi.yaml.
+ * and 13.1. Every route is published in apps/api-gateway/openapi.yaml; its fixtures are validated by
+ * `pnpm validate:fixtures`.
  */
 import {
   ERROR_FIXTURES,

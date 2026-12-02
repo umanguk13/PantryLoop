@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/ReservationCancelled.v1.schema.json",
+  "title": "ReservationCancelled v1 payload",
+  "description": "Produced by reservation-service when a reservation is cancelled, denied by the donor or recorded as a no-show.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "reservationId",
+    "donationId",
+    "ngoOrganizationId",
+    "donorOrganizationId",
+    "cancelledBy",
+    "noShow",
+    "aggregateVersion"
+  ],
+  "properties": {
+    "reservationId": { "type": "string", "format": "uuid" },
+    "donationId": { "type": "string", "format": "uuid" },
+    "ngoOrganizationId": { "type": "string", "format": "uuid" },
+    "donorOrganizationId": { "type": "string", "format": "uuid" },
+    "cancelledBy": { "type": "string", "enum": ["NGO", "DONOR", "SYSTEM"] },
+    "noShow": { "type": "boolean" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 }
+  }
+}

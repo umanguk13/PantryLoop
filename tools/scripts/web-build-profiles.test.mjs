@@ -276,6 +276,7 @@ describe("web bundle budgets and lazy loading", { timeout: 900_000 }, () => {
           "production",
           `--outputPath=${out}`,
           "--skip-nx-cache",
+          "--outputStyle=static",
         ],
         { cwd: root, encoding: "utf8", shell: true },
       );

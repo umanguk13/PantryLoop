@@ -12,7 +12,7 @@ import type {
   MetricsRegistry,
 } from "@pantryloop/backend-common";
 import express from "express";
-import type { Express } from "express";
+import type { Express, Router } from "express";
 import type { ServiceConfig } from "./config/config.ts";
 
 export interface AppDependencies {
@@ -20,6 +20,8 @@ export interface AppDependencies {
   readonly logger: Logger;
   readonly metrics: MetricsRegistry;
   readonly checks: readonly DependencyCheck[];
+  /** Fully composed reservation API routers. Tests may omit them to exercise the operational shell. */
+  readonly domainRouters?: readonly Router[];
   /** True once shutdown started, so /ready fails and the load balancer drains traffic. */
   readonly isShuttingDown: () => boolean;
   readonly checkTimeoutMs?: number;
@@ -42,7 +44,7 @@ export function createApp(deps: AppDependencies): Express {
     }),
   );
   app.use(createMetricsRouter(metrics, { enabled: config.METRICS_ENABLED }));
-  // Domain routers mount here under /api/v1 and /internal/v1.
+  for (const router of deps.domainRouters ?? []) app.use(router);
   app.use(notFoundHandler());
   app.use(errorHandler(logger));
   return app;

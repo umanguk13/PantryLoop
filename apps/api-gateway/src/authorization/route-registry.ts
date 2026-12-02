@@ -99,6 +99,7 @@ const row = (r: Row): readonly RouteEntry[] =>
   );
 
 const ORG = "/api/v1/organizations";
+const VC = "/api/v1/verification-cases";
 const DON = "/api/v1/donations";
 const RES = "/api/v1/reservations";
 const FUL = "/api/v1/fulfillments";
@@ -138,6 +139,14 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = Object.freeze([
     routes: [["ALL", `${ORG}/**`]],
     access: ANY_AUTH,
   }),
+  // Admin-side verification paths sit outside `/organizations` (PL-003 CR-4, OD-18 approved
+  // 2026-12-01). Same row id as the organization catch-all, Platform_Admin only.
+  ...row({
+    id: "RT-04",
+    owner: "organization-service",
+    routes: [["ALL", `${VC}/**`]],
+    access: PLATFORM_ADMIN,
+  }),
   ...row({
     id: "RT-05",
     owner: "organization-service",
@@ -145,38 +154,61 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = Object.freeze([
     access: ANY_AUTH,
     rate: "sensitive",
   }),
-  // RT-06: candidate `sensitive`, kept `general` until PL-003 confirms (C-16).
+  // RT-06: `sensitive` confirmed by PL-003 CR-3 (C-16).
   ...row({
     id: "RT-06",
     owner: "organization-service",
     routes: [[["POST"], `${ORG}/{id}/invitations`]],
     access: ANY_AUTH,
+    rate: "sensitive",
   }),
-  // RT-07: candidate `sensitive`, kept `general` until PL-003 confirms (C-16).
+  // RT-07: `sensitive` confirmed by PL-003 CR-3 (C-16).
   ...row({
     id: "RT-07",
     owner: "organization-service",
     routes: [[["POST"], `${ORG}/{id}/verification-cases/{caseId}/documents`]],
     access: ANY_AUTH,
+    rate: "sensitive",
     body: "upload-document",
     timeout: "upload",
+  }),
+  // RT-08: paths corrected to the implemented ones (PL-003 CR-5).
+  ...row({
+    id: "RT-08",
+    owner: "organization-service",
+    routes: [
+      [
+        ["GET"],
+        `${ORG}/{id}/verification-cases/{caseId}/documents/{documentId}/access`,
+      ],
+    ],
+    access: ANY_AUTH,
+    rate: "sensitive",
   }),
   ...row({
     id: "RT-08",
     owner: "organization-service",
-    routes: [[["GET"], `${ORG}/{id}/documents/{documentId}/access`]],
-    access: ANY_AUTH,
+    routes: [[["GET"], `${VC}/{caseId}/documents/{documentId}/access`]],
+    access: PLATFORM_ADMIN,
     rate: "sensitive",
   }),
-  // RT-09: candidate `sensitive`, kept `general` until PL-003 confirms (C-16).
+  // RT-09: `sensitive` confirmed by PL-003 CR-3 (C-16). Private-contact path corrected (CR-5).
   ...row({
     id: "RT-09",
     owner: "organization-service",
     routes: [
       [["GET"], `${ORG}/{id}/contacts`],
-      [["GET"], `${ORG}/verification-cases/{caseId}/private-contacts`],
+      [["GET"], `${ORG}/{id}/locations/{locationId}/private`],
     ],
     access: ANY_AUTH,
+    rate: "sensitive",
+  }),
+  ...row({
+    id: "RT-09",
+    owner: "organization-service",
+    routes: [[["GET"], `${VC}/{caseId}/private-contacts`]],
+    access: PLATFORM_ADMIN,
+    rate: "sensitive",
   }),
 
   // Donation.
@@ -284,7 +316,11 @@ export const ROUTE_REGISTRY: readonly RouteEntry[] = Object.freeze([
   ...row({
     id: "RT-23",
     owner: "fulfillment-service",
-    routes: [[["POST"], `${FUL}/{id}/otp`]],
+    routes: [
+      [["POST"], `${FUL}/{id}/otp`],
+      [["POST"], `${FUL}/{id}/pickup-confirmation`],
+      [["POST"], `${DT}/{id}/deliver`],
+    ],
     access: rolesOf(D_STAR, N_STAR, L_STAR, PA),
     rate: "sensitive",
   }),

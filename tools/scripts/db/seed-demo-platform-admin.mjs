@@ -27,7 +27,7 @@ export function seedRefusal(env, databaseUrl) {
   for (const name of ["NODE_ENV", "APP_ENV", "ENVIRONMENT"]) {
     const value = (env[name] ?? "").trim().toLowerCase();
     if (value === "production" || value === "prod") {
-      return `refusing to run: ${name} is ${value}. The demo Platform_Admin seed is local/demo only (OD-07).`;
+      return `refusing to run: ${name} is ${value}. Demo role seeds are local/demo only.`;
     }
   }
   if (env.PANTRYLOOP_ALLOW_DEMO_SEED !== "1") {
@@ -78,7 +78,9 @@ async function main() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    console.error(`demo seed failed: ${error instanceof Error ? error.message : "unknown error"}`);
+    console.error(
+      `demo seed failed: ${error instanceof Error ? error.message : "unknown error"}`,
+    );
     process.exit(1);
   });
 }

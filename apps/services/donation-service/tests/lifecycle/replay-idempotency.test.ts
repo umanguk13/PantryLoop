@@ -46,7 +46,7 @@ before(async () => {
     PORT: "3002",
     NODE_ENV: "test",
     LOG_LEVEL: "silent",
-    DONATION_DATABASE_URL: `postgresql://donation_rt:${encodeURIComponent(password)}@127.0.0.1:${process.env["POSTGRES_PORT"] ?? "5433"}/${process.env["POSTGRES_DB"] ?? "pantryloop"}?schema=donation`,
+    DONATION_DATABASE_URL: `postgresql://donation_rt:${encodeURIComponent(password)}@127.0.0.1:${process.env["POSTGRES_PORT"] ?? "5432"}/${process.env["POSTGRES_DB"] ?? "pantryloop"}?schema=donation`,
     DONATION_CATEGORY_CATALOG: "COOKED",
     DONATION_DECLARATION_POLICY_VERSION: DECLARATION,
     DONATION_PUBLIC_COORDINATE_PRECISION_METERS: "500",

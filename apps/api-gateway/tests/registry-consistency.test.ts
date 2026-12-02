@@ -62,6 +62,8 @@ const OWNERSHIP: Readonly<Record<string, string>> = {
   me: "gateway",
   auth: "gateway",
   organizations: "organization-service",
+  // Admin-side verification review paths (PL-003 CR-4).
+  "verification-cases": "organization-service",
   memberships: "organization-service",
   verifications: "organization-service",
   "service-areas": "organization-service",

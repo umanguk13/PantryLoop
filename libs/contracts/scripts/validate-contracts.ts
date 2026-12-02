@@ -54,6 +54,25 @@ const REQUIRED_EVENT_SCHEMAS = [
   "OrganizationServiceAreaChanged",
   "MembershipChanged",
   "AuditEventRecorded",
+  // reservation-service (PL-007 EVT-002, EVT-003, EVT-005, EVT-006)
+  "DonationReserved",
+  "ReservationAccepted",
+  "ReservationExpired",
+  "ReservationCancelled",
+  "PickupDetailsAuthorized",
+  // fulfillment-service (PL-008 EVT-003)
+  "DeliveryTaskCreated",
+  "DeliveryTaskAssigned",
+  "DeliveryTaskReassigned",
+  "FulfillmentPickedUp",
+  "FulfillmentDelivered",
+  "RecipientReceiptConfirmed",
+  "DonationCompleted",
+  "QuantityDiscrepancyReported",
+  "VerifiedQuantityCorrected",
+  "IncidentOpened",
+  "IncidentResolved",
+  "PickupDetailsRevoked",
 ];
 for (const name of REQUIRED_EVENT_SCHEMAS) {
   if (!existsSync(join(eventsDir, `${name}.v1.schema.json`)))

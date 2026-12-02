@@ -33,7 +33,17 @@ from app.schemas.suggestion import (
 )
 from tests.integration.test_repository import make_record
 
-pytestmark = pytest.mark.integration
+pytestmark = [
+    pytest.mark.integration,
+    # Hypothesis compares the global `random` state before and after each draw. Draws here run on
+    # a worker thread while the asyncio loop thread runs database work, which can advance the
+    # shared global `random` state. The strategies themselves use no `random`, so this one
+    # deprecation check is a cross-thread false positive and is not treated as an error.
+    pytest.mark.filterwarnings(
+        "ignore:Do not use the `random` module inside strategies"
+        ":hypothesis.errors.HypothesisDeprecationWarning"
+    ),
+]
 
 T = TypeVar("T")
 

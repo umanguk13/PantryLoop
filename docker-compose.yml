@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-local-dev-only-change-me}
       POSTGRES_DB: ${POSTGRES_DB:-pantryloop}
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       # Bootstrap SQL (roles, schemas, grants). Not an init-dir script: those run only on a fresh volume

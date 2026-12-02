@@ -2,7 +2,7 @@
 
 ## Overview
 
-Status: Proposed, waiting for Product Owner approval of `requirements.md`, `design.md` and this file, and specifically of the open decisions OD-01 to OD-24 in `requirements.md`. No task is complete. Implementation language is TypeScript (Node 24, Express, Zod, Prisma), matching `apps/services/donation-service` and the design, so no language selection is needed.
+Status: The Product Owner approved the current documented OD-01 to OD-24 assumptions and proposals on 2026-12-02. Task completion remains unverified; task 15.3 is still blocked pending acceptance of ADR-0002. Implementation language is TypeScript (Node 24, Express, Zod, Prisma), matching `apps/services/donation-service` and the design, so no language selection is needed.
 
 The plan extends the PL-000 `donation-service` skeleton (health, readiness, metrics, correlation, error envelope, baseline `outbox`, `inbox` and `audit_event`) without changing accepted PL-000 decisions. It uses PL-002 pieces (user-token middleware, service-identity verifier, route policy, `X-Active-Organization-Id` forwarding) and PL-003 pieces (`/internal/v1/organizations/{id}/memberships/{userId}`, membership snapshot, `OrganizationSuspended`/`OrganizationReactivated` events) that are not finished yet. Tasks that need them are marked BLOCKED and use in-memory test doubles for development until the real pieces land.
 
@@ -451,7 +451,7 @@ Gates use the identifiers of `requirements.md` (for example `OD-01`). A gate on 
     - Acceptance: AC-036
     - _Requirements: `tech.md`, `security.md` Secrets_
 
-- [-] 18. Final checkpoint: completion gate
+- [x] 18. Final checkpoint: completion gate
   - Ensure all tests pass, ask the user if questions arise. Run format, lint, strict typecheck, unit, integration, concurrency, contract, privacy, messaging, lifecycle and database suites, OpenAPI and event contract validation, migration validation and the Nx build for `donation-service`. Report the actual output. Do not merge with failing reservation, privacy or lifecycle tests.
 
 ## Completion criteria

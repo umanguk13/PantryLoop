@@ -29,5 +29,5 @@ SELECT pl_admin.enforce_audit_append_only();
 docker compose up -d --wait
 pnpm db:bootstrap
 # as ai_mig, with search_path or schema-qualified names (the file is schema-qualified):
-psql "postgresql://ai_mig:<AI_MIG_PASSWORD>@localhost:5433/pantryloop" -f services/ai-intelligence-service/migrations/0001_ai_analysis_record.sql
+psql "postgresql://ai_mig:<AI_MIG_PASSWORD>@localhost:5432/pantryloop" -f services/ai-intelligence-service/migrations/0001_ai_analysis_record.sql
 ```

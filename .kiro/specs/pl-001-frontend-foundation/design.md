@@ -368,6 +368,11 @@ Status after the PL-001 / PL-002 cross-review: items 1 to 6 were applied to the 
 
 None of these block starting PL-001 implementation.
 
+**Task 46 outcome (reconciliation against the published PL-002 description).** PL-002 publishes `/api/v1/me`, `/api/v1/me/active-organization` and `/api/v1/auth/{session,refresh,logout}` in `apps/api-gateway/openapi.yaml`, together with the shared parameters, the error envelope and the Amendment A1 responses.
+- 46.1: `pnpm generate:api-types` regenerated `libs/frontend/core/api/src/generated/gateway.ts`. Twelve of the thirteen `TEMPORARY` markers were resolved and their registry entries removed from `tools/scripts/api-types/temporary-models.json`. `shared/models` and `core/auth` may not import `core/api`, and `shared/testing` may not either (that would be a project cycle). Their types therefore stay as hand-written shapes, and `libs/frontend/core/api/src/gateway-contract.test.ts` and `libs/frontend/core/auth/src/gateway-contract.test.ts` check them against the generated types at typecheck time. Runtime parsers are unchanged. One marker remains: `WirePage` in `core/api/src/page-adapter.ts`. The gateway publishes a generic `Page` schema but no list endpoint, so the first list endpoint resolves it.
+- 46.2: `pnpm validate:fixtures` reported 5 validated, 13 pending and 3 failed before correction, and 21 validated, 0 pending and 0 failed after. The three failures were the `/me*` fixtures, which lacked `platformRoles` (Amendment A1). `validate-fixtures.mjs` now also fails when a fixture's declared `status` disagrees with the result, and counts error-envelope fixtures that match the published `ErrorEnvelope` as validated.
+- Change requests: `docs/api/pl-002-change-requests-from-pl-001.md`. CR-1: body-mode logout, where the client sends `{ refreshToken }` and the gateway requires an empty body. CR-2: enumerate the stable error codes. CR-3: `format: date-time` on `expiresAt`. Items 1 to 6 above need no further change request. Open on the PL-001 side: `RequestContext` does not carry `platformRoles`, so a platform-admin-only caller is not recognized from `/api/v1/me`.
+
 ## Open decisions
 
 In addition to the Product-Owner-facing table in `requirements.md`, this section gives the trade-offs behind the recommended defaults, so implementation can proceed without waiting.
@@ -423,7 +428,7 @@ In addition to the Product-Owner-facing table in `requirements.md`, this section
 
 ## Amendment A1 (post-implementation review)
 
-Status: DRAFT, proposal. Nothing above this heading has been edited. This amendment responds to the Product Owner's brief that makes the CUBA Angular Theme the mandatory primary UI foundation. The CUBA archive is not in the workspace (searched), so nothing here describes CUBA's contents. Open questions are marked "to verify". Requirements are in `requirements.md`, Amendment A1 (Requirements 38 to 42). Locked and unchanged: pnpm 12.5.1, Node 24, Angular 21.2.x, TypeScript 5.9.x.
+Status: DRAFT, proposal. Nothing above this heading has been edited. This amendment responds to the Product Owner's brief that makes the CUBA Angular Theme the mandatory primary UI foundation. The archive was supplied and inspected; findings are in `docs/architecture/frontend-cuba-inspection.md`. The Product Owner selected OD-F20 option (a) on 2026-12-02. OD-F21 remains unresolved because license evidence is unavailable. Requirements are in `requirements.md`, Amendment A1 (Requirements 38 to 42). Locked and unchanged: pnpm 12.5.1, Node 24, Angular 21.2.x, TypeScript 5.9.x.
 
 ### A1.1 Change-control item CC-PL001-01: OD-F3 versus CUBA (per `.kiro/steering/architecture.md`)
 
@@ -442,20 +447,24 @@ Status: DRAFT, proposal. Nothing above this heading has been edited. This amendm
 
 **Alternatives.**
 
-| Option | Description | Expected effect (hypotheses, not findings) |
+| Option | Description | Inspection implications |
 |---|---|---|
-| (a) Adopt CUBA fully | CUBA replaces Angular Material as the component and layout base inside `shared/ui`. | Meets the brief literally. Largest rework of `shared/ui`, `core/layout` and tests. Risks: Angular and TypeScript version mismatch with OD-F1, NgModule or zone.js dependence, third-party runtime assets, accessibility gaps, licence limits on redistribution. All to verify. |
-| (b) CUBA as reference | Keep the Material kit and wrapper. Reproduce CUBA's layout, navigation and visual language through Design_Tokens and `shared/ui` components. | Keeps tested accessibility and boundary work. Smaller change. Departs from "mandatory primary foundation" unless the Product Owner accepts reference use. |
-| (c) Keep Material and document | No CUBA integration. Record the exception. | No rework. Does not meet the brief. Needs explicit Product Owner acceptance of the exception. |
+| (a) Adopt CUBA fully | CUBA replaces Angular Material as the component and layout base inside `shared/ui`. | Not recommended: Angular 19/TypeScript 5.6 and Node 24 conflicts, zone-based detection, external requests, storage use, literal colors, unverified licensing/accessibility, and a failed starter-kit build require substantial remediation. |
+| (b) CUBA as reference | Keep the Material kit and wrapper. Reproduce CUBA's layout, navigation and visual language through Design_Tokens and `shared/ui` components. | Conditionally recommended if OD-F21 confirms rights for the intended use and the Product Owner accepts this interpretation under OD-F20. No CUBA source, styles, or assets should be copied. |
+| (c) Keep Material and document | No CUBA integration. Record the exception. | Fallback if rights are absent or option (b) is declined. Requires explicit Product Owner acceptance of the exception. |
 
-**Decision owner and gate.** Product Owner, recorded as OD-F20. Until recorded, Requirement 38.2 and 38.3 apply: Material stays, no CUBA content enters the repository. No recommendation is made here because the CUBA source has not been inspected.
+**Decision owner and gate.** The Product Owner recorded OD-F20 as option (a), adopt CUBA fully, on 2026-12-02 (see Amendment A2 below). This supersedes OD-F3 as the target foundation but does not edit the original OD-F3 text. The inspection report's conditional recommendation of option (b) was not selected. OD-F21 remains unresolved; no CUBA code, style, asset or dependency may be added until authoritative license evidence confirms the intended use is permitted.
 
-**Proposed ADR.** `docs/architecture/adr/0011-frontend-ui-foundation-cuba.md`, status Proposed (confirm the number against existing ADRs at write time).
+**ADR.** `docs/architecture/adr/0011-frontend-ui-foundation-cuba.md`; OD-F20 is recorded and OD-F21 remains pending.
 
-### A1.2 Inspection protocol (BLOCKED until the ZIP is supplied)
+### A1.2 Inspection protocol and status
 
-1. Intake: record file name, size and SHA-256 of the CUBA_Archive. Mark the original read-only. Never open it for writing.
-2. Extract to a CUBA_Working_Copy outside the repository working tree (path recorded in the report, for example a user-profile scratch folder). Do not commit it unless OD-F21 permits.
+The intake and static inspection were completed on 2026-12-02. See `docs/architecture/frontend-cuba-inspection.md` for the archive name, size and SHA-256, working-copy path, findings, conflict checks, reuse matrix and conditional recommendation. The original remains read-only and the working copy remains outside the repository. OD-F20 is recorded as option (a); license terms and OD-F21 remain open.
+
+The steps below are the repeatable inspection protocol; they were followed for the supplied archive. Repeat them only if a replacement archive is supplied.
+
+1. For any replacement archive, record its file name, size and SHA-256 before extraction. Keep the original unchanged.
+2. Extract to a CUBA_Working_Copy outside the repository working tree. Do not commit it unless OD-F21 permits.
 3. Inspect each dimension and record file-path evidence. Dimensions and the question to answer:
 
 | Dimension | Question to answer |
@@ -480,6 +489,8 @@ Status: DRAFT, proposal. Nothing above this heading has been edited. This amendm
 6. Produce the Inspection_Report at `docs/architecture/frontend-cuba-inspection.md`, then the Reuse_Matrix and the Integration_Recommendation.
 
 ### A1.3 Reuse_Matrix template
+
+The completed matrix for the supplied archive is in `docs/architecture/frontend-cuba-inspection.md`.
 
 | CUBA layout or component | PL-001 counterpart | WCAG 2.2 AA status | Token mapping | en/gu/hi readiness | Capacitor/Electron concern | Decision | Rationale |
 |---|---|---|---|---|---|---|---|
@@ -525,3 +536,30 @@ Branding placeholders, header and sidebar navigation, responsive layouts, en/gu/
 | A1-D-7 | Recorded unchanged items | A1.6 | No |
 | A1-D-8 | Added traceability rows for Requirements 38 to 42 | A1.7 | No |
 | A1-D-9 | OD-F3 text above is unchanged. It is superseded only if OD-F20 selects option (a) or (b). | A1.1 | No |
+
+### A2 Product Owner decision and migration gate (2026-12-02)
+
+The Product Owner selected **OD-F20 option (a), adopt the CUBA Angular Theme fully**, in response to the decision request. This decision cites CC-PL001-01. It changes the target foundation; the original OD-F3 decision remains unchanged as historical text. The deployed application still uses Angular Material until a licensed migration is implemented and validated.
+
+**OD-F21 is not decided.** The Product Owner reported that license evidence is unavailable. Do not copy, commit, modify, or ship CUBA source, styles, assets, or dependencies until authoritative terms establish permission for the repository and web, Capacitor, and Electron distributions. The inspection report's option (b) recommendation is advisory and was not selected.
+
+#### A2.1 Migration task list (task 49.3; required before implementation)
+
+1. **Resolve the license gate.** Obtain authoritative vendor/marketplace terms covering modification, repository storage, attribution, and distribution to every target. Keep all CUBA files out of the repository until OD-F21 records the permitted use.
+2. **Remediate framework compatibility.** Port the selected foundation from Angular 19.2/TypeScript 5.6 to the locked Angular 21.2/TypeScript 5.9 baseline. Align or replace incompatible peer dependencies and remove zone-based change detection while preserving standalone bootstrap.
+3. **Make the build complete and reproducible.** Resolve missing `@angular/localize`, `chartist`, and Dropzone references; build with Node 24 and pnpm 12.5.1; keep dependency additions in the pnpm catalog and frozen-lockfile install passing.
+4. **Integrate within PantryLoop boundaries.** Place foundation imports in `libs/frontend/shared/ui`; update `shared/forms`, `core/layout`, and web styles/configuration as needed. Keep feature libraries using only the shared UI API and preserve Nx tags, route contracts, and the Library Catalogue.
+5. **Map styling to Design_Tokens.** Replace literal component colors and external font/icon loads with token-backed, self-hosted resources. Keep all runtime requests off third-party hosts and satisfy localization for `en`, `gu`, and `hi`.
+6. **Preserve platform and privacy guarantees.** Remove direct browser-storage access from imported UI code; route persistence through `core/platform`. Validate browser, Capacitor, Electron, and CSP behavior.
+7. **Meet accessibility and performance gates.** Validate WCAG 2.2 AA, keyboard/focus/contrast states, dark and forced-color modes, pseudo-localization, responsive behavior, and the existing approximately 1.15 MB initial bundle error budget. Do not carry the template's 8 MB budget forward.
+8. **Run conformance before merge.** Re-run contrast, state-component, Shell, bundle-budget, gallery, axe E2E, pseudo-locale, template-lint, boundary, secret-scan, typecheck, and relevant web/mobile/desktop builds. Update the design-system document and migration record with actual results.
+
+This was the A2 implementation gate. Amendment A3 records a later Product Owner decision to retain Angular Material and use a clean-room PantryLoop layout, so the CUBA migration task list is no longer the implementation target. No CUBA source, assets, styles or theme-specific layout are used; OD-F21 remains unverified for any future CUBA use.
+
+### A3 Product Owner decision: clean-room PantryLoop layout (2026-12-02; CC-PL001-01)
+
+The Product Owner selected the clean-room route after being offered either an original PantryLoop layout built from existing requirements and Design_Tokens, or CUBA integration after authoritative license evidence. This supersedes the earlier A2 choice of OD-F20 option (a) as the current implementation target and retains the original OD-F3 Angular Material foundation.
+
+The Shell visual refinement uses only existing PantryLoop tokens and requirements. It does not use CUBA source code, assets, styles, dependencies, distinctive layout, or source-derived design details. The archive inspection and A2 decision remain historical records; no license permission is inferred. OD-F21 remains unverified, but is not a gate for the clean-room layout.
+
+Tasks 49.2 and 54 are updated to record this decision and implement/test the clean-room layout. Full-workspace checkpoints 45 and 48 remain open and are required before PL-001 can be declared complete.

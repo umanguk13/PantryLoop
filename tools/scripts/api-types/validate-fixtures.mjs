@@ -8,7 +8,10 @@
  * - Any other fixture is reported as pending, with a count. Pending is not a failure.
  * - Fixtures that carry an error envelope body (path "*" or a status described only by an Error
  *   response) are also checked against components.schemas.ErrorEnvelope, because the gateway
- *   defines that envelope. A mismatch fails the run.
+ *   defines that envelope. A mismatch fails the run. A path "*" fixture that passes is validated
+ *   against the published envelope.
+ * - A fixture that declares `status` ("validated" or "pending") must agree with the result. A
+ *   disagreement fails the run, so the declared status cannot drift from the published description.
  *
  * Tooling only: Ajv and yaml are used here, never in frontend code. Loading the .ts fixture
  * file relies on Node's built-in type stripping (the file has type-only imports).
@@ -191,6 +194,7 @@ export function validateFixtures(fixtures, doc) {
   for (const fixture of fixtures) {
     const problems = [];
     let isValidated = false;
+    let envelopeChecked = false;
 
     const operation =
       fixture.path === "*" ? undefined : findOperation(doc, fixture);
@@ -207,6 +211,7 @@ export function validateFixtures(fixtures, doc) {
       looksLikeErrorEnvelope(fixture) &&
       doc.components?.schemas?.ErrorEnvelope
     ) {
+      envelopeChecked = true;
       const validate = compileSchema(ajv, doc, { $ref: ERROR_ENVELOPE_REF });
       if (!validate(fixture.response.body)) {
         problems.push(
@@ -215,6 +220,18 @@ export function validateFixtures(fixtures, doc) {
       }
     }
 
+    if (problems.length === 0 && !isValidated && envelopeChecked) {
+      isValidated = true;
+    }
+    if (
+      problems.length === 0 &&
+      fixture.status !== undefined &&
+      (fixture.status === "validated") !== isValidated
+    ) {
+      problems.push(
+        `declared status "${fixture.status}" but the published description gives "${isValidated ? "validated" : "pending"}"`,
+      );
+    }
     if (problems.length > 0) failures.push({ id: fixture.id, problems });
     else if (isValidated) validated.push(fixture.id);
     else pending.push(fixture.id);

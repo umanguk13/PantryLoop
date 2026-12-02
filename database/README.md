@@ -47,5 +47,15 @@ Hosts that forbid event triggers (possibly Supabase, see task 18): after each mi
 - The migration role cannot `CREATE SCHEMA` (no database CREATE); the schema already exists, so do not let Prisma try to create it.
 - Connect with `search_path` for the service schema (`?schema=<svc>` in the Prisma URL).
 
-## Platform_Admin seed (local/demo only, OD-07)
-`PANTRYLOOP_ALLOW_DEMO_SEED=1 node tools/scripts/db/seed-demo-platform-admin.mjs` inserts one synthetic Platform_Admin (`00000000-0000-4000-8000-00000000d3a0`, SQL in `database/organization/seed-demo.sql`) using `ORGANIZATION_MIGRATION_DATABASE_URL`. It refuses when `NODE_ENV`, `APP_ENV` or `ENVIRONMENT` is `production`/`prod`, without the opt-in variable, or when the database host is not local. The production Platform_Admin bootstrap is NOT implemented and stays blocked on PL-003 OD-07. No API grants `PLATFORM_ADMIN` (FR-101).
+## Demo role users (local/demo only)
+
+The development API Gateway seeds one confirmed Supabase Auth login and matching organization assignment per role at startup, but only when `PANTRYLOOP_ALLOW_DEMO_SEED=1`. Set `DEMO_SUPABASE_URL` and `SUPABASE_URL` to the same dedicated non-production Supabase project, provide its anon key as `SUPABASE_ANON_KEY`, and set the service-role key only as `DEMO_SUPABASE_SERVICE_ROLE_KEY`. The script also requires `ORGANIZATION_MIGRATION_DATABASE_URL` for the local database. The database guard only permits loopback hosts, production environments are refused, and no demo service-role key is used by the Gateway or frontend.
+
+```powershell
+$env:PANTRYLOOP_ALLOW_DEMO_SEED = "1"
+pnpm nx serve api-gateway
+```
+
+The script generates unique high-entropy passwords and stores them in `.demo-credentials.local.json`, which is git-ignored. Keep that file private; it is the local login list. The seven emails use the `@pantryloop.test` domain: donor admin/staff, NGO admin/staff, delivery admin/operator and Platform_Admin. Seeding is idempotent and reuses the saved passwords. To rotate/reset the demo credentials, stop the app, remove that local credentials file, and restart with the explicit opt-in; existing demo accounts will receive new generated passwords. Never use real or production accounts in the demo namespace.
+
+The standalone `node tools/scripts/db/seed-demo-users.mjs` command performs the same local-only seed without starting the Gateway. The legacy `seed-demo-platform-admin.mjs` script remains available when only the synthetic Platform_Admin database assignment is needed.

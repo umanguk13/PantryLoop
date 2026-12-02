@@ -129,7 +129,7 @@ describe("unit of work", () => {
 describe("runtime database url", () => {
   it("accepts the runtime role and rejects missing, malformed and migration-role URLs", () => {
     const ok =
-      "postgresql://organization_rt:pw@localhost:5433/db?schema=organization";
+      "postgresql://organization_rt:pw@localhost:5432/db?schema=organization";
     assert.equal(assertRuntimeDatabaseUrl(ok), ok);
     assert.throws(
       () => assertRuntimeDatabaseUrl(undefined),

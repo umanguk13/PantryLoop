@@ -351,7 +351,7 @@ test("the runtime refuses to start without a database URL or with another role",
   const migration = loadConfig(serviceConfigSchema, {
     ...BASE_ENV,
     DONATION_DATABASE_URL:
-      "postgresql://donation_mig:secret-value@localhost:5433/pantryloop?schema=donation",
+      "postgresql://donation_mig:secret-value@localhost:5432/pantryloop?schema=donation",
   });
   assert.throws(
     () => createUnitOfWork(migration),
