@@ -1,0 +1,30 @@
+{
+  "name": "features-donation",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/frontend/features/donation/src",
+  "tags": ["type:lib", "scope:frontend", "layer:feature", "feature:donation"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "libs/frontend/features/donation"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "libs/frontend/features/donation"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs",
+        "cwd": "libs/frontend/features/donation"
+      }
+    }
+  }
+}

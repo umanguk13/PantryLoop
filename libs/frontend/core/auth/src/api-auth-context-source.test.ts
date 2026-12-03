@@ -50,6 +50,28 @@ const ME_CONTEXT: RequestContext = {
   activeOrganizationId: FIXTURE_ORG_ID_DONOR,
 };
 
+test("keeps only the authoritative platform-admin role without manufacturing memberships", () => {
+  expect(
+    parseMeBody({
+      userId: "synthetic-admin",
+      memberships: [],
+      activeOrganizationId: null,
+      platformRoles: ["PLATFORM_ADMIN"],
+    }),
+  ).toEqual({
+    userId: "synthetic-admin",
+    memberships: [],
+    platformRoles: ["PLATFORM_ADMIN"],
+  });
+  expect(
+    parseMeBody({
+      userId: "synthetic-staff",
+      memberships: [],
+      platformRoles: ["DONOR_ADMIN", "UNKNOWN"],
+    }),
+  ).toEqual({ userId: "synthetic-staff", memberships: [] });
+});
+
 interface FetchCall {
   readonly method: string;
   readonly path: string;

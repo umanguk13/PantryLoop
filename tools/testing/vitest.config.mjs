@@ -5,6 +5,7 @@
 // Coverage: reported per project into `<project>/coverage`. There is deliberately NO numeric
 // threshold (Requirement 30.5): coverage is information, not a gate.
 import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 import { defineConfig } from "vitest/config";
 
 const propertyHelper = fileURLToPath(
@@ -72,6 +73,17 @@ const setupFile = fileURLToPath(new URL("./setup.ts", import.meta.url));
 export default defineConfig({
   resolve: {
     alias: [
+      {
+        find: /^@pantryloop\/frontend\/features\/([a-z0-9-]+)$/,
+        replacement: join(
+          fileURLToPath(
+            new URL("../../libs/frontend/features/", import.meta.url),
+          ),
+          "$1",
+          "src",
+          "index.ts",
+        ),
+      },
       {
         find: "@pantryloop/frontend-test-tools/property",
         replacement: propertyHelper,

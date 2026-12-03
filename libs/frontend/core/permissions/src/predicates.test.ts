@@ -27,6 +27,34 @@ const ctx = (
 });
 
 describe("permissions predicates", () => {
+  test("authoritative platform roles work without a tenant but never bypass required organization status", () => {
+    const admin: RequestContext = {
+      userId: "synthetic-platform-admin",
+      memberships: [],
+      platformRoles: ["PLATFORM_ADMIN"],
+    };
+    expect(hasRole(admin, "PLATFORM_ADMIN")).toBe(true);
+    expect(canAccessRoute(admin, { roles: ["PLATFORM_ADMIN"] })).toBe(true);
+    expect(canAccessRoute(admin, { roles: ["NGO_ADMIN"] })).toBe(false);
+    expect(
+      canAccessRoute(admin, {
+        roles: ["PLATFORM_ADMIN"],
+        requiresActiveOrganization: true,
+      }),
+    ).toBe(false);
+    expect(hasRole({ ...admin, platformRoles: [] }, "PLATFORM_ADMIN")).toBe(
+      false,
+    );
+  });
+  test("a new authenticated account can reach self-service but not tenant or role routes", () => {
+    const newcomer = ctx([]);
+    expect(canAccessRoute(newcomer)).toBe(true);
+    expect(canAccessRoute(newcomer, { roles: ["NGO_ADMIN"] })).toBe(false);
+    expect(canAccessRoute(newcomer, { requiresActiveOrganization: true })).toBe(
+      false,
+    );
+    expect(hasRole(newcomer, "PLATFORM_ADMIN")).toBe(false);
+  });
   test("missing context denies everything", () => {
     expect(hasRole(null, "NGO_ADMIN")).toBe(false);
     expect(isOrganizationActive(undefined)).toBe(false);

@@ -56,7 +56,7 @@ export const ACTIVE_ORGANIZATION_PATH = "/me/active-organization";
 // Wire model: components.schemas.MeResponse in apps/api-gateway/openapi.yaml (published by PL-002).
 // This library never imports core/api, so the parsers below stay hand-written runtime checks and
 // gateway-contract.test.ts checks them against the generated type. Only the fields read below are
-// used. Anything else in the body (provider, platformRoles) is ignored.
+// used. Provider details and unrecognized platform roles are ignored.
 //   { userId: string, memberships: Membership[], activeOrganizationId: string | null, ... }
 
 const ROLES: Readonly<Record<PlatformRole, true>> = {
@@ -136,9 +136,17 @@ export function parseMeBody(body: unknown): RequestContext | undefined {
     parsed.some((m) => m.organizationId === activeOrganizationId)
       ? activeOrganizationId
       : undefined;
-  return active === undefined
-    ? { userId, memberships: parsed }
-    : { userId, memberships: parsed, activeOrganizationId: active };
+  const platformRoles =
+    Array.isArray(raw["platformRoles"]) &&
+    raw["platformRoles"].includes("PLATFORM_ADMIN")
+      ? (["PLATFORM_ADMIN"] as const)
+      : undefined;
+  return {
+    userId,
+    memberships: parsed,
+    ...(active === undefined ? {} : { activeOrganizationId: active }),
+    ...(platformRoles === undefined ? {} : { platformRoles }),
+  };
 }
 
 const failure = (code: ContextFailureCode): AuthContextResult => ({

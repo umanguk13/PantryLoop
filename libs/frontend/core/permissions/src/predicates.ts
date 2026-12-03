@@ -7,6 +7,7 @@
  * Semantics: roles are per membership. When `activeOrganizationId` is set, only the membership of that
  * organization counts (fail closed when it is not among the memberships). Without an active organization,
  * all memberships count for role checks, and organization-status checks fail.
+ * Unrestricted self-service routes remain available before the first membership exists.
  */
 import type {
   Membership,
@@ -55,7 +56,11 @@ export function hasRole(
   if (context === null || context === undefined) return false;
   const wanted: readonly PlatformRole[] =
     typeof roles === "string" ? [roles] : roles;
-  return candidates(context).some((m) => wanted.includes(m.role));
+  return (
+    (wanted.includes("PLATFORM_ADMIN") &&
+      context.platformRoles?.includes("PLATFORM_ADMIN") === true) ||
+    candidates(context).some((m) => wanted.includes(m.role))
+  );
 }
 
 /** True when the active organization has the required status (default VERIFIED). Suspended never passes VERIFIED. */
@@ -76,6 +81,19 @@ export function canAccessRoute(
   const status: OrganizationStatus | undefined =
     requirement.requiredOrganizationStatus ??
     (requirement.requiresActiveOrganization === true ? "VERIFIED" : undefined);
+  if (
+    status === undefined &&
+    requirement.roles?.includes("PLATFORM_ADMIN") === true &&
+    context.platformRoles?.includes("PLATFORM_ADMIN") === true
+  )
+    return true;
+  // Registration and invitation acceptance must be reachable before the first membership exists.
+  if (
+    status === undefined &&
+    (requirement.roles?.length ?? 0) === 0 &&
+    context.activeOrganizationId === undefined
+  )
+    return true;
   return candidates(context).some(
     (m) =>
       roleMatches(m, requirement.roles) &&

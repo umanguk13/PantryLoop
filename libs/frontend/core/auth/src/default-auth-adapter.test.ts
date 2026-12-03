@@ -182,6 +182,141 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+describe("authoritative context reload after organization self-service", () => {
+  test("a reload cannot repopulate the old tenant while an organization switch is still pending", async () => {
+    const source = contextSource();
+    const { adapter } = webAdapter({ contextSource: source });
+    await adapter.login(CREDENTIALS);
+    let releaseRead!: () => void;
+    let releaseSwitch!: () => void;
+    const readHeld = new Promise<void>((resolve) => {
+      releaseRead = resolve;
+    });
+    const switchHeld = new Promise<void>((resolve) => {
+      releaseSwitch = resolve;
+    });
+    vi.spyOn(source, "load").mockImplementation(async () => {
+      await readHeld;
+      return { ok: true, context: CONTEXT };
+    });
+    vi.spyOn(source, "switchOrganization").mockImplementation(async () => {
+      await switchHeld;
+      return {
+        ok: true,
+        context: { ...CONTEXT, activeOrganizationId: "org-2" },
+      };
+    });
+    const read = adapter.reloadContext();
+    await Promise.resolve();
+    const switching = adapter.switchOrganization("org-2");
+    releaseRead();
+    expect(await read).toEqual({ ok: false, code: "CONTEXT_CHANGED" });
+    expect(await adapter.reloadContext()).toEqual({
+      ok: false,
+      code: "CONTEXT_CHANGED",
+    });
+    releaseSwitch();
+    expect(await switching).toEqual({ ok: true });
+    adapter.dispose();
+  });
+  test("reloads memberships without renewing credentials and permits the new organization", async () => {
+    const source = contextSource();
+    const { adapter, transport } = webAdapter({ contextSource: source });
+    await adapter.login(CREDENTIALS);
+    const updated = {
+      ...CONTEXT,
+      memberships: [
+        ...CONTEXT.memberships,
+        {
+          organizationId: "org-new",
+          organizationType: "DONOR" as const,
+          role: "DONOR_ADMIN" as const,
+          organizationStatus: "PENDING" as const,
+        },
+      ],
+    };
+    vi.spyOn(source, "load").mockResolvedValue({ ok: true, context: updated });
+    vi.spyOn(source, "switchOrganization").mockResolvedValue({
+      ok: true,
+      context: { ...updated, activeOrganizationId: "org-new" },
+    });
+    expect(await adapter.reloadContext()).toEqual({ ok: true });
+    expect(refreshCalls(transport.sent)).toBe(0);
+    expect(await adapter.switchOrganization("org-new")).toEqual({ ok: true });
+    adapter.dispose();
+  });
+  test("role revocation clears session-scoped data before publishing downgraded context", async () => {
+    const source = contextSource();
+    const clear = vi.fn(async () => undefined);
+    const { adapter } = webAdapter({
+      contextSource: source,
+      onOrganizationChanged: clear,
+    });
+    await adapter.login(CREDENTIALS);
+    vi.spyOn(source, "load").mockResolvedValue({
+      ok: true,
+      context: { ...CONTEXT, memberships: [] },
+    });
+    expect(await adapter.reloadContext()).toEqual({ ok: true });
+    expect(clear).toHaveBeenCalledOnce();
+    expect(await adapter.switchOrganization("org-1")).toEqual({
+      ok: false,
+      code: "FORBIDDEN",
+    });
+    adapter.dispose();
+  });
+  test("revoking a membership-free platform role clears scoped review data", async () => {
+    const source = contextSource();
+    const load = vi.spyOn(source, "load").mockResolvedValue({
+      ok: true,
+      context: {
+        userId: CONTEXT.userId,
+        memberships: [],
+        platformRoles: ["PLATFORM_ADMIN"],
+      },
+    });
+    const clear = vi.fn(async () => undefined);
+    const { adapter } = webAdapter({
+      contextSource: source,
+      onOrganizationChanged: clear,
+    });
+    await adapter.login(CREDENTIALS);
+    load.mockResolvedValue({
+      ok: true,
+      context: { userId: CONTEXT.userId, memberships: [] },
+    });
+    expect(await adapter.reloadContext()).toEqual({ ok: true });
+    expect(clear).toHaveBeenCalledOnce();
+    adapter.dispose();
+  });
+  test("a late reload cannot restore context after logout or overwrite a completed switch", async () => {
+    for (const action of ["logout", "switch"] as const) {
+      const source = contextSource();
+      const { adapter } = webAdapter({ contextSource: source });
+      await adapter.login(CREDENTIALS);
+      let release!: () => void;
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const load = vi.spyOn(source, "load").mockImplementation(async () => {
+        await held;
+        return { ok: true, context: CONTEXT };
+      });
+      const flight = adapter.reloadContext();
+      await Promise.resolve();
+      expect(load).toHaveBeenCalled();
+      if (action === "logout") await adapter.logout();
+      else await adapter.switchOrganization("org-2");
+      release();
+      expect(await flight).toMatchObject({ ok: false });
+      expect(await adapter.switchOrganization("org-1")).toEqual(
+        action === "logout" ? { ok: false, code: "NO_SESSION" } : { ok: true },
+      );
+      adapter.dispose();
+    }
+  });
+});
+
 describe("single-flight refresh (Requirement 16.6)", () => {
   test("concurrent refresh calls share one gateway call and one result", async () => {
     const { adapter, transport } = webAdapter();

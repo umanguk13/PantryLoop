@@ -74,6 +74,8 @@ export interface AuthAdapter {
    * or already-used refresh ends the session (Requirement 16.7).
    */
   refresh(): Promise<AuthOperationResult>;
+  /** Re-reads authoritative membership context after registration or invitation acceptance. */
+  reloadContext(): Promise<AuthOperationResult>;
   /** The access token, or `null` when there is no session. Never persisted by callers. */
   getAccessToken(): Promise<string | null>;
   /** `PUT /api/v1/me/active-organization`. Fails closed for an organization not in the context. */

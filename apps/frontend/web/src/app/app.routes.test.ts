@@ -108,7 +108,17 @@ describe("route table shape", () => {
   test("the app branch holds home and forbidden, and every page route carries a title key", () => {
     const children = createAppRoutes()[0]?.children ?? [];
     const branch = children.find((r) => r.path === "")?.children ?? [];
-    expect(branch.map((r) => r.path)).toEqual([FORBIDDEN_PATH, ""]);
+    expect(branch.map((r) => r.path)).toEqual([
+      FORBIDDEN_PATH,
+      "",
+      "organizations",
+      "donations",
+      "ai-assistance",
+      "marketplace",
+      "reservations",
+      "fulfillment",
+      "delivery-operations",
+    ]);
     for (const route of [...children, ...branch]) {
       if (route.path === "" && route.children !== undefined) continue;
       if (route.path === "gallery") continue;

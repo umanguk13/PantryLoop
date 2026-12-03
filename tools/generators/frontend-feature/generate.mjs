@@ -147,7 +147,7 @@ export async function generateFeature(name, root = defaultRoot) {
   if (alias in paths) {
     throw new Error(`Alias ${alias} already exists. Nothing was changed.`);
   }
-  paths[alias] = [`${dir}/src/index.ts`];
+  paths[alias] = [`./${dir}/src/index.ts`];
 
   const written = [];
   for (const [path, text] of Object.entries(filesFor(name))) {

@@ -250,6 +250,7 @@ export async function seedDemoUsers(client, sql, authUsers) {
     organizationIds,
     [...roleUserIds.slice(0, 6), ...organizationIds],
     [roleUserIds[6]],
+    organizationIds,
   ];
 
   await client.query("BEGIN");

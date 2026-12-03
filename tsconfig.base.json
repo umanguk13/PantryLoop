@@ -69,7 +69,9 @@
       "@pantryloop/frontend/core/i18n": [
         "./libs/frontend/core/i18n/src/index.ts"
       ],
-      "@pantryloop/frontend/core/api": ["./libs/frontend/core/api/src/index.ts"],
+      "@pantryloop/frontend/core/api": [
+        "./libs/frontend/core/api/src/index.ts"
+      ],
       "@pantryloop/frontend/core/api/generated": [
         "./libs/frontend/core/api/src/generated/index.ts"
       ],
@@ -93,6 +95,27 @@
       ],
       "@pantryloop/frontend/shared/testing": [
         "./libs/frontend/shared/testing/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/organization": [
+        "./libs/frontend/features/organization/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/donation": [
+        "./libs/frontend/features/donation/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/marketplace": [
+        "./libs/frontend/features/marketplace/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/reservation": [
+        "./libs/frontend/features/reservation/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/ai-assistance": [
+        "./libs/frontend/features/ai-assistance/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/fulfillment": [
+        "./libs/frontend/features/fulfillment/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/delivery-operations": [
+        "./libs/frontend/features/delivery-operations/src/index.ts"
       ]
     }
   }

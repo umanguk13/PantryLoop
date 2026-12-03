@@ -101,6 +101,8 @@ export class DefaultAuthAdapter implements AuthAdapter {
   private suspended = false;
   /** Bumped whenever a session ends, so a late result for an ended session is discarded. */
   private generation = 0;
+  private contextRevision = 0;
+  private switchesInFlight = 0;
   private unsubscribeLifecycle: (() => void) | undefined;
 
   readonly authState: Observable<AuthState> = this.state$.asObservable();
@@ -178,6 +180,43 @@ export class DefaultAuthAdapter implements AuthAdapter {
     return this.accessToken;
   }
 
+  async reloadContext(): Promise<AuthOperationResult> {
+    if (this.switchesInFlight > 0) return failed("CONTEXT_CHANGED");
+    const revision = ++this.contextRevision;
+    const generation = this.generation;
+    const previous = this.context$.value;
+    const token = await this.getAccessToken();
+    if (previous === null || token === null || generation !== this.generation)
+      return failed("NO_SESSION");
+    const result = await this.contextSource.load(token);
+    if (generation !== this.generation) return failed("NO_SESSION");
+    if (revision !== this.contextRevision) return failed("CONTEXT_CHANGED");
+    if (this.context$.value !== previous) return failed("CONTEXT_CHANGED");
+    if (!result.ok) return failed(result.code);
+    if (result.context.userId !== previous.userId)
+      return failed("INVALID_RESPONSE");
+    const before = previous.memberships.find(
+      (m) => m.organizationId === previous.activeOrganizationId,
+    );
+    const after = result.context.memberships.find(
+      (m) => m.organizationId === result.context.activeOrganizationId,
+    );
+    if (
+      before?.organizationId !== after?.organizationId ||
+      before?.role !== after?.role ||
+      before?.organizationStatus !== after?.organizationStatus ||
+      previous.platformRoles?.includes("PLATFORM_ADMIN") !==
+        result.context.platformRoles?.includes("PLATFORM_ADMIN")
+    ) {
+      await this.onOrganizationChanged?.();
+    }
+    if (generation !== this.generation) return failed("NO_SESSION");
+    if (revision !== this.contextRevision) return failed("CONTEXT_CHANGED");
+    if (this.context$.value !== previous) return failed("CONTEXT_CHANGED");
+    this.applyContext(result.context);
+    return OK;
+  }
+
   async switchOrganization(
     organizationId: string,
   ): Promise<AuthOperationResult> {
@@ -189,24 +228,32 @@ export class DefaultAuthAdapter implements AuthAdapter {
       return failed("FORBIDDEN");
     }
     const generation = this.generation;
-    // Drop the previous organization's Session_Scoped_State before the new context is fetched.
-    if (organizationId !== context.activeOrganizationId) {
-      try {
-        await this.onOrganizationChanged?.();
-      } catch {
-        // A faulty subscriber must not block the switch.
+    const revision = ++this.contextRevision;
+    this.switchesInFlight++;
+    try {
+      // Drop the previous organization's Session_Scoped_State before the new context is fetched.
+      if (organizationId !== context.activeOrganizationId) {
+        try {
+          await this.onOrganizationChanged?.();
+        } catch {
+          // A faulty subscriber must not block the switch.
+        }
+        if (generation !== this.generation) return failed("NO_SESSION");
+        if (revision !== this.contextRevision) return failed("CONTEXT_CHANGED");
       }
+      const result = await this.contextSource.switchOrganization(
+        token,
+        organizationId,
+      );
       if (generation !== this.generation) return failed("NO_SESSION");
+      if (revision !== this.contextRevision) return failed("CONTEXT_CHANGED");
+      if (!result.ok) return failed(result.code);
+      this.applyContext(result.context);
+      this.events$.next({ type: "organizationSwitched", organizationId });
+      return OK;
+    } finally {
+      this.switchesInFlight--;
     }
-    const result = await this.contextSource.switchOrganization(
-      token,
-      organizationId,
-    );
-    if (generation !== this.generation) return failed("NO_SESSION");
-    if (!result.ok) return failed(result.code);
-    this.applyContext(result.context);
-    this.events$.next({ type: "organizationSwitched", organizationId });
-    return OK;
   }
 
   /**

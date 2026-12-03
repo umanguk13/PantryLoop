@@ -89,11 +89,12 @@ export interface Membership {
 
 /**
  * Client-side identity context derived from /api/v1/me (components.schemas.MeResponse). It is not a
- * wire type: a null active organization becomes absent, and provider and platformRoles are not kept.
+ * wire type: a null active organization becomes absent and provider details are not kept.
  */
 export interface RequestContext {
   readonly userId: string;
   readonly memberships: readonly Membership[];
+  readonly platformRoles?: readonly "PLATFORM_ADMIN"[];
   readonly activeOrganizationId?: string;
 }
 

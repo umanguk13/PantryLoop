@@ -34,3 +34,10 @@ DO UPDATE SET role = EXCLUDED.role;
 INSERT INTO organization.platform_role_assignment (user_id, role)
 VALUES ($1, 'PLATFORM_ADMIN')
 ON CONFLICT (user_id) DO NOTHING;
+
+INSERT INTO organization.private_profile (organization_id, legal_name)
+VALUES
+    ($1::uuid, 'PantryLoop Demo Donor (Synthetic)'),
+    ($2::uuid, 'PantryLoop Demo NGO (Synthetic)'),
+    ($3::uuid, 'PantryLoop Demo Delivery Partner (Synthetic)')
+ON CONFLICT (organization_id) DO NOTHING;

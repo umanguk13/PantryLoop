@@ -19,6 +19,9 @@
       "description": "Your account cannot open this page. Ask an administrator of your organization if you need access."
     }
   },
+  "action": {
+    "close": "Close"
+  },
   "errors": {
     "unauthenticated": "Please sign in to continue.",
     "tokenExpired": "Your session has expired. Please sign in again.",

@@ -73,7 +73,7 @@ test("demo role seed executes transactionally with every Auth identity and organ
   }));
   await seedDemoUsers(
     client,
-    "organization SQL; profile SQL; membership SQL; admin SQL;",
+    "organization SQL; profile SQL; membership SQL; admin SQL; private profile SQL;",
     authUsers,
   );
 
@@ -85,6 +85,7 @@ test("demo role seed executes transactionally with every Auth identity and organ
       "profile SQL",
       "membership SQL",
       "admin SQL",
+      "private profile SQL",
       "COMMIT",
     ],
   );
@@ -97,6 +98,36 @@ test("demo role seed executes transactionally with every Auth identity and organ
   assert.deepEqual(calls[2][1], organizationIds);
   assert.deepEqual(calls[3][1], [...UUIDS.slice(0, 6), ...organizationIds]);
   assert.deepEqual(calls[4][1], [UUIDS[6]]);
+  assert.deepEqual(calls[5][1], organizationIds);
+});
+
+test("the actual demo seed supplies both required profile rows", async () => {
+  const statements = [];
+  await seedDemoUsers(
+    {
+      async query(sql, parameters) {
+        statements.push({ sql, parameters });
+      },
+    },
+    readFileSync(
+      new URL(
+        "../../../database/organization/seed-demo-users.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+    DEMO_USERS.map((user, index) => ({ ...user, userId: UUIDS[index] })),
+  );
+  const profiles = statements.filter(({ sql }) =>
+    /INSERT INTO organization\.(public_profile|private_profile)/.test(sql),
+  );
+  assert.equal(profiles.length, 2);
+  for (const { parameters } of profiles)
+    assert.deepEqual(parameters, Object.values(DEMO_ORGANIZATIONS));
+  assert.match(
+    profiles.find(({ sql }) => sql.includes("private_profile")).sql,
+    /ON CONFLICT \(organization_id\) DO NOTHING/,
+  );
 });
 
 test("demo role seed rolls back and reports a failed insert", async () => {

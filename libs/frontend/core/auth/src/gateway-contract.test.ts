@@ -50,6 +50,10 @@ describe("published gateway contract", () => {
       platformRoles: ["PLATFORM_ADMIN"],
       activeOrganizationId: null,
     };
-    expect(parseMeBody(body)).toEqual({ userId: "u1", memberships: [] });
+    expect(parseMeBody(body)).toEqual({
+      userId: "u1",
+      memberships: [],
+      platformRoles: ["PLATFORM_ADMIN"],
+    });
   });
 });

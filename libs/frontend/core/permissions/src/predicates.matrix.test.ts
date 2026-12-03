@@ -218,7 +218,7 @@ describe("predicates matrix", () => {
       expect(canAccessRoute(nil)).toBe(false);
     });
     test.each([undefined, "org-x"])(
-      "context with no memberships (active=%s) denies",
+      "context with no memberships (active=%s) permits only unscoped self-service",
       (active) => {
         const c: RequestContext = {
           userId: "u1",
@@ -228,8 +228,14 @@ describe("predicates matrix", () => {
         for (const role of ROLES) expect(hasRole(c, role)).toBe(false);
         for (const st of STATUSES)
           expect(isOrganizationActive(c, st)).toBe(false);
-        for (const req of reqs) expect(canAccessRoute(c, req)).toBe(false);
-        expect(canAccessRoute(c)).toBe(false);
+        const expected =
+          active === undefined
+            ? [true, true, false, false, false]
+            : [false, false, false, false, false];
+        reqs.forEach((req, index) =>
+          expect(canAccessRoute(c, req)).toBe(expected[index]),
+        );
+        expect(canAccessRoute(c)).toBe(active === undefined);
       },
     );
   });

@@ -34,6 +34,7 @@ export type FakeAuthCall =
   | "logout"
   | "restoreSession"
   | "refresh"
+  | "reloadContext"
   | "getAccessToken"
   | "switchOrganization";
 
@@ -116,6 +117,13 @@ export class FakeAuthAdapter implements AuthAdapter {
     this.token = this.nextToken();
     this.transition("authenticated");
     return Promise.resolve(OK);
+  }
+
+  reloadContext(): Promise<AuthOperationResult> {
+    this.calls.push("reloadContext");
+    return Promise.resolve(
+      this.context$.value === null ? FAILED("NO_SESSION") : OK,
+    );
   }
 
   getAccessToken(): Promise<string | null> {
