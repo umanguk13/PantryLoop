@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/FulfillmentDelivered.v1.schema.json",
+  "title": "FulfillmentDelivered v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fulfillmentId", "quantity", "unitCode", "aggregateVersion"],
+  "properties": {
+    "fulfillmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "quantity": {
+      "type": "string",
+      "pattern": "^(?:[1-9][0-9]{0,8}|0)(?:\\.[0-9]{1,3})?$"
+    },
+    "unitCode": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

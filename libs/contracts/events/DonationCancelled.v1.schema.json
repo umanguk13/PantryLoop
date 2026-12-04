@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationCancelled.v1.schema.json",
+  "title": "DonationCancelled v1 payload",
+  "description": "Produced by donation-service when a donation is cancelled.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "donationId",
+    "donorOrganizationId",
+    "aggregateVersion",
+    "reasonCode"
+  ],
+  "properties": {
+    "donationId": { "type": "string", "format": "uuid" },
+    "donorOrganizationId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "reasonCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }
+  }
+}

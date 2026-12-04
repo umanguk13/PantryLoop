@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DeliveryTaskReassigned.v1.schema.json",
+  "title": "DeliveryTaskReassigned v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "taskId",
+    "fulfillmentId",
+    "previousOperatorUserId",
+    "newOperatorUserId",
+    "reasonCode",
+    "aggregateVersion"
+  ],
+  "properties": {
+    "taskId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fulfillmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "previousOperatorUserId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "newOperatorUserId": {
+      "oneOf": [
+        {
+          "type": "string",
+          "format": "uuid"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "reasonCode": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

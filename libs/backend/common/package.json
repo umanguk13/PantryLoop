@@ -1,0 +1,22 @@
+{
+  "name": "@pantryloop/backend-common",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pantryloop/source": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "@pantryloop/contracts": "workspace:*",
+    "amqplib": "^2.4.1",
+    "express": "^5.3.0",
+    "jose": "6.2.18",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8"
+  }
+}

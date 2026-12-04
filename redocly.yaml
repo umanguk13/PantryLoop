@@ -1,0 +1,28 @@
+# Redocly CLI lint configuration for every Node service openapi.yaml (PL-000 task 9).
+# Run through `pnpm validate:openapi`, which passes the explicit spec list from
+# libs/contracts (OPENAPI_LOCATIONS). Files under tools/fixtures are never part of that list.
+extends:
+  - recommended
+
+rules:
+  # Skeleton specs document operational endpoints only. Feature specs add real API operations.
+  operation-4xx-response: off
+  # Server URLs are environment specific and come from deployment, not from the spec.
+  no-server-example.com: off
+  # License and contact are decided later (D10). Keep the info block free of placeholders.
+  info-license: off
+  info-license-strict: off
+  # Treat everything that remains enabled as a failure.
+  no-unused-components: error
+  operation-operationId-unique: error
+  operation-summary: error
+  tag-description: error
+
+apis:
+  # The gateway document holds shared components (Idempotency-Key, pagination) for domain
+  # endpoints that the owning specs add later. No gateway operation consumes them yet
+  # (PL-002 task 18). Every other spec keeps no-unused-components as an error.
+  api-gateway@v1:
+    root: apps/api-gateway/openapi.yaml
+    rules:
+      no-unused-components: off

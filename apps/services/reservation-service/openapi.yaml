@@ -1,0 +1,1058 @@
+openapi: 3.0.3
+info:
+  title: PantryLoop Reservation Service
+  version: 0.1.0
+  description: |
+    Reservations, active-reservation integrity, deadlines, cancellation, release and donor approval.
+
+    This document lists every route of the service: the operational routes, the public routes under
+    `/api/v1/reservations` and the internal route under `/internal/v1`. Any request to an undocumented route
+    returns 404 with the error envelope.
+
+    **Reservation view.** `ReservationView` never carries an address, contact, quantity detail or free text.
+    Reasons and appeal statements are write-only except in `status-history`, which is `no-store`.
+
+    **Caching.** Every `/api/v1` and `/internal/v1` response sets `Cache-Control: no-store`.
+
+    **Idempotency.** `POST /api/v1/reservations` and `POST /api/v1/reservations/{id}/accept` require an
+    `Idempotency-Key` header. A replay with the same key and request returns the stored response. The same key
+    with a different request gives 422 `IDEMPOTENCY_KEY_REUSED`. The other state-changing POST routes are made
+    safe by the state machine: a replay of a completed change gives 409 `INVALID_STATE_TRANSITION`.
+
+    **Tenant scope.** A caller who is not a party to a reservation gets 404 `NOT_FOUND`, the same as for an unknown
+    reservation. A missing role for the action on an own reservation gives 403 `FORBIDDEN`.
+
+    **Pagination.** `GET /api/v1/reservations`, `.../status-history` and `.../no-show-patterns` use cursor pagination
+    (`limit`, `cursor`, response `nextCursor`, null on the last page). An invalid cursor gives 400 `VALIDATION_FAILED`.
+
+    **Language.** `Accept-Language` is passed through. Error messages are not localized.
+
+    **Error codes.** Every error uses the shared envelope. Codes used by this service: `VALIDATION_FAILED`,
+    `IDEMPOTENCY_KEY_REQUIRED`, `UNAUTHENTICATED`, `TOKEN_EXPIRED`, `FORBIDDEN`, `NOT_FOUND`,
+    `DONATION_ALREADY_RESERVED`, `DONATION_NOT_RESERVABLE`, `INVALID_STATE_TRANSITION`, `NOT_ELIGIBLE`,
+    `IDEMPOTENCY_KEY_REUSED`, `POLICY_NOT_CONFIGURED`, `UPSTREAM_UNAVAILABLE`, `PAYLOAD_TOO_LARGE`, `INTERNAL_ERROR`.
+servers:
+  - url: /
+    description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+tags:
+  - name: operations
+    description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: reservations
+    description: Reserve, accept, donor approval, cancel, read and status history.
+  - name: no-show
+    description: No-show recording, appeal, resolution and the repeated-pattern review list.
+  - name: internal
+    description: Internal API under /internal/v1. Never routed by the gateway. Service token required.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [operations]
+      security: []
+      summary: Liveness probe
+      description: Returns 200 while the process is running. It does not call dependencies.
+      responses:
+        "200":
+          description: The process is alive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /ready:
+    get:
+      operationId: getReady
+      tags: [operations]
+      security: []
+      summary: Readiness probe
+      description: |
+        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
+        Only dependency names and up/down are returned, never error text.
+      responses:
+        "200":
+          description: Ready (status ok) or ready with an optional dependency down (status degraded).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Not ready (status fail).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [operations]
+      security: []
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Metrics are disabled. Empty body.
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations:
+    post:
+      operationId: createReservation
+      tags: [reservations]
+      summary: Reserve a donation
+      description: |
+        Reserves the whole quantity of a donation for an NGO organization the caller is an active member of
+        (NGO_ADMIN or NGO_STAFF). The request carries no quantity. One active reservation per donation: a lost race
+        gives 409 `DONATION_ALREADY_RESERVED`. A failed mandatory eligibility check gives 422 `NOT_ELIGIBLE` with
+        stable reason codes in `details`. A dependency failure fails closed with 503 `UPSTREAM_UNAVAILABLE`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReserveRequest"
+      responses:
+        "201":
+          description: The reservation was created, or the stored response of a replay with the same key.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: listReservations
+      tags: [reservations]
+      summary: List reservations
+      description: |
+        A Platform_Admin lists all reservations. Any other caller sets `side` and `organizationId`, and the caller
+        must be an active member of that organization, otherwise 404 `NOT_FOUND`. An NGO side lists reservations the
+        organization made, a donor side lists reservations of its donations. Order is `createdAt` descending, then id.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: side
+          in: query
+          required: false
+          description: Required for callers who are not a Platform_Admin.
+          schema:
+            type: string
+            enum: [NGO, DONOR]
+        - name: organizationId
+          in: query
+          required: false
+          description: The caller's own organization for that side. Membership is verified on every request.
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ReservationStatus"
+        - name: donationId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of reservations.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/no-show-patterns:
+    get:
+      operationId: listNoShowPatterns
+      tags: [no-show]
+      summary: List organizations with repeated no-shows
+      description: |
+        Platform_Admin only, read only. Counts and timestamps per organization, for manual review. It never excludes
+        an organization from matching or reservation. `minCount` defaults to 2.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: minCount
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 9999
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of patterns.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoShowPatternPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    get:
+      operationId: getReservation
+      tags: [reservations]
+      summary: Read one reservation
+      description: Allowed for the reserving NGO, the donating organization and a Platform_Admin. Others get 404.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The reservation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationView"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/status-history:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    get:
+      operationId: getReservationStatusHistory
+      tags: [reservations]
+      summary: Read the status history of a reservation
+      description: |
+        Transitions in chronological order (`occurredAt`, then id). Same access as reading the reservation.
+        `reason` is free text written by the actor, so the response is `no-store`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of history entries.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StatusHistoryPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/accept:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: acceptReservation
+      tags: [reservations]
+      summary: Accept a reservation (delivery mode)
+      description: |
+        The reserving NGO (NGO_ADMIN or NGO_STAFF) accepts a RESERVED reservation in DELIVERY_PARTNER mode.
+        NGO_SELF_PICKUP reservations are accepted through donor approval instead. The request has no body.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: The accepted reservation, or the stored response of a replay with the same key.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/donor-approval:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: decideDonorApproval
+      tags: [reservations]
+      summary: Approve or deny exact pickup address release
+      description: |
+        The donating organization (DONOR_ADMIN or DONOR_STAFF) decides on a RESERVED NGO_SELF_PICKUP reservation.
+        `approved: true` accepts the reservation and records consent. `approved: false` cancels it. The response
+        never carries the pickup address.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DonorApprovalRequest"
+      responses:
+        "200":
+          description: The reservation after the decision.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: cancelReservation
+      tags: [reservations]
+      summary: Cancel a reservation
+      description: |
+        A party cancels a RESERVED or ACCEPTED reservation with a reason. The reason is audited and recorded in the
+        status history. It is never put in an event.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The cancelled reservation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/no-show:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: recordNoShow
+      tags: [no-show]
+      summary: Record a no-show
+      description: |
+        A party records a no-show on an ACCEPTED reservation with a reason. It is recorded as a fact and can be
+        appealed by the organization recorded against.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReasonRequest"
+      responses:
+        "200":
+          description: The reservation in NO_SHOW status.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservationView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/no-show/appeal:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: appealNoShow
+      tags: [no-show]
+      summary: Appeal a no-show
+      description: The organization recorded against submits a statement. The statement is never returned or put in an event.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AppealRequest"
+      responses:
+        "200":
+          description: The no-show record state.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoShowAppealView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/reservations/{id}/no-show/resolve:
+    parameters:
+      - $ref: "#/components/parameters/ReservationId"
+    post:
+      operationId: resolveNoShowAppeal
+      tags: [no-show]
+      summary: Resolve a no-show appeal
+      description: Platform_Admin only. `uphold` keeps the no-show, `overturn` reverses it. The decision is audited.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/OptionalIdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveRequest"
+      responses:
+        "200":
+          description: The no-show record state.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NoShowAppealView"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/reservations/{donationId}/active:
+    get:
+      operationId: getActiveReservationForDonation
+      tags: [internal]
+      summary: Active reservation snapshot of a donation
+      description: |
+        For Donation, Matching and Fulfillment. Needs a service token with audience `reservation-service` and scope
+        `reservation:read-snapshot`. A user token gives 403 `FORBIDDEN`, an absent, malformed or expired service token
+        gives 401. 404 `NOT_FOUND` when the donation has no active reservation. The body is an allowlist: no reason,
+        address or contact.
+      security:
+        - serviceToken: []
+      parameters:
+        - name: donationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The active reservation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActiveReservationSnapshot"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthenticated"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase access token. Missing or invalid gives 401 UNAUTHENTICATED, expired gives 401 TOKEN_EXPIRED. The service validates it itself.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived signed service token with caller identity, audience `reservation-service` and scopes. A user token never passes.
+  parameters:
+    ReservationId:
+      name: id
+      in: path
+      required: true
+      description: Reservation identifier.
+      schema:
+        type: string
+        format: uuid
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-chosen key that makes a retry safe. Same key and request replays the stored response.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    OptionalIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Accepted. The state machine already makes a replay safe (409 INVALID_STATE_TRANSITION).
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size. Values above the configured maximum are clamped.
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 99999
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from a previous `nextCursor`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+  headers:
+    NoStore:
+      description: Always `no-store`.
+      schema:
+        type: string
+        enum: [no-store]
+    CorrelationId:
+      description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+  responses:
+    Error:
+      description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    BadRequest:
+      description: |
+        `VALIDATION_FAILED` (invalid body, query, path id or cursor, `details.issues` has field and issue code only),
+        `IDEMPOTENCY_KEY_REQUIRED`, or `PAYLOAD_TOO_LARGE`.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unauthenticated:
+      description: "`UNAUTHENTICATED` or `TOKEN_EXPIRED`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Forbidden:
+      description: "`FORBIDDEN`: account disabled, role insufficient for the action, or a wrong credential type on an internal route."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    NotFound:
+      description: "`NOT_FOUND`: unknown reservation, or the caller is not a party to it."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Conflict:
+      description: "`DONATION_ALREADY_RESERVED`, `DONATION_NOT_RESERVABLE` or `INVALID_STATE_TRANSITION`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unprocessable:
+      description: "`NOT_ELIGIBLE` (stable reason codes in `details`) or `IDEMPOTENCY_KEY_REUSED`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+    Unavailable:
+      description: "`UPSTREAM_UNAVAILABLE` (a dependency or the database is unavailable, fail closed) or `POLICY_NOT_CONFIGURED`."
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    ReservationStatus:
+      type: string
+      enum: [RESERVED, ACCEPTED, REJECTED, EXPIRED, CANCELLED, NO_SHOW]
+    FulfillmentMode:
+      type: string
+      enum: [NGO_SELF_PICKUP, DELIVERY_PARTNER]
+    ReserveRequest:
+      type: object
+      additionalProperties: false
+      required: [donationId, organizationId, fulfillmentMode]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        organizationId:
+          description: The NGO organization the caller reserves for. Membership is verified.
+          type: string
+          format: uuid
+        fulfillmentMode:
+          $ref: "#/components/schemas/FulfillmentMode"
+    DonorApprovalRequest:
+      type: object
+      additionalProperties: false
+      required: [approved]
+      properties:
+        approved:
+          type: boolean
+    ReasonRequest:
+      type: object
+      additionalProperties: false
+      required: [reason]
+      properties:
+        reason:
+          description: Unicode free text, trimmed, 1 to 500 characters.
+          type: string
+          minLength: 1
+          maxLength: 500
+    AppealRequest:
+      type: object
+      additionalProperties: false
+      required: [statement]
+      properties:
+        statement:
+          description: Unicode free text, trimmed, 1 to 2000 characters.
+          type: string
+          minLength: 1
+          maxLength: 2000
+    ResolveRequest:
+      type: object
+      additionalProperties: false
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [uphold, overturn]
+    ReservationView:
+      description: No address, contact or free text.
+      type: object
+      additionalProperties: false
+      required:
+        - id
+        - donationId
+        - donorOrganizationId
+        - ngoOrganizationId
+        - fulfillmentMode
+        - status
+        - collectionDeadline
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        donationId:
+          type: string
+          format: uuid
+        donorOrganizationId:
+          type: string
+          format: uuid
+        ngoOrganizationId:
+          type: string
+          format: uuid
+        fulfillmentMode:
+          $ref: "#/components/schemas/FulfillmentMode"
+        status:
+          $ref: "#/components/schemas/ReservationStatus"
+        collectionDeadline:
+          type: string
+          format: date-time
+        version:
+          description: Aggregate version.
+          type: integer
+          minimum: 1
+        createdAt:
+          type: string
+          format: date-time
+    ReservationPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReservationView"
+        nextCursor:
+          type: string
+          nullable: true
+    StatusHistoryEntry:
+      type: object
+      additionalProperties: false
+      required: [fromStatus, toStatus, actor, reason, occurredAt]
+      properties:
+        fromStatus:
+          type: string
+          nullable: true
+        toStatus:
+          type: string
+        actor:
+          description: User identifier, or a system actor name.
+          type: string
+        reason:
+          description: Free text written by the actor. Null when none was given.
+          type: string
+          nullable: true
+        occurredAt:
+          type: string
+          format: date-time
+    StatusHistoryPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/StatusHistoryEntry"
+        nextCursor:
+          type: string
+          nullable: true
+    NoShowAppealView:
+      description: Carries neither the no-show reason nor the appeal statement.
+      type: object
+      additionalProperties: false
+      required: [reservationId, appealStatus, recordedAt, appealedAt, resolvedAt]
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        appealStatus:
+          type: string
+          enum: [PENDING, APPEALED, UPHELD, OVERTURNED]
+        recordedAt:
+          type: string
+          format: date-time
+        appealedAt:
+          type: string
+          format: date-time
+          nullable: true
+        resolvedAt:
+          type: string
+          format: date-time
+          nullable: true
+    NoShowPattern:
+      type: object
+      additionalProperties: false
+      required: [organizationId, noShowCount, lastNoShowAt]
+      properties:
+        organizationId:
+          type: string
+          format: uuid
+        noShowCount:
+          type: integer
+          minimum: 1
+        lastNoShowAt:
+          type: string
+          format: date-time
+    NoShowPatternPage:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/NoShowPattern"
+        nextCursor:
+          type: string
+          nullable: true
+    ActiveReservationSnapshot:
+      type: object
+      additionalProperties: false
+      required: [reservationId, status, ngoOrganizationId, fulfillmentMode, aggregateVersion]
+      properties:
+        reservationId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum: [RESERVED, ACCEPTED]
+        ngoOrganizationId:
+          type: string
+          format: uuid
+        fulfillmentMode:
+          $ref: "#/components/schemas/FulfillmentMode"
+        aggregateVersion:
+          type: integer
+          minimum: 1
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: reservation-service
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, fail]
+        service:
+          type: string
+          example: reservation-service
+        checks:
+          type: object
+          description: Dependency name to state. Empty when no dependency is configured.
+          additionalProperties:
+            type: string
+            enum: [up, down]
+    ErrorEnvelope:
+      description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code:
+              description: Stable machine-readable code, UPPER_SNAKE_CASE.
+              type: string
+              pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+              maxLength: 100
+              example: NOT_FOUND
+            message:
+              description: Safe human-readable message.
+              type: string
+              minLength: 1
+              maxLength: 500
+            correlationId:
+              description: Value of the x-correlation-id header for this request.
+              type: string
+              pattern: "^[A-Za-z0-9._-]{1,128}$"
+            details:
+              description: Optional safe structured details. Must not contain private data.
+              type: object
+              additionalProperties: true

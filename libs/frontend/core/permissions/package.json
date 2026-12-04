@@ -1,0 +1,6 @@
+{
+  "name": "@pantryloop/frontend-core-permissions",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationPaused.v1.schema.json",
+  "title": "DonationPaused v1 payload",
+  "description": "Produced by donation-service when a donation is paused by the donor or put on hold. holdKind is present only when pauseKind is HOLD.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["donationId", "aggregateVersion", "pauseKind", "reservable"],
+  "properties": {
+    "donationId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "pauseKind": { "type": "string", "enum": ["DONOR", "HOLD"] },
+    "holdKind": {
+      "type": "string",
+      "enum": [
+        "ORGANIZATION_SUSPENDED",
+        "FOOD_SAFETY_CONCERN",
+        "ADMIN_MODERATION"
+      ]
+    },
+    "reservable": { "type": "boolean" }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "pauseKind": { "const": "HOLD" } },
+        "required": ["pauseKind"]
+      },
+      "then": { "required": ["holdKind"], "properties": { "holdKind": true } },
+      "else": { "properties": { "holdKind": false } }
+    }
+  ]
+}

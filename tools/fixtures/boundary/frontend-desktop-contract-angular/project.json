@@ -1,0 +1,8 @@
+{
+  "name": "fixture-boundary-frontend-desktop-contract-angular",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/fixtures/boundary/frontend-desktop-contract-angular/src",
+  "tags": ["type:lib", "scope:frontend"],
+  "targets": {}
+}

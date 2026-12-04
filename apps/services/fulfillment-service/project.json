@@ -1,0 +1,53 @@
+{
+  "name": "fulfillment-service",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/services/fulfillment-service/src",
+  "tags": ["type:service", "scope:fulfillment"],
+  "targets": {
+    "build": {
+      "executor": "nx:run-commands",
+      "outputs": ["{projectRoot}/dist"],
+      "options": {
+        "command": "pnpm exec esbuild apps/services/fulfillment-service/src/server.ts --bundle --platform=node --format=esm --packages=external --target=node24 --outfile=apps/services/fulfillment-service/dist/server.mjs",
+        "cwd": "."
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --env-file-if-exists=../../../.env --test --test-concurrency=1 --test-reporter=spec \"tests/**/*.test.ts\"",
+        "cwd": "apps/services/fulfillment-service"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "node --env-file-if-exists=../../../.env src/server.ts",
+        "cwd": "apps/services/fulfillment-service",
+        "env": {
+          "SERVICE_NAME": "fulfillment-service",
+          "PORT": "3005"
+        }
+      }
+    },
+    "db:migrate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/db/migrate.mjs fulfillment",
+        "cwd": "."
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/services/fulfillment-service/Dockerfile -t pantryloop/fulfillment-service:dev .",
+        "cwd": "."
+      }
+    }
+  }
+}

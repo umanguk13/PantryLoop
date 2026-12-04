@@ -1,0 +1,114 @@
+{
+  "service": "fulfillment-service",
+  "source": "pl-008 requirements.md, API route inventory (ADR-0002 disclosure routes included)",
+  "routes": [
+    {
+      "path": "/api/v1/fulfillments",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/history",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/tracking",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/collector",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/consents",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/otp",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/pickup-confirmation",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/handover",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/receipt",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/quantity-correction",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/evidence",
+      "methods": ["POST", "GET"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/incidents",
+      "methods": ["POST", "GET"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/incidents/{incidentId}/resolve",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/fulfillments/{id}/failure",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/claim",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/assign",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/reassign",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/accept",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/decline",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/pickup",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/deliver",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/reopen",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/pickup-details",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/delivery-tasks/{id}/route-details",
+      "methods": ["GET"]
+    }
+  ]
+}

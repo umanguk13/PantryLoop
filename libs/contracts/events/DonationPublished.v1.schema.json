@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationPublished.v1.schema.json",
+  "title": "DonationPublished v1 payload",
+  "description": "Produced by donation-service when a donation moves to PUBLISHED. Carries no address, contact, coordinate or free text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "donationId",
+    "donorOrganizationId",
+    "aggregateVersion",
+    "categoryCode",
+    "originalQuantity",
+    "originalUnitCode",
+    "collectionDeadlineAt"
+  ],
+  "properties": {
+    "donationId": { "type": "string", "format": "uuid" },
+    "donorOrganizationId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "categoryCode": { "type": "string", "pattern": "^[A-Za-z0-9_.-]{1,64}$" },
+    "originalQuantity": {
+      "description": "Positive decimal as a string (numeric(12,3) in the database), to avoid float rounding.",
+      "type": "string",
+      "pattern": "^(?:[1-9][0-9]{0,8}|0)(?:\\.[0-9]{1,3})?$"
+    },
+    "originalUnitCode": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,32}$"
+    },
+    "collectionDeadlineAt": { "type": "string", "format": "date-time" }
+  }
+}

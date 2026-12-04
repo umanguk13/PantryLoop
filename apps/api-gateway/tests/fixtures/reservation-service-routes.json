@@ -1,0 +1,42 @@
+{
+  "service": "reservation-service",
+  "source": "pl-007 requirements.md, API route inventory",
+  "routes": [
+    {
+      "path": "/api/v1/reservations",
+      "methods": ["POST", "GET"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/status-history",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/accept",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/donor-approval",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/cancel",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/no-show",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/no-show/appeal",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/reservations/{id}/no-show/resolve",
+      "methods": ["POST"]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "fixture-boundary-frontend-layer-order-violation",
+  "$schema": "../../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/fixtures/boundary/frontend-layer-order/violation/src",
+  "tags": ["type:lib", "scope:frontend", "layer:core"],
+  "targets": {}
+}

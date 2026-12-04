@@ -1,0 +1,45 @@
+{
+  "state": {
+    "loading": {
+      "label": "Loading"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "supportReference": "Support reference",
+      "copy": "Copy reference",
+      "copied": "Reference copied"
+    },
+    "retry": "Try again",
+    "offline": {
+      "title": "You are offline",
+      "description": "Check your internet connection. Some actions need a connection."
+    },
+    "forbidden": {
+      "title": "You do not have access",
+      "description": "Your account cannot open this page. Ask an administrator of your organization if you need access."
+    }
+  },
+  "action": {
+    "close": "Close"
+  },
+  "errors": {
+    "unauthenticated": "Please sign in to continue.",
+    "tokenExpired": "Your session has expired. Please sign in again.",
+    "forbidden": "You do not have permission to do this.",
+    "organizationSuspended": "Your organization is suspended, so this action is not available.",
+    "notFound": "We could not find what you were looking for.",
+    "validation": "Some of the information you entered needs to be corrected.",
+    "badRequest": "We could not process this request. Please check it and try again.",
+    "internal": "Something went wrong on our side. Please try again later.",
+    "rateLimited": "Too many requests. Please wait a moment and try again.",
+    "payloadTooLarge": "The file or data you sent is too large.",
+    "upstreamUnavailable": "This service is temporarily unavailable. Please try again soon.",
+    "upstreamTimeout": "The service took too long to respond. Please try again.",
+    "authProviderUnavailable": "Sign-in is temporarily unavailable. Please try again soon.",
+    "network": "We could not reach the server. Check your internet connection and try again.",
+    "timeout": "The request took too long. Please try again.",
+    "cancelled": "The request was cancelled.",
+    "contract": "We received an unexpected response. Please try again later.",
+    "unknown": "Something went wrong. Please try again."
+  }
+}

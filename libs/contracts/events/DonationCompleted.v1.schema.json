@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DonationCompleted.v1.schema.json",
+  "title": "DonationCompleted v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "completionId",
+    "fulfillmentId",
+    "donationId",
+    "reservationId",
+    "verifiedQuantity",
+    "unitCode",
+    "aggregateVersion"
+  ],
+  "properties": {
+    "completionId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fulfillmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "donationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reservationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "verifiedQuantity": {
+      "type": "string",
+      "pattern": "^(?:[1-9][0-9]{0,8}|0)(?:\\.[0-9]{1,3})?$"
+    },
+    "unitCode": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]{1,64}$"
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    }
+  }
+}

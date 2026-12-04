@@ -1,0 +1,43 @@
+{
+  "name": "mobile",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/frontend/mobile",
+  "tags": ["type:app", "scope:frontend"],
+  "targets": {
+    "build": {
+      "executor": "nx:noop",
+      "cache": false
+    },
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/frontend/mobile",
+        "command": "eslint src capacitor.config.ts"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/frontend/mobile",
+        "command": "tsc -p tsconfig.json --noEmit"
+      }
+    },
+    "smoke": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["web:build:production-native"],
+      "cache": false,
+      "options": {
+        "cwd": "apps/frontend/mobile",
+        "command": "node scripts/smoke-check.mjs"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "cwd": "apps/frontend/mobile",
+        "command": "vitest run --config ../../../tools/testing/vitest.config.mjs"
+      }
+    }
+  }
+}

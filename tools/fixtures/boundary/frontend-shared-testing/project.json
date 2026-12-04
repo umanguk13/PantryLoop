@@ -1,0 +1,8 @@
+{
+  "name": "fixture-boundary-frontend-shared-testing",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/fixtures/boundary/frontend-shared-testing/src",
+  "tags": ["type:lib", "scope:frontend"],
+  "targets": {}
+}

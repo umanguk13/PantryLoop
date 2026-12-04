@@ -1,0 +1,478 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1. Install a Node version manager, Node 24 and Python 3.13. Confirm the pnpm version and pin it exactly in `packageManager`. Add `.nvmrc`, `engines`, `.python-version`, `.editorconfig`. (R2)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531865420
+      },
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531878141
+      },
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795533288600
+      }
+    ],
+    "2. Repository hygiene: create `.gitignore` (node_modules, dist, coverage, env files except `.env.example`, Python virtualenvs, OS files) that does not ignore `.kiro`. Create a LICENSE placeholder (final license is decision D10). After approval, commit the `.kiro` and `docs` files. Verify with `git ls-files .kiro` and `git check-ignore .kiro`. (R1, R13, A10)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531867415
+      },
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795533299589
+      },
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795534360690
+      }
+    ],
+    "3. Create the Nx workspace in the existing repo without overwriting README.md or history. Strict `tsconfig.base.json`. (R2, N4)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531868137
+      },
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795534369657
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795584304718
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795584307344
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795584322530
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795584994299
+      }
+    ],
+    "4. Add Nx tags and boundary lint rules with a failing-import fixture. Add placeholder `web`, `mobile`, `desktop` projects with no-op build targets and a README pointing to PL-001. (R2, R3, A4, A12)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531868274
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795585000098
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795587125436
+      }
+    ],
+    "5. Create `libs/contracts`: error envelope and event envelope JSON Schemas, validation script, per-service OpenAPI locations. (R6)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531868428
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795587130030
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795587794564
+      }
+    ],
+    "6. Create `libs/backend/common`: config loader, JSON logger, correlation ID (HTTP and AMQP header), error envelope, health/ready router, metrics endpoint, graceful shutdown, service identity verifier interface. Unit tests. (R7, N3)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531868547
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795587799258
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795588820826
+      }
+    ],
+    "7. Add outbox and inbox interfaces with in-memory doubles in `libs/backend/common`. Tests: published once after commit, duplicate eventId rejected. (R7, A11)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531868691
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795588826127
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795588977775
+      }
+    ],
+    "8. Generate the gateway and seven Node service skeletons from the common library, each with Dockerfile, `/health`, `/ready`, `/metrics` and `openapi.yaml`. (R4, A2)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531868898
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795588983966
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795593678457
+      }
+    ],
+    "9. OpenAPI validation: lint each `openapi.yaml`, check skeleton endpoint responses against the spec, and add an invalid-spec fixture that must fail. Wire into CI. (R8, A8)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869080
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795593683464
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795600727295
+      }
+    ],
+    "10. Gateway correlation ID propagation to one downstream service over HTTP, with a test. (A3)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869282
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795600732232
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795601321472
+      }
+    ],
+    "11. RabbitMQ topology definitions (exchange, queues, dead-letter queues). Integration test: correlation ID in a message header reaches the consumer logs and its emitted event, duplicate delivery gives one effect, a poison message reaches the dead-letter queue. (R12, A7)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869389
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795601330889
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795601987013
+      }
+    ],
+    "12. FastAPI skeleton: `/health`, `/ready`, `/metrics`, correlation ID middleware, Pydantic models, pytest, ruff. (R4)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869508
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795601991473
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795606156829
+      }
+    ],
+    "13. Register the Python service in Nx through `project.json` (lint, test, build via run-commands, tagged). Verify `nx affected` selects it when its files change, and use Python 3.13 in CI. (R5, A9)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869652
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795606162397
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795606738630
+      }
+    ],
+    "14. Docker Compose with PostGIS, Redis and RabbitMQ and health checks. (R9, A1)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869821
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795606742975
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795607205998
+      }
+    ],
+    "15. Database bootstrap SQL in `database/<service>/`: schema, runtime role (DML only), migration role (DDL only), grants, PostGIS extension. (R9, R10)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531869959
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795607210784
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795607887577
+      }
+    ],
+    "16. Per-service Prisma baseline migration (outbox, inbox, append-only audit) run with the migration role over a direct connection. (R11)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870073
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795607892250
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795614922113
+      }
+    ],
+    "17. Database tests: runtime role cannot read another schema, cannot run DDL, cannot update or delete audit rows. Migration role cannot read another schema. (R10, A6)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870171
+      },
+      {
+        "executionId": "4aaf96d3-0575-4e87-96de-18aceac16df7",
+        "chatSessionId": "sess_448ea156-df55-42a0-8b3e-906922b40aa7",
+        "timestamp": 1795614927796
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673670295
+      }
+    ],
+    "18. GATED, needs Product Owner approval to create a Supabase project: validate PostGIS, custom roles, Prisma with the pooler, Data API restriction and backup features on the chosen plan. Record results in ADR-0001. Skip if not approved. (risk)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870292
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673677324
+      },
+      {
+        "executionId": "8ca70e10-0bb0-47e6-992f-6a88c60b8b3d",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795674840598
+      },
+      {
+        "executionId": "8ca70e10-0bb0-47e6-992f-6a88c60b8b3d",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795683158407
+      }
+    ],
+    "19. `.env.example` from the inventory with placeholders only. Confirm real env files are ignored. (R13)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870421
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673677761
+      },
+      {
+        "executionId": "8ca70e10-0bb0-47e6-992f-6a88c60b8b3d",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795683167758
+      },
+      {
+        "executionId": "8ca70e10-0bb0-47e6-992f-6a88c60b8b3d",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795683430743
+      }
+    ],
+    "20. CI workflow with the gates in design.md section 18. (R14, A5)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870542
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673678144
+      },
+      {
+        "executionId": "8ca70e10-0bb0-47e6-992f-6a88c60b8b3d",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795683434943
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795700855338
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795700855633
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795700863807
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795701362661
+      }
+    ],
+    "21. Lightweight `.kiro/hooks` for lint, typecheck and schema validation. They must not rewrite unrelated files.": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870695
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673678439
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795701373930
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795701583079
+      }
+    ],
+    "22. Write ADR-0004 (Angular cross-platform packaging), ADR-0005 (microservice boundaries and data ownership), ADR-0006 (reservation integrity), ADR-0007 (event reliability). ADR-0001 to 0003 already exist as Proposed. Update status of each ADR after review. (R15)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531870833
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673678783
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795701592692
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795701675508
+      }
+    ],
+    "23. Developer setup documentation and README setup section. Time a fresh setup against N1. (R16, N1)": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531871019
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673679214
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795701680391
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795706831462
+      }
+    ],
+    "24. Run the full verification plan. Report real output, changed files, decisions and blockers. Stop for review before PL-001 and PL-002.": [
+      {
+        "executionId": "f687c854-9529-437d-9a6a-a26e65c2a115",
+        "chatSessionId": "sess_21f5fe7a-2199-469a-9ca4-53d41a282b54",
+        "timestamp": 1795531871177
+      },
+      {
+        "executionId": "dea854cb-00f3-4464-aa68-05e773e2de46",
+        "chatSessionId": "sess_8bbdfa6b-4e07-46bf-a084-5caa0cdf0cf7",
+        "timestamp": 1795673679534
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795706835045
+      },
+      {
+        "executionId": "4073e38d-0846-4b40-844f-acf72545a149",
+        "chatSessionId": "sess_8d6d7717-f6a7-4cdd-bca7-9d3d92f42ee7",
+        "timestamp": 1795714925989
+      }
+    ]
+  }
+}

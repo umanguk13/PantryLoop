@@ -1,0 +1,10 @@
+{
+  "$comment": "Registry of // TEMPORARY(contract: ..., reconcile: task 46) markers under libs/frontend (PL-001 task 21.2, Requirement 21.4). Verified by temporary-models.test.mjs. Task 46.1 resolved every entry whose endpoint PL-002 published. The remaining entry waits for the first list endpoint. Optional generatedPath/generatedSchema name the generated OpenAPI path or schema that, once published in gateway.ts, supersedes the model (task 21.3, temporary-conflicts.test.mjs). Entries without either key are not auto-detected.",
+  "models": [
+    {
+      "file": "libs/frontend/core/api/src/page-adapter.ts",
+      "symbol": "WirePage",
+      "contract": "list endpoint pagination envelope (no list endpoint in apps/api-gateway/openapi.yaml; integration contract section 18)"
+    }
+  ]
+}

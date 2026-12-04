@@ -1,0 +1,8 @@
+{
+  "apiBaseUrl": "http://localhost:3000",
+  "environmentName": "development",
+  "defaultLocale": "en",
+  "enabledLocales": ["en", "gu", "hi"],
+  "defaultTimeZone": "Asia/Kolkata",
+  "featureFlags": {}
+}

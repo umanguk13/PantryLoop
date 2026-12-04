@@ -1,0 +1,14 @@
+/* Global entry point for apps: fonts, Design_Tokens, then the Material bridge. */
+@import "./fonts/fonts.css";
+@import "./tokens/tokens.css";
+@import "./tokens/theme.css";
+@import "./tokens/material-bridge.css";
+
+body {
+  margin: 0;
+  background: var(--pl-color-surface);
+  color: var(--pl-color-text);
+  font-family: var(--pl-font-family-base);
+  font-size: var(--pl-font-size-md);
+  line-height: var(--pl-line-height-base);
+}

@@ -1,0 +1,1354 @@
+openapi: 3.0.3
+info:
+  title: PantryLoop Fulfillment Service
+  version: 1.0.0
+  description: |
+    Fulfillment mode, tasks, assignment, OTP and evidence, location access grants, handover, receipt, reconciliation, incidents and verified completion.
+
+    PL-008 authenticated fulfillment, custody, delivery, evidence and disclosure API.
+    Every domain response uses Cache-Control no-store. All mutations require Idempotency-Key.
+    OTP plaintext is returned once; an idempotent issuance replay returns only issuance metadata.
+    Unconfigured business or sensitive-rate policies fail closed with POLICY_NOT_CONFIGURED.
+    Real owner private-location disclosure remains disabled pending ADR-0002 acceptance.
+security:
+  - UserBearer: []
+servers:
+  - url: /
+    description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+tags:
+  - name: operations
+    description: Liveness, readiness and metrics. Not part of the versioned public API.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [operations]
+      security: []
+      summary: Liveness probe
+      description: Returns 200 while the process is running. It does not call dependencies.
+      responses:
+        "200":
+          description: The process is alive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /ready:
+    get:
+      operationId: getReady
+      tags: [operations]
+      security: []
+      summary: Readiness probe
+      description: |
+        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
+        Only dependency names and up/down are returned, never error text.
+      responses:
+        "200":
+          description: Ready (status ok) or ready with an optional dependency down (status degraded).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Not ready (status fail).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [operations]
+      security: []
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Metrics are disabled. Empty body.
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/fulfillments:
+    get:
+      operationId: listFulfillments
+      summary: List fulfillments
+      parameters:
+        [
+          { $ref: "#/components/parameters/Cursor" },
+          { $ref: "#/components/parameters/Limit" },
+          { $ref: "#/components/parameters/Status" },
+        ]
+      responses:
+        "200": { $ref: "#/components/responses/FulfillmentPage" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getFulfillment
+      summary: Get fulfillment
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/history:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getFulfillmentHistory
+      summary: Get fulfillment history
+      parameters:
+        [
+          { $ref: "#/components/parameters/Cursor" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        "200":
+          {
+            description: Chronological append-only history,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/History" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/tracking:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getFulfillmentTracking
+      summary: Get fulfillment tracking
+      responses:
+        "200":
+          {
+            description: Public-safe milestones and separate quantities,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Tracking" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/collector:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: designateCollector
+      summary: Designate collector
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [collectorUserId],
+                      properties:
+                        { collectorUserId: { type: string, format: uuid } },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/consents:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: recordConsent
+      summary: Record consent
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [kind, policyVersion],
+                      properties:
+                        {
+                          kind:
+                            {
+                              type: string,
+                              enum: [DONOR_PICKUP_CONSENT, NGO_DROPOFF_CONSENT],
+                            },
+                          policyVersion:
+                            { type: string, minLength: 1, maxLength: 64 },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/otp:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: issueOtp
+      summary: Issue OTP
+      description: Sensitive. Plaintext code is omitted from idempotency replays and never persisted.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [purpose],
+                      properties:
+                        { purpose: { type: string, enum: [PICKUP, DROPOFF] } },
+                    },
+                },
+            },
+        }
+      responses:
+        "200":
+          {
+            description: One-time code and issuance metadata,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/OtpIssued" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/pickup-confirmation:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: confirmPickup
+      summary: Confirm pickup
+      description: Sensitive donor verification. Failed attempts commit atomically.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      properties: { code: { type: string, maxLength: 64 } },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/handover:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: confirmHandover
+      summary: Confirm handover
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Quantity" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/receipt:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: confirmRecipientReceipt
+      summary: Confirm recipient receipt
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Quantity" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/quantity-correction:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: correctVerifiedQuantity
+      summary: Correct verified quantity
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Correction" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/failure:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: reportFulfillmentFailure
+      summary: Report fulfillment failure
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [stage, reason],
+                      properties:
+                        {
+                          stage: { type: string, enum: [PICKUP, DELIVERY] },
+                          reason: { $ref: "#/components/schemas/Reason" },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/incidents:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: listFulfillmentIncidents
+      summary: List fulfillment incidents
+      parameters:
+        [
+          { $ref: "#/components/parameters/Cursor" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        "200":
+          {
+            description: Incident opening and resolution facts,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: object,
+                        additionalProperties: false,
+                        required: [items, nextCursor],
+                        properties:
+                          {
+                            items:
+                              {
+                                type: array,
+                                items:
+                                  { $ref: "#/components/schemas/Incident" },
+                              },
+                            nextCursor: { type: string, nullable: true },
+                          },
+                      },
+                  },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: openFulfillmentIncident
+      summary: Open fulfillment incident
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [type, reason],
+                      properties:
+                        {
+                          type: { $ref: "#/components/schemas/IncidentType" },
+                          reason: { $ref: "#/components/schemas/Reason" },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/incidents/{incidentId}/resolve:
+    parameters:
+      [
+        { $ref: "#/components/parameters/Id" },
+        {
+          name: incidentId,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        },
+      ]
+    post:
+      operationId: resolveFulfillmentIncident
+      summary: Resolve fulfillment incident
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [outcome, reason],
+                      properties:
+                        {
+                          outcome: { type: string, enum: [RESUME, TERMINATE] },
+                          reason: { $ref: "#/components/schemas/Reason" },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/fulfillments/{id}/evidence:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: listFulfillmentEvidence
+      summary: List fulfillment evidence
+      parameters:
+        [
+          { $ref: "#/components/parameters/Cursor" },
+          { $ref: "#/components/parameters/Limit" },
+        ]
+      responses:
+        "200":
+          {
+            description: Authorized short-lived private URLs,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: object,
+                        additionalProperties: false,
+                        required: [items, nextCursor],
+                        properties:
+                          {
+                            items:
+                              {
+                                type: array,
+                                items:
+                                  { $ref: "#/components/schemas/Evidence" },
+                              },
+                            nextCursor: { type: string, nullable: true },
+                          },
+                      },
+                  },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: uploadFulfillmentEvidence
+      summary: Upload fulfillment evidence
+      description: Sensitive. Validates size, MIME and magic bytes, strips metadata, never gates custody.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              multipart/form-data:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [file, step],
+                      properties:
+                        {
+                          file: { type: string, format: binary },
+                          step:
+                            {
+                              type: string,
+                              enum:
+                                [HANDOVER, PARTNER_PICKUP, DROPOFF, RECEIPT],
+                            },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        "200":
+          {
+            description: Evidence metadata only,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/EvidenceCreated" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks:
+    get:
+      operationId: listDeliveryTasks
+      summary: List delivery tasks
+      parameters:
+        [
+          { $ref: "#/components/parameters/Cursor" },
+          { $ref: "#/components/parameters/Limit" },
+          { $ref: "#/components/parameters/Status" },
+        ]
+      responses:
+        "200":
+          {
+            description: Public-safe eligible tasks,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: object,
+                        additionalProperties: false,
+                        required: [items, nextCursor],
+                        properties:
+                          {
+                            items:
+                              {
+                                type: array,
+                                items:
+                                  { $ref: "#/components/schemas/DeliveryTask" },
+                              },
+                            nextCursor: { type: string, nullable: true },
+                          },
+                      },
+                  },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: getDeliveryTask
+      summary: Get delivery task
+      responses:
+        "200":
+          {
+            description: Visible delivery task,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/DeliveryTask" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/claim:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: claimDeliveryTask
+      summary: Claim delivery task
+      description: Select a partner organization when the caller has multiple active delivery-admin memberships; otherwise it may be omitted.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      properties:
+                        { partnerOrgId: { type: string, format: uuid } },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/assign:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: assignDeliveryTask
+      summary: Assign delivery task
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Assignment" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/reassign:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: reassignDeliveryTask
+      summary: Reassign delivery task
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Reassignment" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/accept:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: acceptDeliveryTask
+      summary: Accept delivery task
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Empty" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/decline:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: declineDeliveryTask
+      summary: Decline delivery task
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Reason" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/reopen:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: reopenDeliveryTask
+      summary: Reopen delivery task
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Reason" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/pickup:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: confirmPartnerPickup
+      summary: Confirm partner pickup
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody: { $ref: "#/components/requestBodies/Quantity" }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/deliver:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    post:
+      operationId: confirmDropoff
+      summary: Confirm dropoff
+      description: Sensitive operator delivery verification. Does not complete or produce primary impact.
+      parameters: [{ $ref: "#/components/parameters/IdempotencyKey" }]
+      requestBody:
+        {
+          required: true,
+          content:
+            {
+              application/json:
+                {
+                  schema:
+                    {
+                      type: object,
+                      additionalProperties: false,
+                      required: [quantity],
+                      properties:
+                        {
+                          quantity: { $ref: "#/components/schemas/Quantity" },
+                          code: { type: string, maxLength: 64 },
+                          reason: { $ref: "#/components/schemas/Reason" },
+                        },
+                    },
+                },
+            },
+        }
+      responses:
+        "200": { $ref: "#/components/responses/Fulfillment" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/reservations/{id}/pickup-details:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: disclosePickupLocation
+      summary: Disclose pickup location
+      description: Sensitive authorized disclosure only. Real owner route is approval-gated.
+      responses:
+        "200":
+          {
+            description: Exactly the authorized owner location,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/PrivateLocation" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/delivery-tasks/{id}/route-details:
+    parameters: [{ $ref: "#/components/parameters/Id" }]
+    get:
+      operationId: discloseDeliveryRouteLocation
+      summary: Disclose delivery route location
+      description: Sensitive current-stage-only disclosure. Real owner route is approval-gated.
+      responses:
+        "200":
+          {
+            description: Exactly the authorized owner location,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/PrivateLocation" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /internal/v1/fulfillments/by-reservation/{reservationId}:
+    parameters:
+      [
+        {
+          name: reservationId,
+          in: path,
+          required: true,
+          schema: { type: string, format: uuid },
+        },
+      ]
+    get:
+      operationId: readInternalFulfillmentSnapshot
+      summary: Read internal fulfillment snapshot
+      description: Requires audience fulfillment-service and scope fulfillment:read-snapshot. User tokens are refused.
+      security: [{ ServiceBearer: [] }]
+      responses:
+        "200":
+          {
+            description: Allowlisted snapshot,
+            content:
+              {
+                application/json:
+                  { schema: { $ref: "#/components/schemas/Snapshot" } },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+  /internal/v1/fulfillments/snapshots:
+    get:
+      operationId: listInternalFulfillmentSnapshots
+      summary: List internal fulfillment snapshots
+      description: Requires audience fulfillment-service and scope fulfillment:read-snapshot.
+      security: [{ ServiceBearer: [] }]
+      parameters:
+        [
+          { $ref: "#/components/parameters/Cursor" },
+          { $ref: "#/components/parameters/Limit" },
+          { $ref: "#/components/parameters/Status" },
+        ]
+      responses:
+        "200":
+          {
+            description: Cursor-paginated rebuild snapshots,
+            content:
+              {
+                application/json:
+                  {
+                    schema:
+                      {
+                        type: object,
+                        additionalProperties: false,
+                        required: [items, nextCursor],
+                        properties:
+                          {
+                            items:
+                              {
+                                type: array,
+                                items:
+                                  { $ref: "#/components/schemas/Snapshot" },
+                              },
+                            nextCursor: { type: string, nullable: true },
+                          },
+                      },
+                  },
+              },
+          }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    UserBearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    ServiceBearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id:
+      {
+        name: id,
+        in: path,
+        required: true,
+        schema: { type: string, format: uuid },
+      }
+    IdempotencyKey:
+      {
+        name: Idempotency-Key,
+        in: header,
+        required: true,
+        schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,128}$" },
+      }
+    Cursor:
+      { name: cursor, in: query, schema: { type: string, maxLength: 2048 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1 } }
+    Status:
+      {
+        name: status,
+        in: query,
+        schema: { $ref: "#/components/schemas/Status" },
+      }
+  requestBodies:
+    Empty:
+      {
+        content:
+          {
+            application/json:
+              { schema: { type: object, additionalProperties: false } },
+          },
+      }
+    Reason:
+      {
+        required: true,
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    required: [reason],
+                    properties:
+                      { reason: { $ref: "#/components/schemas/Reason" } },
+                  },
+              },
+          },
+      }
+    Quantity:
+      {
+        required: true,
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    required: [quantity],
+                    properties:
+                      {
+                        quantity: { $ref: "#/components/schemas/Quantity" },
+                        reason: { $ref: "#/components/schemas/Reason" },
+                      },
+                  },
+              },
+          },
+      }
+    Correction:
+      {
+        required: true,
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    required: [quantity, reason],
+                    properties:
+                      {
+                        quantity: { $ref: "#/components/schemas/Quantity" },
+                        reason: { $ref: "#/components/schemas/Reason" },
+                      },
+                  },
+              },
+          },
+      }
+    Assignment:
+      {
+        required: true,
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    required: [operatorUserId],
+                    properties:
+                      {
+                        operatorUserId: { type: string, format: uuid },
+                        partnerOrgId: { type: string, format: uuid },
+                      },
+                  },
+              },
+          },
+      }
+    Reassignment:
+      {
+        required: true,
+        content:
+          {
+            application/json:
+              {
+                schema:
+                  {
+                    type: object,
+                    additionalProperties: false,
+                    required: [operatorUserId, reason],
+                    properties:
+                      {
+                        operatorUserId: { type: string, format: uuid },
+                        partnerOrgId: { type: string, format: uuid },
+                        reason: { $ref: "#/components/schemas/Reason" },
+                      },
+                  },
+              },
+          },
+      }
+  headers:
+    CorrelationId:
+      description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+  responses:
+    Fulfillment:
+      description: Scoped fulfillment; private location and OTP material excluded.
+      headers:
+        Cache-Control: { schema: { type: string, enum: [no-store] } }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Fulfillment" }
+    FulfillmentPage:
+      description: Scoped cursor-paginated fulfillments.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [items, nextCursor]
+            properties:
+              items:
+                {
+                  type: array,
+                  items: { $ref: "#/components/schemas/Fulfillment" },
+                }
+              nextCursor: { type: string, nullable: true }
+    Error:
+      description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    Status:
+      type: string
+      enum:
+        [
+          CREATED,
+          COLLECTOR_DESIGNATED,
+          TASK_OPEN,
+          TASK_ASSIGNED,
+          OPERATOR_ACCEPTED,
+          PICKUP_CONFIRMED,
+          HANDED_OVER,
+          PICKED_UP,
+          DELIVERED,
+          RECEIPT_CONFIRMED,
+          COMPLETED,
+          CANCELLED,
+          FAILED_PICKUP,
+          FAILED_DELIVERY,
+        ]
+    Quantity:
+      type: string
+      pattern: '^\d{1,9}(\.\d{1,3})?$'
+      description: Exact decimal string; must be positive and within the applicable custody bound.
+    NullableQuantity:
+      type: string
+      nullable: true
+      pattern: '^\d{1,9}(\.\d{1,3})?$'
+    Reason:
+      {
+        type: string,
+        minLength: 1,
+        maxLength: 2000,
+        description: Nonempty reconciliation or administrative reason without private data. Never published in events.,
+      }
+    Assignment:
+      type: object
+      additionalProperties: false
+      required: [id, partnerOrgId, operatorUserId, assignmentMode]
+      properties:
+        id: { type: string, format: uuid }
+        partnerOrgId: { type: string, format: uuid }
+        operatorUserId: { type: string, format: uuid }
+        assignmentMode: { type: string, enum: [ADMIN_ASSIGNED, SELF_ASSIGNED] }
+    Fulfillment:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          reservationId,
+          donationId,
+          ngoOrganizationId,
+          donorOrganizationId,
+          fulfillmentMode,
+          status,
+          isHeld,
+          version,
+          collectorUserId,
+          unitCode,
+          reservedQuantity,
+          handedOverQuantity,
+          partnerCollectedQuantity,
+          deliveredQuantity,
+          recipientReceivedQuantity,
+          verifiedCompletedQuantity,
+          createdAt,
+          updatedAt,
+          deliveryTask,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        reservationId: { type: string, format: uuid }
+        donationId: { type: string, format: uuid }
+        ngoOrganizationId: { type: string, format: uuid }
+        donorOrganizationId: { type: string, format: uuid }
+        fulfillmentMode:
+          { type: string, enum: [NGO_SELF_PICKUP, DELIVERY_PARTNER] }
+        status: { $ref: "#/components/schemas/Status" }
+        isHeld: { type: boolean }
+        version: { type: integer, minimum: 1 }
+        collectorUserId: { type: string, format: uuid, nullable: true }
+        unitCode: { type: string }
+        reservedQuantity: { $ref: "#/components/schemas/Quantity" }
+        handedOverQuantity: { $ref: "#/components/schemas/NullableQuantity" }
+        partnerCollectedQuantity:
+          { $ref: "#/components/schemas/NullableQuantity" }
+        deliveredQuantity: { $ref: "#/components/schemas/NullableQuantity" }
+        recipientReceivedQuantity:
+          { $ref: "#/components/schemas/NullableQuantity" }
+        verifiedCompletedQuantity:
+          { $ref: "#/components/schemas/NullableQuantity" }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+        deliveryTask:
+          type: object
+          nullable: true
+          additionalProperties: false
+          required: [id, claimedByOrgId, assignments]
+          properties:
+            id: { type: string, format: uuid }
+            claimedByOrgId: { type: string, format: uuid, nullable: true }
+            assignments:
+              {
+                type: array,
+                items: { $ref: "#/components/schemas/Assignment" },
+              }
+    DeliveryTask:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          fulfillmentId,
+          donationId,
+          status,
+          isHeld,
+          reservedQuantity,
+          unitCode,
+          claimedByOrgId,
+          foodSummary,
+          pickupLocality,
+          collectionDeadline,
+          assignments,
+          createdAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        fulfillmentId: { type: string, format: uuid }
+        donationId: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/Status" }
+        isHeld: { type: boolean }
+        reservedQuantity: { $ref: "#/components/schemas/Quantity" }
+        unitCode: { type: string }
+        claimedByOrgId: { type: string, format: uuid, nullable: true }
+        foodSummary: { type: string, nullable: true }
+        pickupLocality: { type: string, nullable: true }
+        collectionDeadline: { type: string, format: date-time, nullable: true }
+        assignments:
+          { type: array, items: { $ref: "#/components/schemas/Assignment" } }
+        createdAt: { type: string, format: date-time }
+    OtpIssued:
+      type: object
+      additionalProperties: false
+      required: [otpId, purpose, expiresAt]
+      properties:
+        otpId: { type: string, format: uuid }
+        purpose: { type: string, enum: [PICKUP, DROPOFF] }
+        expiresAt: { type: string, format: date-time }
+        code:
+          {
+            type: string,
+            pattern: '^\d{6}$',
+            description: Returned once; absent from an issuance replay.,
+          }
+    Milestone:
+      type: object
+      additionalProperties: false
+      required: [id, actor, fromStatus, toStatus, reason, occurredAt]
+      properties:
+        id: { type: string, format: uuid }
+        actor: { type: string }
+        fromStatus: { type: string, nullable: true }
+        toStatus: { $ref: "#/components/schemas/Status" }
+        reason: { type: string, nullable: true }
+        occurredAt: { type: string, format: date-time }
+    History:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          { type: array, items: { $ref: "#/components/schemas/Milestone" } }
+        nextCursor: { type: string, nullable: true }
+    Tracking:
+      type: object
+      additionalProperties: false
+      required: [fulfillmentId, currentStage, isHeld, milestones, quantities]
+      properties:
+        fulfillmentId: { type: string, format: uuid }
+        currentStage: { $ref: "#/components/schemas/Status" }
+        isHeld: { type: boolean }
+        milestones:
+          { type: array, items: { $ref: "#/components/schemas/Milestone" } }
+        quantities:
+          type: object
+          additionalProperties: false
+          required:
+            [
+              reserved,
+              handedOver,
+              partnerCollected,
+              delivered,
+              recipientReceived,
+              verifiedCompleted,
+              unitCode,
+            ]
+          properties:
+            reserved: { $ref: "#/components/schemas/Quantity" }
+            handedOver: { $ref: "#/components/schemas/NullableQuantity" }
+            partnerCollected: { $ref: "#/components/schemas/NullableQuantity" }
+            delivered: { $ref: "#/components/schemas/NullableQuantity" }
+            recipientReceived: { $ref: "#/components/schemas/NullableQuantity" }
+            verifiedCompleted: { $ref: "#/components/schemas/NullableQuantity" }
+            unitCode: { type: string }
+    IncidentType:
+      type: string
+      enum:
+        [
+          FOOD_SAFETY_CONCERN,
+          QUANTITY_DISCREPANCY,
+          FAILED_PICKUP,
+          FAILED_DELIVERY,
+          OPERATOR_UNAVAILABLE,
+          UPSTREAM_CANCELLED_AFTER_CUSTODY,
+          OTHER,
+        ]
+    Incident:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          type,
+          reason,
+          openedByUserId,
+          openedAt,
+          resolvedByUserId,
+          resolvedAt,
+          outcome,
+          resolutionReason,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        type: { $ref: "#/components/schemas/IncidentType" }
+        reason: { type: string }
+        openedByUserId: { type: string, format: uuid }
+        openedAt: { type: string, format: date-time }
+        resolvedByUserId: { type: string, format: uuid, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        outcome:
+          { type: string, nullable: true, enum: [RESUME, TERMINATE, null] }
+        resolutionReason: { type: string, nullable: true }
+    EvidenceCreated:
+      type: object
+      additionalProperties: false
+      required: [id, step, contentType, sizeBytes]
+      properties:
+        id: { type: string, format: uuid }
+        step:
+          { type: string, enum: [HANDOVER, PARTNER_PICKUP, DROPOFF, RECEIPT] }
+        contentType: { type: string, enum: [image/jpeg, image/png] }
+        sizeBytes: { type: integer, minimum: 1 }
+    Evidence:
+      type: object
+      additionalProperties: false
+      required: [id, step, contentType, sizeBytes, uploadedAt, signedUrl]
+      properties:
+        id: { type: string, format: uuid }
+        step:
+          { type: string, enum: [HANDOVER, PARTNER_PICKUP, DROPOFF, RECEIPT] }
+        contentType: { type: string }
+        sizeBytes: { type: integer, minimum: 1 }
+        uploadedAt: { type: string, format: date-time }
+        signedUrl: { type: string, format: uri }
+    Snapshot:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          fulfillmentId,
+          reservationId,
+          donationId,
+          status,
+          fulfillmentMode,
+          isHeld,
+          reservedQuantity,
+          handedOverQuantity,
+          partnerCollectedQuantity,
+          deliveredQuantity,
+          recipientReceivedQuantity,
+          verifiedCompletedQuantity,
+          unitCode,
+          completionId,
+          aggregateVersion,
+        ]
+      properties:
+        fulfillmentId: { type: string, format: uuid }
+        reservationId: { type: string, format: uuid }
+        donationId: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/Status" }
+        fulfillmentMode:
+          { type: string, enum: [NGO_SELF_PICKUP, DELIVERY_PARTNER] }
+        isHeld: { type: boolean }
+        reservedQuantity: { $ref: "#/components/schemas/Quantity" }
+        handedOverQuantity: { $ref: "#/components/schemas/NullableQuantity" }
+        partnerCollectedQuantity:
+          { $ref: "#/components/schemas/NullableQuantity" }
+        deliveredQuantity: { $ref: "#/components/schemas/NullableQuantity" }
+        recipientReceivedQuantity:
+          { $ref: "#/components/schemas/NullableQuantity" }
+        verifiedCompletedQuantity:
+          { $ref: "#/components/schemas/NullableQuantity" }
+        unitCode: { type: string }
+        completionId: { type: string, format: uuid, nullable: true }
+        aggregateVersion: { type: integer, minimum: 1 }
+    PrivateLocation:
+      description: The only response shape authorized to contain an exact location. Drop-off variant is a proposed contract exercised by doubles only.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required:
+            [donationId, exactAddress, exactLat, exactLng, pickupInstructions]
+          properties:
+            donationId: { type: string, format: uuid }
+            exactAddress: { type: string, minLength: 1 }
+            exactLat: { type: number, minimum: -90, maximum: 90 }
+            exactLng: { type: number, minimum: -180, maximum: 180 }
+            pickupInstructions: { type: string, nullable: true }
+        - type: object
+          additionalProperties: false
+          required: [organizationId, exactAddress, exactLat, exactLng]
+          properties:
+            organizationId: { type: string, format: uuid }
+            exactAddress: { type: string, minLength: 1 }
+            exactLat: { type: number, minimum: -90, maximum: 90 }
+            exactLng: { type: number, minimum: -180, maximum: 180 }
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: fulfillment-service
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, fail]
+        service:
+          type: string
+          example: fulfillment-service
+        checks:
+          type: object
+          description: Dependency name to state. Empty when no dependency is configured.
+          additionalProperties:
+            type: string
+            enum: [up, down]
+    ErrorEnvelope:
+      description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code:
+              description: Stable machine-readable code, UPPER_SNAKE_CASE.
+              type: string
+              pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+              maxLength: 100
+              example: NOT_FOUND
+            message:
+              description: Safe human-readable message.
+              type: string
+              minLength: 1
+              maxLength: 500
+            correlationId:
+              description: Value of the x-correlation-id header for this request.
+              type: string
+              pattern: "^[A-Za-z0-9._-]{1,128}$"
+            details:
+              description: Optional safe structured details. Must not contain private data.
+              type: object
+              additionalProperties: true

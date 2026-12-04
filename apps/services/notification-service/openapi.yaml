@@ -1,0 +1,499 @@
+openapi: 3.0.3
+info:
+  title: PantryLoop Notification Service
+  version: 0.1.0
+  description: |
+    Templates, preferences and delivery attempts with privacy-safe payloads.
+
+    Notification and activity reads use the authenticated recipient and optional active
+    organization context. Event-driven delivery remains unavailable pending recipient contracts.
+servers:
+  - url: /
+    description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+tags:
+  - name: operations
+    description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: notifications
+    description: Recipient-scoped notification and activity reads.
+  - name: preferences
+    description: User-level and Admin_Role organization-level notification preferences.
+paths:
+  /api/v1/activity:
+    get:
+      operationId: listActivity
+      summary: List the caller's activity feed
+      tags: [notifications]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganization"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Category"
+        - $ref: "#/components/parameters/ReadState"
+      responses:
+        "200":
+          $ref: "#/components/responses/NotificationPage"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/notifications:
+    get:
+      operationId: listNotifications
+      summary: List the caller's notifications
+      tags: [notifications]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganization"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/Category"
+        - $ref: "#/components/parameters/ReadState"
+      responses:
+        "200":
+          $ref: "#/components/responses/NotificationPage"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/notifications/unread-count:
+    get:
+      operationId: getUnreadCount
+      summary: Count unread notifications
+      tags: [notifications]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganization"
+      responses:
+        "200":
+          description: Unread counts in the active recipient scope.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UnreadCount"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/notifications/read-all:
+    post:
+      operationId: markAllNotificationsRead
+      summary: Mark matching notifications read
+      description: Requires configured sensitive-rate limits; returns POLICY_NOT_CONFIGURED when they are unset.
+      tags: [notifications]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganization"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                category:
+                  $ref: "#/components/schemas/NotificationCategory"
+      responses:
+        "200":
+          description: Number of unread notifications changed in the recipient scope.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [updatedCount]
+                properties:
+                  updatedCount: { type: integer, minimum: 0 }
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/notifications/{id}:
+    get:
+      operationId: getNotification
+      summary: Get the caller's notification
+      tags: [notifications]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+        - $ref: "#/components/parameters/ActiveOrganization"
+      responses:
+        "200":
+          $ref: "#/components/responses/Notification"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/notifications/{id}/read:
+    post:
+      operationId: markNotificationRead
+      summary: Mark one notification read
+      tags: [notifications]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/NotificationId"
+        - $ref: "#/components/parameters/ActiveOrganization"
+      responses:
+        "200":
+          $ref: "#/components/responses/Notification"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/preferences/me:
+    get:
+      operationId: getMyPreferences
+      summary: Read the caller's resolved notification preferences
+      description: Resolved IN_APP enablement per category plus stored inactive-channel toggles. Returns POLICY_NOT_CONFIGURED when a required configured default is unset.
+      tags: [preferences]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganization"
+      responses:
+        "200":
+          $ref: "#/components/responses/PreferenceList"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: putMyPreference
+      summary: Write one user-level preference
+      tags: [preferences]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganization"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferenceWrite"
+      responses:
+        "200":
+          $ref: "#/components/responses/Preference"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/preferences/organizations/{organizationId}:
+    get:
+      operationId: getOrganizationPreferences
+      summary: Read an organization's notification preferences
+      description: Requires Admin_Role membership of the active organization named in the path.
+      tags: [preferences]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/ActiveOrganization"
+      responses:
+        "200":
+          $ref: "#/components/responses/PreferenceList"
+        default:
+          $ref: "#/components/responses/Error"
+    put:
+      operationId: putOrganizationPreference
+      summary: Write one organization-level preference
+      description: Requires Admin_Role membership; every write is audited.
+      tags: [preferences]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/ActiveOrganization"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreferenceWrite"
+      responses:
+        "200":
+          $ref: "#/components/responses/Preference"
+        default:
+          $ref: "#/components/responses/Error"
+  /health:
+    get:
+      operationId: getHealth
+      tags: [operations]
+      security: []
+      summary: Liveness probe
+      description: Returns 200 while the process is running. It does not call dependencies.
+      responses:
+        "200":
+          description: The process is alive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /ready:
+    get:
+      operationId: getReady
+      tags: [operations]
+      security: []
+      summary: Readiness probe
+      description: |
+        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
+        Only dependency names and up/down are returned, never error text.
+      responses:
+        "200":
+          description: Ready (status ok) or ready with an optional dependency down (status degraded).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Not ready (status fail).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [operations]
+      security: []
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Metrics are disabled. Empty body.
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    ActiveOrganization:
+      name: X-Active-Organization-Id
+      in: header
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 128 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Positive page size, subject to configured bounds.
+      schema: { type: integer, minimum: 1 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 1024 }
+    Category:
+      name: category
+      in: query
+      required: false
+      schema:
+        $ref: "#/components/schemas/NotificationCategory"
+    ReadState:
+      name: readState
+      in: query
+      required: false
+      schema: { type: string, enum: [UNREAD, READ] }
+    NotificationId:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    OrganizationId:
+      name: organizationId
+      in: path
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
+  headers:
+    CorrelationId:
+      description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+  responses:
+    Notification:
+      description: A notification belonging to the caller.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Notification"
+    Preference:
+      description: One stored preference row in the caller's scope.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Preference"
+    PreferenceList:
+      description: Resolved and stored preferences in the caller's scope.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [items]
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Preference"
+    NotificationPage:
+      description: A stable descending page of the caller's notifications.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [items, nextCursor]
+            properties:
+              items:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+              nextCursor: { type: string, nullable: true }
+    Error:
+      description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    NotificationCategory:
+      type: string
+      enum: [RESERVATIONS, VERIFICATION, FULFILLMENT, SYSTEM]
+    NotificationChannel:
+      type: string
+      enum: [IN_APP, EMAIL, WHATSAPP, PUSH, SMS]
+    PreferenceWrite:
+      type: object
+      additionalProperties: false
+      required: [category, channel, enabled]
+      properties:
+        category:
+          $ref: "#/components/schemas/NotificationCategory"
+        channel:
+          $ref: "#/components/schemas/NotificationChannel"
+        enabled: { type: boolean }
+    Preference:
+      type: object
+      additionalProperties: false
+      required: [category, channel, enabled, source]
+      properties:
+        category:
+          $ref: "#/components/schemas/NotificationCategory"
+        channel:
+          $ref: "#/components/schemas/NotificationChannel"
+        enabled: { type: boolean }
+        source: { type: string, enum: [USER, ORGANIZATION, DEFAULT] }
+    Notification:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          notificationType,
+          category,
+          title,
+          body,
+          deepLink,
+          readState,
+          readAt,
+          createdAt,
+        ]
+      properties:
+        id: { type: string, format: uuid }
+        notificationType: { type: string }
+        category:
+          $ref: "#/components/schemas/NotificationCategory"
+        title: { type: string }
+        body: { type: string }
+        deepLink:
+          {
+            type: string,
+            description: Privacy-safe internal route with no query or fragment.,
+          }
+        readState: { type: string, enum: [UNREAD, READ] }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+    UnreadCount:
+      type: object
+      additionalProperties: false
+      required: [total, byCategory]
+      properties:
+        total: { type: integer, minimum: 0 }
+        byCategory:
+          type: object
+          additionalProperties: false
+          required: [RESERVATIONS, VERIFICATION, FULFILLMENT, SYSTEM]
+          properties:
+            RESERVATIONS: { type: integer, minimum: 0 }
+            VERIFICATION: { type: integer, minimum: 0 }
+            FULFILLMENT: { type: integer, minimum: 0 }
+            SYSTEM: { type: integer, minimum: 0 }
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: notification-service
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, fail]
+        service:
+          type: string
+          example: notification-service
+        checks:
+          type: object
+          description: Dependency name to state. Empty when no dependency is configured.
+          additionalProperties:
+            type: string
+            enum: [up, down]
+    ErrorEnvelope:
+      description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code:
+              description: Stable machine-readable code, UPPER_SNAKE_CASE.
+              type: string
+              pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+              maxLength: 100
+              example: NOT_FOUND
+            message:
+              description: Safe human-readable message.
+              type: string
+              minLength: 1
+              maxLength: 500
+            correlationId:
+              description: Value of the x-correlation-id header for this request.
+              type: string
+              pattern: "^[A-Za-z0-9._-]{1,128}$"
+            details:
+              description: Optional safe structured details. Must not contain private data.
+              type: object
+              additionalProperties: true

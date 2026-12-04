@@ -1,0 +1,38 @@
+{
+  "service": "notification-service",
+  "source": "pl-009 requirements.md, API route inventory",
+  "routes": [
+    {
+      "path": "/api/v1/activity",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/notifications",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/notifications/{id}",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/notifications/{id}/read",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/notifications/read-all",
+      "methods": ["POST"]
+    },
+    {
+      "path": "/api/v1/notifications/unread-count",
+      "methods": ["GET"]
+    },
+    {
+      "path": "/api/v1/preferences/me",
+      "methods": ["GET", "PUT"]
+    },
+    {
+      "path": "/api/v1/preferences/organizations/{organizationId}",
+      "methods": ["GET", "PUT"]
+    }
+  ]
+}

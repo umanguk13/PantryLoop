@@ -1,0 +1,14 @@
+# Lockfile and generated output are not hand formatted.
+pnpm-lock.yaml
+.nx/
+dist/
+coverage/
+# Generated native projects and generated API types (PL-001).
+apps/frontend/mobile/android/
+apps/frontend/mobile/ios/
+libs/frontend/core/api/src/generated/
+# Editor and Kiro managed files (steering, specs, hooks).
+.kiro/
+.vscode/
+# Generated Prisma runtime client.
+apps/services/donation-service/src/modules/donation/infrastructure/prisma/generated/

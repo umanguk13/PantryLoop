@@ -1,0 +1,20 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "outDir": "../../../dist/out-tsc/apps/services/donation-service",
+    "tsBuildInfoFile": "../../../dist/out-tsc/apps/services/donation-service/tsconfig.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "../../../libs/backend/common/src/**/*.ts",
+    "../../../libs/contracts/src/**/*.ts",
+    "../../../libs/contracts/schemas/*.json"
+  ]
+}

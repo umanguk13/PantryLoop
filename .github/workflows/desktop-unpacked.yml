@@ -1,0 +1,65 @@
+name: Desktop unpacked (Windows and macOS)
+
+# PL-001 task 44.6. Unsigned unpacked Electron packages for Windows and macOS.
+# The Linux package is built on every change by the `frontend-platform` job in ci.yml.
+# No secrets are read, nothing is signed, notarized or published.
+on:
+  schedule:
+    - cron: "0 3 * * 1" # Mondays 03:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-unpacked-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NX_NO_CLOUD: "true"
+  CI: "true"
+  # Keeps electron-builder from looking for a signing identity.
+  CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+jobs:
+  package:
+    name: Unpacked package (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            artifact: pantryloop-desktop-win-unpacked
+            path: dist/apps/frontend/desktop/package/win-unpacked
+          - name: macOS
+            os: macos-latest
+            artifact: pantryloop-desktop-mac-unpacked
+            path: |
+              dist/apps/frontend/desktop/package/mac
+              dist/apps/frontend/desktop/package/mac-arm64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Electron bundle (builds web production-native, bundles main and preload)
+        run: pnpm exec nx run desktop:build --skip-nx-cache
+      - name: Electron unpacked package (downloads the Electron binary)
+        run: pnpm exec nx run desktop:package-dir --skip-nx-cache
+      - name: Electron packaged-binary tests (fuses)
+        run: pnpm exec nx run desktop:test-package --skip-nx-cache
+      - name: Bundle secret scan
+        run: pnpm scan:frontend-secrets
+      - name: Upload the unpacked package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.path }}
+          if-no-files-found: error
+          retention-days: 7

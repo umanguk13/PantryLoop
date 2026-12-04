@@ -1,0 +1,15 @@
+.git
+.github
+.kiro
+.nx
+.vscode
+**/node_modules
+**/dist
+coverage
+tmp
+tmp-check
+docs
+.env
+.env.*
+!.env.example
+**/*.log

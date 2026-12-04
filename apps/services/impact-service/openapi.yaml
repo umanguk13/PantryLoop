@@ -1,0 +1,665 @@
+openapi: 3.0.3
+info:
+  title: PantryLoop Impact Service
+  version: 0.1.0
+  description: |
+    Role-scoped impact dashboards and reports built entirely from verified events.
+    Tracked quantities stay separate; only recipient-confirmed, verified-completed
+    quantity counts toward primary impact. Estimates are distinct labelled objects
+    and exist only when a Product Owner-approved Estimation_Assumption is configured.
+servers:
+  - url: /
+    description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+tags:
+  - name: operations
+    description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: dashboards
+    description: Role-scoped audience dashboards.
+  - name: impact
+    description: Role-scoped impact reports and the Platform_Admin audit history.
+paths:
+  /api/v1/dashboards/donor:
+    get:
+      operationId: getDonorDashboard
+      summary: Donor dashboard scoped to the caller's organizations
+      tags: [dashboards]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          $ref: "#/components/responses/Dashboard"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/dashboards/ngo:
+    get:
+      operationId: getNgoDashboard
+      summary: NGO dashboard scoped to the caller's organizations
+      tags: [dashboards]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          $ref: "#/components/responses/Dashboard"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/dashboards/delivery:
+    get:
+      operationId: getDeliveryDashboard
+      summary: Delivery-partner dashboard scoped to the caller's organizations
+      tags: [dashboards]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          $ref: "#/components/responses/Dashboard"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/dashboards/platform:
+    get:
+      operationId: getPlatformDashboard
+      summary: Platform_Admin cross-organization dashboard
+      description: Restricted to PLATFORM_ADMIN; every read is audited (FR-060).
+      tags: [dashboards]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: Cross-organization totals with the unreconciled count.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Dashboard"
+                  - type: object
+                    required: [unreconciledCompletionCount]
+                    properties:
+                      unreconciledCompletionCount:
+                        type: integer
+                        minimum: 0
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/impact/summary:
+    get:
+      operationId: getImpactSummary
+      summary: Impact summary across the caller's Role_Scope
+      tags: [impact]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: Per-unit tracked quantities, outcomes and labelled estimates.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Summary"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/impact/time-series:
+    get:
+      operationId: getImpactTimeSeries
+      summary: Tracked quantities by Asia/Kolkata-aligned time bucket
+      tags: [impact]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - name: granularity
+          in: query
+          required: false
+          schema: { type: string, enum: [day, week, month], default: day }
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: Rollup buckets per unit code; never merged across units.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [granularity, buckets]
+                properties:
+                  granularity: { type: string, enum: [day, week, month] }
+                  buckets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TimeSeriesBucket"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/impact/geography:
+    get:
+      operationId: getImpactGeography
+      summary: Tracked quantities by public-location geography bucket
+      description: Buckets derive only from already-public location data; rows without it report UNKNOWN.
+      tags: [impact]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: Geography buckets per unit code.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [buckets]
+                properties:
+                  buckets:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/GeographyBucket"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/impact/completed-donations:
+    get:
+      operationId: listCompletedDonations
+      summary: Cursor-paginated verified completed donations in scope
+      tags: [impact]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: A stable descending page of completed donations.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CompletedDonation"
+                  nextCursor: { type: string, nullable: true }
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/impact/exceptions:
+    get:
+      operationId: listUnreconciledCompletions
+      summary: Platform_Admin-only unreconciled completions
+      tags: [impact]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - $ref: "#/components/parameters/FromUtc"
+        - $ref: "#/components/parameters/ToUtc"
+        - $ref: "#/components/parameters/OrganizationId"
+        - $ref: "#/components/parameters/GeographyBucket"
+        - $ref: "#/components/parameters/FulfillmentMode"
+        - $ref: "#/components/parameters/CategoryCode"
+      responses:
+        "200":
+          description: A stable descending page of unreconciled completions.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ExceptionItem"
+                  nextCursor: { type: string, nullable: true }
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/impact/audit-events:
+    get:
+      operationId: listImpactAuditEvents
+      summary: Platform_Admin-only audit history
+      description: Served with Cache-Control no-store; carries no private data.
+      tags: [impact]
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A stable descending page of this service's audit events.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [items, nextCursor]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AuditEvent"
+                  nextCursor: { type: string, nullable: true }
+        default:
+          $ref: "#/components/responses/Error"
+  /health:
+    get:
+      operationId: getHealth
+      tags: [operations]
+      security: []
+      summary: Liveness probe
+      description: Returns 200 while the process is running. It does not call dependencies.
+      responses:
+        "200":
+          description: The process is alive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /ready:
+    get:
+      operationId: getReady
+      tags: [operations]
+      security: []
+      summary: Readiness probe
+      description: |
+        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
+        Only dependency names and up/down are returned, never error text.
+      responses:
+        "200":
+          description: Ready (status ok) or ready with an optional dependency down (status degraded).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Not ready (status fail).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [operations]
+      security: []
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Metrics are disabled. Empty body.
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    FromUtc:
+      name: fromUtc
+      in: query
+      required: false
+      schema: { type: string, format: date-time }
+    ToUtc:
+      name: toUtc
+      in: query
+      required: false
+      schema: { type: string, format: date-time }
+    OrganizationId:
+      name: organizationId
+      in: query
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 128 }
+    GeographyBucket:
+      name: geographyBucket
+      in: query
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 200 }
+    FulfillmentMode:
+      name: fulfillmentMode
+      in: query
+      required: false
+      schema:
+        $ref: "#/components/schemas/FulfillmentMode"
+    CategoryCode:
+      name: categoryCode
+      in: query
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 100 }
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Positive page size, subject to configured bounds.
+      schema: { type: integer, minimum: 1 }
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string, minLength: 1, maxLength: 1024 }
+  headers:
+    CorrelationId:
+      description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+  responses:
+    Dashboard:
+      description: Audience dashboard with per-unit tracked quantities.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Dashboard"
+    Error:
+      description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    FulfillmentMode:
+      type: string
+      enum: [NGO_SELF_PICKUP, DELIVERY_PARTNER]
+    DecimalString:
+      type: string
+      description: Exact decimal encoded as a string; never a float.
+      pattern: "^-?\\d+(\\.\\d+)?$"
+    UnitQuantities:
+      type: object
+      additionalProperties: false
+      description: Tracked quantities of one unit code. Units are never merged.
+      required:
+        [
+          unitCode,
+          listed,
+          reserved,
+          handedOver,
+          partnerCollected,
+          delivered,
+          recipientConfirmed,
+          verifiedCompleted,
+        ]
+      properties:
+        unitCode: { type: string }
+        listed: { $ref: "#/components/schemas/DecimalString" }
+        reserved: { $ref: "#/components/schemas/DecimalString" }
+        handedOver: { $ref: "#/components/schemas/DecimalString" }
+        partnerCollected: { $ref: "#/components/schemas/DecimalString" }
+        delivered: { $ref: "#/components/schemas/DecimalString" }
+        recipientConfirmed: { $ref: "#/components/schemas/DecimalString" }
+        verifiedCompleted: { $ref: "#/components/schemas/DecimalString" }
+    Outcomes:
+      type: object
+      additionalProperties: false
+      required: [PENDING, COMPLETED, UNRECONCILED, ENDED_WITHOUT_COMPLETION]
+      properties:
+        PENDING: { type: integer, minimum: 0 }
+        COMPLETED: { type: integer, minimum: 0 }
+        UNRECONCILED: { type: integer, minimum: 0 }
+        ENDED_WITHOUT_COMPLETION: { type: integer, minimum: 0 }
+    Estimate:
+      type: object
+      additionalProperties: false
+      description: Always a distinct labelled object, never a bare number (FR-042).
+      required:
+        [value, estimateType, assumptionId, assumptionVersion, isEstimate]
+      properties:
+        value: { $ref: "#/components/schemas/DecimalString" }
+        estimateType: { type: string }
+        assumptionId: { type: string }
+        assumptionVersion: { type: integer, minimum: 1 }
+        isEstimate: { type: boolean, enum: [true] }
+    Summary:
+      type: object
+      additionalProperties: false
+      required: [quantities, completedDonationCount, outcomes, estimates]
+      properties:
+        quantities:
+          type: array
+          items:
+            $ref: "#/components/schemas/UnitQuantities"
+        completedDonationCount: { type: integer, minimum: 0 }
+        outcomes:
+          $ref: "#/components/schemas/Outcomes"
+        estimates:
+          type: array
+          items:
+            $ref: "#/components/schemas/Estimate"
+    Dashboard:
+      allOf:
+        - type: object
+          required: [audience]
+          properties:
+            audience:
+              type: string
+              enum: [DONOR, NGO, DELIVERY, PLATFORM]
+        - $ref: "#/components/schemas/Summary"
+    TimeSeriesBucket:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          timeBucket,
+          unitCode,
+          listed,
+          reserved,
+          handedOver,
+          partnerCollected,
+          delivered,
+          recipientConfirmed,
+          verifiedCompleted,
+          completedDonationCount,
+        ]
+      properties:
+        timeBucket: { type: string }
+        unitCode: { type: string, nullable: true }
+        listed: { $ref: "#/components/schemas/DecimalString" }
+        reserved: { $ref: "#/components/schemas/DecimalString" }
+        handedOver: { $ref: "#/components/schemas/DecimalString" }
+        partnerCollected: { $ref: "#/components/schemas/DecimalString" }
+        delivered: { $ref: "#/components/schemas/DecimalString" }
+        recipientConfirmed: { $ref: "#/components/schemas/DecimalString" }
+        verifiedCompleted: { $ref: "#/components/schemas/DecimalString" }
+        completedDonationCount: { type: integer, minimum: 0 }
+    GeographyBucket:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          geographyBucket,
+          unitCode,
+          listed,
+          reserved,
+          handedOver,
+          partnerCollected,
+          delivered,
+          recipientConfirmed,
+          verifiedCompleted,
+          completedDonationCount,
+        ]
+      properties:
+        geographyBucket: { type: string }
+        unitCode: { type: string }
+        listed: { $ref: "#/components/schemas/DecimalString" }
+        reserved: { $ref: "#/components/schemas/DecimalString" }
+        handedOver: { $ref: "#/components/schemas/DecimalString" }
+        partnerCollected: { $ref: "#/components/schemas/DecimalString" }
+        delivered: { $ref: "#/components/schemas/DecimalString" }
+        recipientConfirmed: { $ref: "#/components/schemas/DecimalString" }
+        verifiedCompleted: { $ref: "#/components/schemas/DecimalString" }
+        completedDonationCount: { type: integer, minimum: 0 }
+    CompletedDonation:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          donationId,
+          donorOrganizationId,
+          ngoOrganizationId,
+          fulfillmentMode,
+          verifiedCompletedQuantity,
+          completedAt,
+        ]
+      properties:
+        donationId: { type: string, format: uuid }
+        donorOrganizationId: { type: string, format: uuid }
+        ngoOrganizationId: { type: string, format: uuid, nullable: true }
+        fulfillmentMode:
+          type: string
+          enum: [NGO_SELF_PICKUP, DELIVERY_PARTNER]
+          nullable: true
+        verifiedCompletedQuantity:
+          type: object
+          additionalProperties: false
+          nullable: true
+          required: [amount, unitCode]
+          properties:
+            amount: { $ref: "#/components/schemas/DecimalString" }
+            unitCode: { type: string }
+        completedAt: { type: string, format: date-time, nullable: true }
+    ExceptionItem:
+      type: object
+      additionalProperties: false
+      required:
+        [donationId, donorOrganizationId, ngoOrganizationId, completedAt]
+      properties:
+        donationId: { type: string, format: uuid }
+        donorOrganizationId: { type: string, format: uuid }
+        ngoOrganizationId: { type: string, format: uuid, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required:
+        [id, occurredAt, actor, action, resource, outcome, correlationId]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        resource: { type: string }
+        outcome: { type: string }
+        correlationId: { type: string, nullable: true }
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: impact-service
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, fail]
+        service:
+          type: string
+          example: impact-service
+        checks:
+          type: object
+          description: Dependency name to state. Empty when no dependency is configured.
+          additionalProperties:
+            type: string
+            enum: [up, down]
+    ErrorEnvelope:
+      description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code:
+              description: Stable machine-readable code, UPPER_SNAKE_CASE.
+              type: string
+              pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+              maxLength: 100
+              example: NOT_FOUND
+            message:
+              description: Safe human-readable message.
+              type: string
+              minLength: 1
+              maxLength: 500
+            correlationId:
+              description: Value of the x-correlation-id header for this request.
+              type: string
+              pattern: "^[A-Za-z0-9._-]{1,128}$"
+            details:
+              description: Optional safe structured details. Must not contain private data.
+              type: object
+              additionalProperties: true

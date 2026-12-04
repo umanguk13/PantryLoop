@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "../../..",
+    "outDir": "../../../dist/out-tsc/apps/services/reservation-service",
+    "tsBuildInfoFile": "../../../dist/out-tsc/apps/services/reservation-service/tsconfig.tsbuildinfo",
+    "emitDeclarationOnly": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "tests/**/*.ts",
+    "../../../libs/backend/common/src/**/*.ts",
+    "../../../libs/contracts/src/**/*.ts",
+    "../../../libs/contracts/schemas/*.json",
+    "../../../libs/contracts/events/*.json"
+  ]
+}

@@ -1,0 +1,362 @@
+name: CI
+
+# PL-000 task 20. Gates follow design.md "CI plan". No secrets are used: every
+# credential below is a throwaway value that exists only inside the job.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NX_NO_CLOUD: "true"
+  CI: "true"
+
+jobs:
+  # Format, lint, strict typecheck, unit tests and builds on affected projects.
+  # The Python service is an Nx project, so `nx affected` includes its ruff,
+  # mypy, pytest and compile targets. Frontend projects (apps/frontend/*,
+  # libs/frontend/**) are Nx projects too, so the same invocation runs their
+  # lint, typecheck, test and build targets (PL-001 task 44.1).
+  affected:
+    name: Affected (format, lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4 # version comes from the packageManager field
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: services/ai-intelligence-service/pyproject.toml
+      - name: Install Node dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Install Python dependencies
+        run: python -m pip install -e "services/ai-intelligence-service[dev]"
+      - name: Generate Prisma runtime client (gitignored, needed by typecheck and tests)
+        run: pnpm generate:prisma:client
+      - uses: nrwl/nx-set-shas@v4
+      - name: Format check
+        run: pnpm format
+      - name: Lint, typecheck, test, build (affected, backend and frontend)
+        run: pnpm exec nx affected -t lint typecheck test build --parallel=3
+      - name: Workspace checks (boundary lint fixture, generators, .kiro tracked)
+        run: |
+          pnpm test:boundaries
+          pnpm test:frontend-catalogue
+          pnpm test:frontend-ui-foundation-guard
+          pnpm test:design-system-doc
+          pnpm test:frontend-secret-scan
+          pnpm test:ci-no-secrets
+          pnpm test:donation-secret-scan
+          pnpm scan:donation-secrets
+          pnpm test:i18n-literals
+          pnpm lint:i18n-literals
+          pnpm test:session-scope
+          pnpm lint:session-scope
+          pnpm test:i18n-keys
+          pnpm lint:i18n-keys
+          pnpm generate:prisma:check
+          pnpm generate:services:check
+          pnpm test:api-types
+          pnpm test:temporary-models
+          pnpm test:temporary-conflicts
+          pnpm generate:api-types:check
+          pnpm test:fixtures
+          pnpm validate:fixtures
+          test -n "$(git ls-files .kiro)"
+          ! git check-ignore -q .kiro/specs .kiro/steering .kiro/hooks
+
+  # Frontend platform gates (PL-001 task 44.2). Throwaway configuration only, no secrets.
+  # Builds run first, then the bundle secret scan (task 44.8) reads their output.
+  frontend-platform:
+    name: Frontend platform (ngsw, Capacitor smoke, Electron package, secret scan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: ngsw.json configuration test (production web build)
+        run: pnpm test:web-ngsw-config
+      - name: Capacitor smoke checks (builds web production-native, runs cap sync)
+        run: pnpm exec nx run mobile:smoke --skip-nx-cache
+      - name: Electron unit tests
+        run: pnpm exec nx run desktop:test --skip-nx-cache
+      - name: Electron bundle (builds web production-native, bundles main and preload)
+        run: pnpm exec nx run desktop:build --skip-nx-cache
+      - name: Electron bundle tests
+        run: pnpm exec nx run desktop:test-bundle --skip-nx-cache
+      - name: Electron unpacked package (downloads the Electron binary)
+        run: pnpm exec nx run desktop:package-dir --skip-nx-cache
+      - name: Electron packaged-binary tests (fuses)
+        run: pnpm exec nx run desktop:test-package --skip-nx-cache
+      - name: Bundle secret scan (web build, Capacitor assets, Electron package)
+        run: pnpm scan:frontend-secrets
+      # PL-001 task 44.6. `electron-builder --dir` on this runner emits the Linux unpacked directory only
+      # (no AppImage or deb). Unsigned, not published.
+      - name: Confirm the Linux unpacked package exists
+        run: test -x dist/apps/frontend/desktop/package/linux-unpacked/pantryloop
+      - name: Upload the unpacked Linux Electron package
+        uses: actions/upload-artifact@v4
+        with:
+          name: pantryloop-desktop-linux-unpacked
+          path: dist/apps/frontend/desktop/package/linux-unpacked
+          if-no-files-found: error
+          retention-days: 7
+
+  # Detects whether a pull request touches frontend projects or libs/contracts (PL-001 task 44.3).
+  # A job-level `if` is used instead of a workflow-level `paths` filter so the other jobs still run.
+  frontend-changes:
+    name: Detect frontend or contract changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'pull_request'
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if git diff --name-only "$BASE_SHA...$HEAD_SHA" \
+            | grep -E '^(apps/frontend/|libs/frontend/|libs/contracts/)' > /dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # E2E_Suite (PL-001 task 44.3). Chromium runs the full suite. Firefox and WebKit run only the
+  # tests tagged @smoke (sign-in smoke test), selected by the `grep` in playwright.config.ts.
+  # Uses the Test_Kit mock gateway and a throwaway static server. No secrets.
+  # "Required check" status is NOT set in this file: mark the `E2E (chromium)` and
+  # `E2E (firefox, webkit smoke)` checks as required in the repository's branch protection rules.
+  # When no frontend or contract file changed, the jobs are skipped.
+  e2e:
+    name: ${{ matrix.name }}
+    needs: frontend-changes
+    if: needs.frontend-changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: E2E (chromium)
+            projects: --project=chromium
+            browsers: chromium
+          - name: E2E (firefox, webkit smoke)
+            projects: --project=firefox --project=webkit
+            browsers: firefox webkit
+    env:
+      # Use the Chromium that Playwright downloads, not a system Chrome channel.
+      PL_PLAYWRIGHT_CHANNEL: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
+      - name: Run E2E_Suite (builds the web app first)
+        run: pnpm exec nx run e2e:e2e --skip-nx-cache -- ${{ matrix.projects }}
+
+  # Lighthouse against the production web build (PL-001 task 44.7, Requirements 22.6 and 33.6).
+  # Serves dist/apps/frontend/web/browser with the E2E static server and a mock /config.json.
+  # Installability is blocking. The mobile performance report is non-blocking (continue-on-error)
+  # until the threshold decision OD-F13 is recorded. Uses the Chrome preinstalled on ubuntu-latest.
+  # Mark `Lighthouse (PWA installability)` as required in branch protection. Skipped when no
+  # frontend or contract file changed.
+  lighthouse:
+    name: Lighthouse (PWA installability)
+    needs: frontend-changes
+    if: needs.frontend-changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build the production web app
+        run: pnpm exec nx run web:build:production --skip-nx-cache
+      - name: PWA installability (blocking)
+        run: pnpm lighthouse:installability
+      - name: Mobile performance report (non-blocking until OD-F13)
+        continue-on-error: true
+        run: pnpm lighthouse:performance
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: coverage/lighthouse
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # OpenAPI lint and runtime check, event schema validation, contract tests.
+  contracts:
+    name: Contracts (OpenAPI and event schemas)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: OpenAPI lint and shared-schema validation
+        run: pnpm validate:openapi
+      - name: OpenAPI validator tests
+        run: pnpm test:openapi
+      - name: Event and schema validation
+        run: pnpm exec nx run contracts:validate --skip-nx-cache
+
+  # Migration validation and database role tests. Both scripts start their own
+  # throwaway PostGIS container through Docker, which ubuntu-latest provides.
+  database:
+    name: Database (migrations and role isolation)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migration validation against PostGIS
+        run: pnpm db:validate-migrations
+      - name: Database role tests
+        run: pnpm test:db
+
+  # RabbitMQ correlation ID, idempotent consumer and dead-letter tests against
+  # a real broker loaded with infrastructure/rabbitmq/definitions.json.
+  rabbitmq:
+    name: RabbitMQ integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Throwaway broker credentials, valid only for this job.
+      RABBITMQ_CI_USER: ci
+      RABBITMQ_CI_PASS: ci-throwaway-not-a-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start RabbitMQ with the PantryLoop definitions
+        run: |
+          docker run -d --name rabbitmq -p 127.0.0.1:5672:5672 \
+            -e RABBITMQ_DEFAULT_USER="$RABBITMQ_CI_USER" \
+            -e RABBITMQ_DEFAULT_PASS="$RABBITMQ_CI_PASS" \
+            -v "$PWD/infrastructure/rabbitmq/definitions.json:/etc/rabbitmq/definitions.json:ro" \
+            rabbitmq:4-management
+          for i in $(seq 1 30); do
+            docker exec rabbitmq rabbitmq-diagnostics -q check_running && break
+            sleep 2
+          done
+          # Import after start: load_definitions at boot would skip creating the default user.
+          docker exec rabbitmq rabbitmqctl import_definitions /etc/rabbitmq/definitions.json \
+            || { docker logs rabbitmq; exit 1; }
+      - name: Messaging tests (real broker)
+        run: pnpm exec nx run backend-common:test --skip-nx-cache
+        env:
+          RABBITMQ_URL: amqp://ci:ci-throwaway-not-a-secret@127.0.0.1:5672
+
+  # Python lint, strict typecheck and tests always run, not only when affected.
+  python:
+    name: Python (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: services/ai-intelligence-service/pyproject.toml
+      - run: pnpm install --frozen-lockfile
+      - run: python -m pip install -e "services/ai-intelligence-service[dev]"
+      - name: Ruff, mypy and pytest through Nx
+        run: pnpm exec nx run-many -t lint typecheck test -p ai-intelligence-service --skip-nx-cache
+
+  # PL-003 task 15.6 (AC-038): no real secret or cloud provisioning artifact in organization-service
+  # (src, prisma/migrations, tests) or database/organization. Reads no .env file.
+  organization-no-secrets:
+    name: Organization service no-secret and no-cloud check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Self-test
+        run: node --test tools/scripts/organization-no-secrets-check.test.mjs
+      - name: Scan
+        run: node tools/scripts/organization-no-secrets-check.mjs
+
+  # Dependency and security checks.
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: pnpm install --frozen-lockfile
+      # One root pnpm-lock.yaml covers backend, gateway and all frontend projects
+      # (Angular, Capacitor, Electron, Playwright, libs/frontend/*), so this single
+      # step is also the frontend dependency audit. Same threshold, no duplicate step.
+      - name: Node and frontend dependency audit (high and critical fail the build)
+        run: pnpm audit --audit-level=high
+      - name: Python dependency audit
+        run: |
+          python -m pip install pip-audit
+          pip-audit --strict --progress-spinner off services/ai-intelligence-service

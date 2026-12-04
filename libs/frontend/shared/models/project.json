@@ -1,0 +1,30 @@
+{
+  "name": "shared-models",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/frontend/shared/models/src",
+  "tags": ["type:lib", "scope:frontend", "layer:shared"],
+  "targets": {
+    "lint": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "eslint src",
+        "cwd": "libs/frontend/shared/models"
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "tsc -p tsconfig.json --noEmit",
+        "cwd": "libs/frontend/shared/models"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "vitest run --config ../../../../tools/testing/vitest.config.mjs",
+        "cwd": "libs/frontend/shared/models"
+      }
+    }
+  }
+}

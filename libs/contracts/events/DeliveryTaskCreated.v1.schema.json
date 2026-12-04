@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/DeliveryTaskCreated.v1.schema.json",
+  "title": "DeliveryTaskCreated v1 payload",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "fulfillmentId",
+    "taskId",
+    "donationId",
+    "aggregateVersion",
+    "occurredAt"
+  ],
+  "properties": {
+    "fulfillmentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "taskId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "donationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "aggregateVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

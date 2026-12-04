@@ -1,0 +1,16 @@
+{
+  "login": {
+    "email": "Email address",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in",
+    "errors": {
+      "emailRequired": "Enter your email address.",
+      "emailInvalid": "Enter a valid email address.",
+      "passwordRequired": "Enter your password.",
+      "invalidCredentials": "The email address or password is not correct.",
+      "network": "We could not reach the service. Check your connection and try again.",
+      "unexpected": "Sign-in did not work. Try again."
+    }
+  }
+}

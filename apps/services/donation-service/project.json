@@ -1,0 +1,44 @@
+{
+  "name": "donation-service",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/services/donation-service/src",
+  "tags": ["type:service", "scope:donation"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test \"tests/**/*.test.ts\"",
+        "cwd": "apps/services/donation-service"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "node src/server.ts",
+        "cwd": "apps/services/donation-service",
+        "env": {
+          "SERVICE_NAME": "donation-service",
+          "PORT": "3002"
+        }
+      }
+    },
+    "db:migrate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/db/migrate.mjs donation",
+        "cwd": "."
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/services/donation-service/Dockerfile -t pantryloop/donation-service:dev .",
+        "cwd": "."
+      }
+    }
+  }
+}

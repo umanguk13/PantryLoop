@@ -1,0 +1,33 @@
+{
+  "name": "contracts",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "libs/contracts/src",
+  "tags": ["type:lib", "scope:shared"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test src/contracts.test.ts src/service-scopes.test.ts",
+        "cwd": "libs/contracts"
+      }
+    },
+    "validate-openapi": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/openapi/validate-openapi.mjs",
+        "cwd": "."
+      }
+    },
+    "validate": {
+      "executor": "nx:run-commands",
+      "inputs": ["default"],
+      "cache": true,
+      "options": {
+        "command": "node scripts/validate-contracts.ts",
+        "cwd": "libs/contracts"
+      }
+    }
+  }
+}

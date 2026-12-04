@@ -1,0 +1,24 @@
+# DELIBERATELY INVALID OpenAPI document (PL-000 task 9, A8).
+# The lint step must fail on this file. It is never part of `pnpm validate:openapi`,
+# which lints only the locations in libs/contracts (OPENAPI_LOCATIONS).
+# It is exercised by tools/scripts/openapi-validation.test.mjs.
+# Do not "fix" this file.
+openapi: 3.0.3
+info:
+  title: Invalid fixture
+  # info.version is missing on purpose (structural error).
+paths:
+  /broken:
+    get:
+      operationId: dup
+      # responses is missing on purpose (structural error).
+  /also-broken:
+    get:
+      operationId: dup
+      responses:
+        "200":
+          description: Refers to a component that does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DoesNotExist"

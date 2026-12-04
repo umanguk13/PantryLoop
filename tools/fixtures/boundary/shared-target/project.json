@@ -1,0 +1,8 @@
+{
+  "name": "fixture-boundary-shared-target",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/fixtures/boundary/shared-target/src",
+  "tags": ["type:lib", "scope:shared"],
+  "targets": {}
+}

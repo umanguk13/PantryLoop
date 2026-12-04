@@ -1,0 +1,8 @@
+{
+  "title": "Title",
+  "nested": { "inner": "Inner" },
+  "inlineKey": "Inline",
+  "dynamicA": "A",
+  "pipeKey": "Pipe",
+  "scoped": "Scoped"
+}

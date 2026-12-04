@@ -1,0 +1,14 @@
+{
+  "name": "@pantryloop/impact-service",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@pantryloop/backend-common": "workspace:*",
+    "@pantryloop/contracts": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  }
+}

@@ -1,0 +1,1956 @@
+openapi: 3.0.3
+info:
+  title: PantryLoop Donation Service
+  version: 0.2.0
+  description: |
+    Donations, images, listing lifecycle, food declarations, public and private location and quantity history.
+
+    Operational endpoints (`/health`, `/ready`, `/metrics`) are not part of the versioned API.
+
+    **Public API** (`/api/v1/donations`, tag `donations`). Reached through the gateway. Every route needs a user
+    token (`bearerAuth`). Donor routes also need `X-Active-Organization-Id`. The service re-validates the token,
+    the account, the membership and the organization status on every request. Ownership comes from the
+    authenticated context, never from a client-supplied organization ID. A request for a donation the caller may
+    not see answers `404 NOT_FOUND`, the same as an unknown id.
+
+    **Internal API** (`/internal/v1`, tag `internal`). Never routed by the gateway. Every route needs a
+    short-lived service token (`serviceToken`) whose audience and scopes cover the route. A user token is refused
+    with `403 FORBIDDEN`. The private-location internal route exists in code but is not mounted until ADR-0002
+    (OD-14) is Accepted, so it is intentionally not documented as a path.
+
+    **Location privacy.** Public location (`PublicLocation`: approximate coordinates and labels) and private
+    location (`PrivateLocation`: exact address, exact coordinates, pickup instructions) are separate schemas and
+    are never merged in one payload. Only `GET /api/v1/donations/{id}/pickup-location` returns the private shape,
+    and only to a donor member of the owning organization.
+
+    **Caching.** Every success response of the public and internal API carries `Cache-Control: no-store`.
+    The image routes set it on errors too.
+
+    **Idempotency.** `POST /api/v1/donations` requires an `Idempotency-Key` header. A repeated request with the same
+    key and body returns the stored response. The same key with a different body gives `422 IDEMPOTENCY_KEY_REUSED`.
+
+    **Optimistic concurrency.** Edit and lifecycle bodies carry `expectedVersion`. A stale value gives
+    `409 VERSION_CONFLICT` with `details.currentVersion`.
+
+    **Pagination.** List routes take `limit` and an opaque `cursor`. A requested limit above the configured maximum
+    is reduced to the maximum. `nextCursor` is `null` on the last page.
+
+    **Stable error codes.** `VALIDATION_FAILED` (400), `IDEMPOTENCY_KEY_REQUIRED` (400), `UNAUTHENTICATED` (401),
+    `TOKEN_EXPIRED` (401), `FORBIDDEN` (403), `ORGANIZATION_SUSPENDED` (403), `ORGANIZATION_NOT_VERIFIED` (403),
+    `NOT_FOUND` (404), `VERSION_CONFLICT` (409), `INVALID_STATE_TRANSITION` (409), `EDIT_LOCKED_BY_RESERVATION` (409),
+    `DONATION_NOT_EDITABLE` (409), `PAYLOAD_TOO_LARGE` (413), `DONATION_INCOMPLETE` (422),
+    `PUBLIC_LABEL_CONTAINS_PRIVATE_DATA` (422), `IMAGE_REJECTED` (422), `ORGANIZATION_TYPE_NOT_ALLOWED` (422),
+    `IDEMPOTENCY_KEY_REUSED` (422), `RATE_LIMITED` (429), `POLICY_NOT_CONFIGURED` (503), `STORAGE_UNAVAILABLE` (503),
+    `UPSTREAM_UNAVAILABLE` (503), `AUTH_PROVIDER_UNAVAILABLE` (503).
+servers:
+  - url: /
+    description: Relative to the host the service is served from. The gateway and deployment decide the public base URL.
+tags:
+  - name: operations
+    description: Liveness, readiness and metrics. Not part of the versioned public API.
+  - name: donations
+    description: Public API for donors, NGO members and Platform_Admins under /api/v1/donations.
+  - name: internal
+    description: Internal service-to-service API under /internal/v1. Not exposed by the gateway. Service token required.
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      tags: [operations]
+      security: []
+      summary: Liveness probe
+      description: Returns 200 while the process is running. It does not call dependencies.
+      responses:
+        "200":
+          description: The process is alive.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /ready:
+    get:
+      operationId: getReady
+      tags: [operations]
+      security: []
+      summary: Readiness probe
+      description: |
+        Reports dependency state as up or down. A failed critical dependency, or a shutdown in
+        progress, gives 503 with status fail. A failed optional dependency gives 200 with status degraded.
+        Only dependency names and up/down are returned, never error text.
+      responses:
+        "200":
+          description: Ready (status ok) or ready with an optional dependency down (status degraded).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        "503":
+          description: Not ready (status fail).
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReadyResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /metrics:
+    get:
+      operationId: getMetrics
+      tags: [operations]
+      security: []
+      summary: Prometheus metrics
+      description: Prometheus text exposition format. Returns 404 with an empty body when METRICS_ENABLED is false.
+      responses:
+        "200":
+          description: Metrics in Prometheus text format.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Metrics are disabled. Empty body.
+        default:
+          $ref: "#/components/responses/Error"
+
+  /api/v1/donations:
+    post:
+      operationId: createDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Create a donation draft
+      description: |
+        Creates a donation in `DRAFT` and `AVAILABLE`, version 1, owned by the active organization of the caller.
+        Donor roles only (`DONOR_ADMIN`, `DONOR_STAFF`). Only `foodName` is required. Unknown keys, including
+        organization, status, version and owner, are rejected. Idempotent through `Idempotency-Key`. A replay returns the
+        stored status and body.
+        Catalog membership of codes is checked against the configured catalogs (see `getReferenceData`).
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDonationRequest"
+      responses:
+        "201":
+          description: The draft was created, or the stored response of an earlier request with the same key was replayed.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: listDonations
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: List donations of the active organization
+      description: |
+        Donor roles only. Returns only donations of the caller's active organization, in the owner shape without any
+        location. Cursor pagination.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+        - name: listingStatus
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ListingStatus"
+        - name: availabilityStatus
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/AvailabilityStatus"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of donations.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationPage"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/reference-data:
+    get:
+      operationId: getReferenceData
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Read the configured catalogs
+      description: |
+        Any authenticated user with an active account. No organization header is needed. A catalog that is not
+        configured returns `configured: false` and no values.
+      responses:
+        "200":
+          description: Catalogs with content-derived versions.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferenceData"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Read one donation (owner or Platform_Admin view)
+      description: |
+        A donor member reads donations of the active organization only (send `X-Active-Organization-Id`). A
+        Platform_Admin reads any donation and sends no organization header. The response carries the public location only.
+        Every other caller and every unknown id gets `404 NOT_FOUND`.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationIdOptional"
+      responses:
+        "200":
+          description: The donation with its public location.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationOwnerView"
+        default:
+          $ref: "#/components/responses/Error"
+    patch:
+      operationId: editDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Edit content fields of a donation
+      description: |
+        Donor roles only. `expectedVersion` is required. Every content field is optional and may not be null. Unknown keys
+        are rejected. A request that changes nothing returns the current representation without a version bump. Fails with
+        `EDIT_LOCKED_BY_RESERVATION` while a reservation is active and `DONATION_NOT_EDITABLE` for a closed donation.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EditDonationRequest"
+      responses:
+        "200":
+          description: The updated donation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/public:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getDonationPublicView
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Read the NGO public view of a published donation
+      description: |
+        Members of a VERIFIED NGO organization only (send `X-Active-Organization-Id`), and only while the listing status is
+        `PUBLISHED`. Any other caller or state gets `404 NOT_FOUND`. The shape has no storage key and no organization,
+        creator or reservation identifier, and only the public location.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      responses:
+        "200":
+          description: The public view.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationPublicView"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/history:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getDonationHistory
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Read status, quantity and revision history
+      description: |
+        Owner (donor roles, send `X-Active-Organization-Id`) or Platform_Admin. Status changes, quantity changes and
+        revisions are merged into one feed ordered by time, kind, then id. Entries carry no actor identity and no location.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationIdOptional"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of history entries.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryPage"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/audit-events:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getDonationAuditEvents
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Read audit events of a donation
+      description: |
+        `DONOR_ADMIN` of the owning organization (send `X-Active-Organization-Id`) or Platform_Admin. Every other caller
+        gets `404 NOT_FOUND`. Metadata is filtered so no address, contact, URL or pickup instruction can appear.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationIdOptional"
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of audit events.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditEventPage"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/pickup-location:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    put:
+      operationId: setPickupLocation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Write the pickup location
+      description: |
+        Donor roles only. Stores the private location and derives the public location with the configured coordinate
+        precision. Subject to the edit lock. The response carries the public location only. Neither label may repeat the
+        address line or the postal code (`PUBLIC_LABEL_CONTAINS_PRIVATE_DATA`). `postalCode` is used for that check only.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetPickupLocationRequest"
+      responses:
+        "200":
+          description: The location was written. Public shape only.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PickupLocationWriteResponse"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: getPickupLocation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Read the private pickup location (owner only)
+      description: |
+        Only a donor member of the owning organization receives the private shape. Every other caller, including
+        a missing membership, an NGO member, a Platform_Admin, another tenant and a donation without a location, gets
+        `404 NOT_FOUND`. The read is audited. This is the only route that returns the private location.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      responses:
+        "200":
+          description: The private location. Never cached.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivateLocation"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/images:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    post:
+      operationId: uploadDonationImage
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Upload an image
+      description: |
+        Donor roles only. One `file` part, no other fields. The server checks the declared type, size and magic bytes,
+        re-encodes the image to remove EXIF and GPS data and stores only that copy under a server-made key. Subject to the
+        edit lock. The size limit, allowed types and maximum count come from configuration. Every response is `no-store`.
+        The gateway needs a body-size override for this route.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/UploadImageRequest"
+      responses:
+        "201":
+          description: The image metadata.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadImageResponse"
+        default:
+          $ref: "#/components/responses/Error"
+    get:
+      operationId: listDonationImages
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: List image metadata
+      description: |
+        Owner donor members, Platform_Admins, and members of a VERIFIED NGO organization while the donation is
+        `PUBLISHED`. Metadata only: no storage key and no URL.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationIdOptional"
+      responses:
+        "200":
+          description: Active images of the donation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageListResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/images/{imageId}:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+      - $ref: "#/components/parameters/ImageId"
+    delete:
+      operationId: deleteDonationImage
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Delete an image
+      description: Donor roles only. Subject to the edit lock. The stored object is removed after the change commits.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      responses:
+        "200":
+          description: The image was deleted.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteImageResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/images/{imageId}/access:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+      - $ref: "#/components/parameters/ImageId"
+    get:
+      operationId: getDonationImageAccess
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Get a short-lived signed URL for an image
+      description: |
+        Same audience as `listDonationImages`. The signed URL appears only in this response body. It is never logged,
+        cached or placed in events. A Platform_Admin reading a donation that is not published is audited. Returns
+        `POLICY_NOT_CONFIGURED` while the expiry is not configured.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationIdOptional"
+      responses:
+        "200":
+          description: The signed URL and its lifetime.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImageAccessResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/publish:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    post:
+      operationId: publishDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Publish a draft
+      description: |
+        Donor roles only, and the organization must be VERIFIED. Runs the completeness check
+        (`DONATION_INCOMPLETE` lists `details.missingFields`), records the original quantity and the donor declaration.
+        A missing `declarationPolicyVersion` means no confirmation. A mismatching one is `VALIDATION_FAILED`.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PublishDonationRequest"
+      responses:
+        "200":
+          description: The published donation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/pause:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    post:
+      operationId: pauseDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Pause a published donation
+      description: Donor roles only. Moves `PUBLISHED` to `PAUSED`. Any other state is `INVALID_STATE_TRANSITION`.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionOnlyRequest"
+      responses:
+        "200":
+          description: The paused donation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/resume:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    post:
+      operationId: resumeDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Resume a paused donation
+      description: |
+        Donor roles only, and the organization must be VERIFIED. Moves `PAUSED` to `PUBLISHED`. Fails with
+        `INVALID_STATE_TRANSITION` while any hold is active, and with `DONATION_INCOMPLETE` when the publication
+        completeness check fails (for example a passed deadline or a missing location).
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/VersionOnlyRequest"
+      responses:
+        "200":
+          description: The resumed donation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    post:
+      operationId: cancelDonation
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Cancel a donation
+      description: |
+        Donor roles only. `reasonCode` is an UPPER_SNAKE_CASE code. The reason catalog is not decided, so only the
+        format is checked. A donation that was ever published emits a cancellation event.
+      parameters:
+        - $ref: "#/components/parameters/ActiveOrganizationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelDonationRequest"
+      responses:
+        "200":
+          description: The cancelled donation.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Donation"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/holds:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    post:
+      operationId: placeModerationHold
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Place an admin moderation hold
+      description: |
+        Platform_Admin only, acting under their own identity. No organization header. Places an `ADMIN_MODERATION` hold.
+        A second placement while one is active is `INVALID_STATE_TRANSITION`. A hold changes reservability, not the
+        listing or availability status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceHoldRequest"
+      responses:
+        "200":
+          description: The hold was placed.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HoldPlacedResponse"
+        default:
+          $ref: "#/components/responses/Error"
+  /api/v1/donations/{id}/holds/{kind}:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+      - name: kind
+        in: path
+        required: true
+        description: Hold kind a Platform_Admin may release. `ORGANIZATION_SUSPENDED` is released only by reactivation.
+        schema:
+          $ref: "#/components/schemas/ReleasableHoldKind"
+    delete:
+      operationId: releaseModerationHold
+      tags: [donations]
+      security:
+        - bearerAuth: []
+      summary: Release a hold
+      description: |
+        Platform_Admin only. Releasing a kind that is not active is `INVALID_STATE_TRANSITION`. A `kind` outside the
+        allowed values is `VALIDATION_FAILED`.
+      responses:
+        "200":
+          description: The hold was released.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HoldReleasedResponse"
+        default:
+          $ref: "#/components/responses/Error"
+
+  /internal/v1/donations/snapshots:
+    get:
+      operationId: listDonationSnapshots
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Bulk donation snapshots for projection rebuild
+      description: |
+        Scope `donation:read-snapshot`. Ordered by creation time, then id, ascending. Following `nextCursor` to `null`
+        yields every donation present at the end of the walk exactly once. Snapshots carry no private location.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: One page of snapshots.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkSnapshotsPage"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/donations/{id}/snapshot:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getDonationSnapshot
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Donation snapshot
+      description: |
+        Scope `donation:read-snapshot`. Declared fields, quantities, public location, image ids, version and statuses.
+        Never the private location, pickup instructions, creator identity, storage keys, signed URLs or declaration text.
+      responses:
+        "200":
+          description: The snapshot.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DonationSnapshot"
+        default:
+          $ref: "#/components/responses/Error"
+  /internal/v1/donations/{id}/reservability:
+    parameters:
+      - $ref: "#/components/parameters/DonationId"
+    get:
+      operationId: getReservabilitySnapshot
+      tags: [internal]
+      security:
+        - serviceToken: []
+      summary: Reservability snapshot
+      description: |
+        Scope `donation:read-reservability`. Computed at request time from the authoritative row and its active holds.
+        Fails closed with `UPSTREAM_UNAVAILABLE` when the row cannot be read.
+      responses:
+        "200":
+          description: The reservability snapshot.
+          headers:
+            x-correlation-id:
+              $ref: "#/components/headers/CorrelationId"
+            Cache-Control:
+              $ref: "#/components/headers/NoStore"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReservabilitySnapshot"
+        default:
+          $ref: "#/components/responses/Error"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase user access token. Validated again by this service on every request.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Short-lived signed service token with caller identity, audience and scopes. A user token gives 403 FORBIDDEN.
+  headers:
+    CorrelationId:
+      description: Correlation ID of the request. Echoes a valid inbound x-correlation-id, otherwise a generated value.
+      schema:
+        type: string
+        pattern: "^[A-Za-z0-9._-]{1,128}$"
+    NoStore:
+      description: Always `no-store`.
+      schema:
+        type: string
+        enum: [no-store]
+  parameters:
+    ActiveOrganizationId:
+      name: X-Active-Organization-Id
+      in: header
+      required: true
+      description: |
+        Organization the caller acts for. Checked against a live membership. It never grants ownership by itself.
+        A missing value is `403 FORBIDDEN`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    ActiveOrganizationIdOptional:
+      name: X-Active-Organization-Id
+      in: header
+      required: false
+      description: |
+        Required for donor and NGO members. Omitted by a Platform_Admin, who holds no membership.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        Printable ASCII, 1 to 128 characters. Missing or blank is `IDEMPOTENCY_KEY_REQUIRED`. Malformed is
+        `VALIDATION_FAILED`. Scoped to the organization and user.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+        pattern: "^[\\x21-\\x7e]+$"
+    DonationId:
+      name: id
+      in: path
+      required: true
+      description: Donation id. A malformed id answers `404 NOT_FOUND`.
+      schema:
+        type: string
+        format: uuid
+    ImageId:
+      name: imageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Page size. Above the configured maximum it is reduced to the maximum. Below 1 is `VALIDATION_FAILED`.
+      schema:
+        type: integer
+        minimum: 1
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      description: Opaque cursor from `nextCursor` of the previous page. A malformed cursor is `VALIDATION_FAILED`.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 512
+  responses:
+    Error:
+      description: Safe error envelope with a stable code. No stack traces or private data.
+      headers:
+        x-correlation-id:
+          $ref: "#/components/headers/CorrelationId"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorEnvelope"
+  schemas:
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        service:
+          type: string
+          example: donation-service
+    ReadyResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, degraded, fail]
+        service:
+          type: string
+          example: donation-service
+        checks:
+          type: object
+          description: Dependency name to state. Empty when no dependency is configured.
+          additionalProperties:
+            type: string
+            enum: [up, down]
+    ErrorEnvelope:
+      description: Mirrors libs/contracts/schemas/error-envelope.schema.json.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, correlationId]
+          properties:
+            code:
+              description: Stable machine-readable code, UPPER_SNAKE_CASE.
+              type: string
+              pattern: "^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$"
+              maxLength: 100
+              example: NOT_FOUND
+            message:
+              description: Safe human-readable message.
+              type: string
+              minLength: 1
+              maxLength: 500
+            correlationId:
+              description: Value of the x-correlation-id header for this request.
+              type: string
+              pattern: "^[A-Za-z0-9._-]{1,128}$"
+            details:
+              description: Optional safe structured details. Must not contain private data.
+              type: object
+              additionalProperties: true
+
+    ListingStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, PAUSED, CANCELLED, EXPIRED]
+    AvailabilityStatus:
+      type: string
+      enum: [AVAILABLE, RESERVED, COMPLETED]
+    AllergenMode:
+      type: string
+      enum: [LISTED, NONE_DECLARED, UNKNOWN]
+    HoldKind:
+      type: string
+      enum: [ORGANIZATION_SUSPENDED, FOOD_SAFETY_CONCERN, ADMIN_MODERATION]
+    ReleasableHoldKind:
+      type: string
+      enum: [FOOD_SAFETY_CONCERN, ADMIN_MODERATION]
+    NotReservableReason:
+      type: string
+      enum:
+        - LISTING_NOT_PUBLISHED
+        - NOT_AVAILABLE
+        - ACTIVE_HOLD
+        - DEADLINE_PASSED
+        - QUANTITY_NOT_POSITIVE
+    EditableFieldCode:
+      type: string
+      enum:
+        - foodName
+        - description
+        - categoryCode
+        - foodConditionCode
+        - allergenMode
+        - allergenCodes
+        - storageCodes
+        - handlingCodes
+        - preparedAt
+        - useByAt
+        - collectionWindowStartAt
+        - collectionDeadlineAt
+        - quantity
+        - unitCode
+    Code:
+      description: Catalog code. Membership is checked against the configured catalog.
+      type: string
+      minLength: 1
+      maxLength: 64
+    CodeSet:
+      type: array
+      maxItems: 50
+      uniqueItems: true
+      items:
+        $ref: "#/components/schemas/Code"
+    Instant:
+      description: ISO 8601 instant with an explicit offset. Stored and returned as UTC.
+      type: string
+      format: date-time
+    QuantityValue:
+      description: Greater than 0, at most 999999999, at most three decimal places.
+      type: number
+      exclusiveMinimum: true
+      minimum: 0
+      maximum: 999999999
+    CreateDonationRequest:
+      description: |
+        Only `foodName` is required. `quantity` and `unitCode` are given together or not at all. Unknown keys are rejected.
+      type: object
+      additionalProperties: false
+      required: [foodName]
+      properties:
+        foodName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        categoryCode:
+          $ref: "#/components/schemas/Code"
+        foodConditionCode:
+          $ref: "#/components/schemas/Code"
+        allergenMode:
+          $ref: "#/components/schemas/AllergenMode"
+        allergenCodes:
+          $ref: "#/components/schemas/CodeSet"
+        storageCodes:
+          $ref: "#/components/schemas/CodeSet"
+        handlingCodes:
+          $ref: "#/components/schemas/CodeSet"
+        preparedAt:
+          $ref: "#/components/schemas/Instant"
+        useByAt:
+          $ref: "#/components/schemas/Instant"
+        collectionWindowStartAt:
+          $ref: "#/components/schemas/Instant"
+        collectionDeadlineAt:
+          $ref: "#/components/schemas/Instant"
+        quantity:
+          $ref: "#/components/schemas/QuantityValue"
+        unitCode:
+          $ref: "#/components/schemas/Code"
+    EditDonationRequest:
+      description: |
+        `expectedVersion` is required. Content fields are optional and may not be null. Unknown keys, including status,
+        owner and version fields, are rejected.
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+        foodName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 2000
+        categoryCode:
+          $ref: "#/components/schemas/Code"
+        foodConditionCode:
+          $ref: "#/components/schemas/Code"
+        allergenMode:
+          $ref: "#/components/schemas/AllergenMode"
+        allergenCodes:
+          $ref: "#/components/schemas/CodeSet"
+        storageCodes:
+          $ref: "#/components/schemas/CodeSet"
+        handlingCodes:
+          $ref: "#/components/schemas/CodeSet"
+        preparedAt:
+          $ref: "#/components/schemas/Instant"
+        useByAt:
+          $ref: "#/components/schemas/Instant"
+        collectionWindowStartAt:
+          $ref: "#/components/schemas/Instant"
+        collectionDeadlineAt:
+          $ref: "#/components/schemas/Instant"
+        quantity:
+          $ref: "#/components/schemas/QuantityValue"
+        unitCode:
+          $ref: "#/components/schemas/Code"
+        declarationPolicyVersion:
+          type: string
+          minLength: 1
+          maxLength: 64
+        aiSuggestedFieldCodes:
+          description: Fields whose value came from an AI suggestion. A suggestion is never a food-safety, expiry, temperature or quantity claim.
+          type: array
+          maxItems: 14
+          items:
+            $ref: "#/components/schemas/EditableFieldCode"
+    SetPickupLocationRequest:
+      description: Exact address and coordinates are private. Unknown keys are rejected.
+      type: object
+      additionalProperties: false
+      required: [exactAddress, exactLat, exactLng]
+      properties:
+        exactAddress:
+          type: string
+          minLength: 1
+          maxLength: 500
+        exactLat:
+          type: number
+          minimum: -90
+          maximum: 90
+        exactLng:
+          type: number
+          minimum: -180
+          maximum: 180
+        pickupInstructions:
+          type: string
+          maxLength: 1000
+        publicLabel:
+          type: string
+          minLength: 1
+          maxLength: 200
+        localityLabel:
+          type: string
+          minLength: 1
+          maxLength: 200
+        postalCode:
+          description: Used only by the public label check. Not stored separately.
+          type: string
+          maxLength: 20
+    PublishDonationRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+        declarationPolicyVersion:
+          description: Declaration policy version the donor confirmed. Absent means no confirmation.
+          type: string
+          minLength: 1
+          maxLength: 64
+    VersionOnlyRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion]
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+    CancelDonationRequest:
+      type: object
+      additionalProperties: false
+      required: [expectedVersion, reasonCode]
+      properties:
+        expectedVersion:
+          type: integer
+          minimum: 1
+        reasonCode:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{0,63}$"
+    PlaceHoldRequest:
+      type: object
+      additionalProperties: false
+      required: [reasonCode]
+      properties:
+        reasonCode:
+          type: string
+          pattern: "^[A-Z][A-Z0-9_]{0,63}$"
+    UploadImageRequest:
+      type: object
+      required: [file]
+      properties:
+        file:
+          description: One image. Type, size and magic bytes are checked. The declared content type must match the detected type.
+          type: string
+          format: binary
+
+    Donation:
+      description: Owner-facing representation. No location, creator identity or organization identifier.
+      type: object
+      required:
+        - id
+        - listingStatus
+        - availabilityStatus
+        - version
+        - foodName
+        - description
+        - categoryCode
+        - foodConditionCode
+        - allergenMode
+        - allergenCodes
+        - storageCodes
+        - handlingCodes
+        - preparedAt
+        - useByAt
+        - collectionWindowStartAt
+        - collectionDeadlineAt
+        - quantity
+        - unitCode
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        listingStatus:
+          $ref: "#/components/schemas/ListingStatus"
+        availabilityStatus:
+          $ref: "#/components/schemas/AvailabilityStatus"
+        version:
+          type: integer
+          minimum: 1
+        foodName:
+          type: string
+        description:
+          type: string
+          nullable: true
+        categoryCode:
+          type: string
+          nullable: true
+        foodConditionCode:
+          type: string
+          nullable: true
+        allergenMode:
+          type: string
+          nullable: true
+          enum: [LISTED, NONE_DECLARED, UNKNOWN, null]
+        allergenCodes:
+          type: array
+          items:
+            type: string
+        storageCodes:
+          type: array
+          items:
+            type: string
+        handlingCodes:
+          type: array
+          items:
+            type: string
+        preparedAt:
+          type: string
+          format: date-time
+          nullable: true
+        useByAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionWindowStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionDeadlineAt:
+          type: string
+          format: date-time
+          nullable: true
+        quantity:
+          type: number
+          nullable: true
+        unitCode:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    PublicLocation:
+      description: Approximate coordinates and labels only. Safe for marketplace display.
+      type: object
+      required: [approxLat, approxLng, publicLabel, localityLabel]
+      properties:
+        approxLat:
+          type: number
+        approxLng:
+          type: number
+        publicLabel:
+          type: string
+          nullable: true
+        localityLabel:
+          type: string
+          nullable: true
+    NullablePublicLocation:
+      description: |
+        `PublicLocation`, or `null` while the donation has no pickup location yet. Declared as its own schema because in
+        OpenAPI 3.0 `nullable` next to `allOf` does not make the referenced schema accept `null`.
+      type: object
+      nullable: true
+      required: [approxLat, approxLng, publicLabel, localityLabel]
+      properties:
+        approxLat:
+          type: number
+        approxLng:
+          type: number
+        publicLabel:
+          type: string
+          nullable: true
+        localityLabel:
+          type: string
+          nullable: true
+    PrivateLocation:
+      description: |
+        Exact address, exact coordinates and pickup instructions. Returned only by `getPickupLocation` to the owning donor
+        member. Never merged with `PublicLocation`.
+      type: object
+      required:
+        [donationId, exactAddress, exactLat, exactLng, pickupInstructions]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        exactAddress:
+          type: string
+        exactLat:
+          type: number
+        exactLng:
+          type: number
+        pickupInstructions:
+          type: string
+          nullable: true
+    DonationOwnerView:
+      description: The owner representation plus the public location. Never a private location field.
+      allOf:
+        - $ref: "#/components/schemas/Donation"
+        - type: object
+          required: [publicLocation]
+          properties:
+            publicLocation:
+              $ref: "#/components/schemas/NullablePublicLocation"
+    DonationPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Donation"
+        nextCursor:
+          type: string
+          nullable: true
+    PickupLocationWriteResponse:
+      description: Public shape only. No exact address, coordinate or instruction.
+      type: object
+      required: [donationId, version, publicLocation]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          minimum: 1
+        publicLocation:
+          $ref: "#/components/schemas/PublicLocation"
+    DonationPublicView:
+      type: object
+      required:
+        - id
+        - version
+        - availabilityStatus
+        - foodName
+        - description
+        - categoryCode
+        - foodConditionCode
+        - allergenMode
+        - allergenCodes
+        - storageCodes
+        - handlingCodes
+        - preparedAt
+        - useByAt
+        - collectionWindowStartAt
+        - collectionDeadlineAt
+        - quantity
+        - unitCode
+        - publishedAt
+        - publicLocation
+        - images
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        availabilityStatus:
+          $ref: "#/components/schemas/AvailabilityStatus"
+        foodName:
+          type: string
+        description:
+          type: string
+          nullable: true
+        categoryCode:
+          type: string
+          nullable: true
+        foodConditionCode:
+          type: string
+          nullable: true
+        allergenMode:
+          type: string
+          nullable: true
+          enum: [LISTED, NONE_DECLARED, UNKNOWN, null]
+        allergenCodes:
+          type: array
+          items:
+            type: string
+        storageCodes:
+          type: array
+          items:
+            type: string
+        handlingCodes:
+          type: array
+          items:
+            type: string
+        preparedAt:
+          type: string
+          format: date-time
+          nullable: true
+        useByAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionWindowStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionDeadlineAt:
+          type: string
+          format: date-time
+          nullable: true
+        quantity:
+          type: number
+          nullable: true
+        unitCode:
+          type: string
+          nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        publicLocation:
+          $ref: "#/components/schemas/NullablePublicLocation"
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/PublicImage"
+    PublicImage:
+      type: object
+      required: [id, contentType, position]
+      properties:
+        id:
+          type: string
+          format: uuid
+        contentType:
+          type: string
+        position:
+          type: integer
+    HistoryEntry:
+      description: One history row. `kind` selects the shape.
+      oneOf:
+        - $ref: "#/components/schemas/StatusHistoryEntry"
+        - $ref: "#/components/schemas/QuantityHistoryEntry"
+        - $ref: "#/components/schemas/RevisionHistoryEntry"
+      discriminator:
+        propertyName: kind
+        mapping:
+          STATUS: "#/components/schemas/StatusHistoryEntry"
+          QUANTITY: "#/components/schemas/QuantityHistoryEntry"
+          REVISION: "#/components/schemas/RevisionHistoryEntry"
+    StatusHistoryEntry:
+      type: object
+      required:
+        - kind
+        - id
+        - occurredAt
+        - fromListingStatus
+        - toListingStatus
+        - fromAvailabilityStatus
+        - toAvailabilityStatus
+        - reasonCode
+      properties:
+        kind:
+          type: string
+          enum: [STATUS]
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        fromListingStatus:
+          type: string
+          nullable: true
+        toListingStatus:
+          type: string
+          nullable: true
+        fromAvailabilityStatus:
+          type: string
+          nullable: true
+        toAvailabilityStatus:
+          type: string
+          nullable: true
+        reasonCode:
+          type: string
+          nullable: true
+    QuantityHistoryEntry:
+      type: object
+      required:
+        - kind
+        - id
+        - occurredAt
+        - changeKind
+        - previousQuantity
+        - previousUnitCode
+        - newQuantity
+        - newUnitCode
+        - donationVersion
+      properties:
+        kind:
+          type: string
+          enum: [QUANTITY]
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        changeKind:
+          type: string
+        previousQuantity:
+          type: number
+          nullable: true
+        previousUnitCode:
+          type: string
+          nullable: true
+        newQuantity:
+          type: number
+        newUnitCode:
+          type: string
+        donationVersion:
+          type: integer
+    RevisionHistoryEntry:
+      type: object
+      required: [kind, id, occurredAt, changedFieldCodes, donationVersion]
+      properties:
+        kind:
+          type: string
+          enum: [REVISION]
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        changedFieldCodes:
+          type: array
+          items:
+            type: string
+        donationVersion:
+          type: integer
+    HistoryPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/HistoryEntry"
+        nextCursor:
+          type: string
+          nullable: true
+    AuditEvent:
+      type: object
+      required:
+        [id, occurredAt, actor, action, outcome, correlationId, metadata]
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurredAt:
+          type: string
+          format: date-time
+        actor:
+          type: string
+        action:
+          type: string
+        outcome:
+          type: string
+        correlationId:
+          type: string
+          nullable: true
+        metadata:
+          description: Codes, identifiers and versions only. Filtered so no private data can appear.
+          type: object
+          additionalProperties: true
+    AuditEventPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        nextCursor:
+          type: string
+          nullable: true
+    CatalogView:
+      description: A configured catalog has `version` and `values`. An unconfigured one has neither.
+      type: object
+      required: [configured]
+      properties:
+        configured:
+          type: boolean
+        version:
+          description: Content-derived version, for example `sha256:` plus 16 hex characters.
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+    ReferenceData:
+      type: object
+      required: [catalogs]
+      properties:
+        catalogs:
+          type: object
+          required:
+            [
+              categories,
+              units,
+              foodConditions,
+              allergens,
+              storageCodes,
+              handlingCodes,
+            ]
+          properties:
+            categories:
+              $ref: "#/components/schemas/CatalogView"
+            units:
+              $ref: "#/components/schemas/CatalogView"
+            foodConditions:
+              $ref: "#/components/schemas/CatalogView"
+            allergens:
+              $ref: "#/components/schemas/CatalogView"
+            storageCodes:
+              $ref: "#/components/schemas/CatalogView"
+            handlingCodes:
+              $ref: "#/components/schemas/CatalogView"
+    ImageMetadata:
+      description: Metadata only. No storage key and no URL.
+      type: object
+      required: [id, contentType, sizeBytes, position]
+      properties:
+        id:
+          type: string
+          format: uuid
+        contentType:
+          type: string
+        sizeBytes:
+          type: integer
+        position:
+          type: integer
+    UploadImageResponse:
+      allOf:
+        - $ref: "#/components/schemas/ImageMetadata"
+        - type: object
+          required: [donationId, version]
+          properties:
+            donationId:
+              type: string
+              format: uuid
+            version:
+              type: integer
+    ImageListResponse:
+      type: object
+      required: [donationId, images]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        images:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageMetadata"
+    DeleteImageResponse:
+      type: object
+      required: [donationId, version]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+    ImageAccessResponse:
+      type: object
+      required: [imageId, url, expiresInSeconds]
+      properties:
+        imageId:
+          type: string
+          format: uuid
+        url:
+          description: Signed URL. Short-lived. Never log, cache or store it.
+          type: string
+        expiresInSeconds:
+          type: integer
+          minimum: 1
+    HoldPlacedResponse:
+      type: object
+      required: [donationId, holdId, holdKind, aggregateVersion, reservable]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        holdId:
+          type: string
+          format: uuid
+        holdKind:
+          type: string
+          enum: [ADMIN_MODERATION]
+        aggregateVersion:
+          type: integer
+        reservable:
+          type: boolean
+          enum: [false]
+    HoldReleasedResponse:
+      type: object
+      required: [donationId, holdKind, aggregateVersion, reservable]
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        holdKind:
+          $ref: "#/components/schemas/ReleasableHoldKind"
+        aggregateVersion:
+          type: integer
+        reservable:
+          type: boolean
+    DonationSnapshot:
+      description: Internal snapshot. Public location only. No private location, pickup instructions, creator, storage key or signed URL.
+      type: object
+      required:
+        - id
+        - version
+        - donorOrganizationId
+        - listingStatus
+        - availabilityStatus
+        - foodName
+        - description
+        - categoryCode
+        - foodConditionCode
+        - allergenMode
+        - allergenCodes
+        - storageCodes
+        - handlingCodes
+        - preparedAt
+        - useByAt
+        - collectionWindowStartAt
+        - collectionDeadlineAt
+        - originalQuantity
+        - originalUnitCode
+        - currentQuantity
+        - currentUnitCode
+        - publishedAt
+        - publicLocation
+        - imageIds
+      properties:
+        id:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        donorOrganizationId:
+          type: string
+        listingStatus:
+          $ref: "#/components/schemas/ListingStatus"
+        availabilityStatus:
+          $ref: "#/components/schemas/AvailabilityStatus"
+        foodName:
+          type: string
+        description:
+          type: string
+          nullable: true
+        categoryCode:
+          type: string
+          nullable: true
+        foodConditionCode:
+          type: string
+          nullable: true
+        allergenMode:
+          type: string
+          nullable: true
+          enum: [LISTED, NONE_DECLARED, UNKNOWN, null]
+        allergenCodes:
+          type: array
+          items:
+            type: string
+        storageCodes:
+          type: array
+          items:
+            type: string
+        handlingCodes:
+          type: array
+          items:
+            type: string
+        preparedAt:
+          type: string
+          format: date-time
+          nullable: true
+        useByAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionWindowStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionDeadlineAt:
+          type: string
+          format: date-time
+          nullable: true
+        originalQuantity:
+          type: number
+          nullable: true
+        originalUnitCode:
+          type: string
+          nullable: true
+        currentQuantity:
+          type: number
+          nullable: true
+        currentUnitCode:
+          type: string
+          nullable: true
+        publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        publicLocation:
+          $ref: "#/components/schemas/NullablePublicLocation"
+        imageIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    BulkSnapshotsPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DonationSnapshot"
+        nextCursor:
+          type: string
+          nullable: true
+    ReservabilitySnapshot:
+      type: object
+      required:
+        - donationId
+        - version
+        - donorOrganizationId
+        - listingStatus
+        - availabilityStatus
+        - holdKinds
+        - collectionWindowStartAt
+        - collectionDeadlineAt
+        - quantity
+        - unitCode
+        - categoryCode
+        - reservable
+        - reasons
+      properties:
+        donationId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+        donorOrganizationId:
+          type: string
+        listingStatus:
+          $ref: "#/components/schemas/ListingStatus"
+        availabilityStatus:
+          $ref: "#/components/schemas/AvailabilityStatus"
+        holdKinds:
+          type: array
+          items:
+            $ref: "#/components/schemas/HoldKind"
+        collectionWindowStartAt:
+          type: string
+          format: date-time
+          nullable: true
+        collectionDeadlineAt:
+          type: string
+          format: date-time
+          nullable: true
+        quantity:
+          type: number
+          nullable: true
+        unitCode:
+          type: string
+          nullable: true
+        categoryCode:
+          type: string
+          nullable: true
+        reservable:
+          type: boolean
+        reasons:
+          description: Empty when `reservable` is true.
+          type: array
+          items:
+            $ref: "#/components/schemas/NotReservableReason"

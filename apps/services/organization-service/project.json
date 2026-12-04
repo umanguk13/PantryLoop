@@ -1,0 +1,44 @@
+{
+  "name": "organization-service",
+  "$schema": "../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "sourceRoot": "apps/services/organization-service/src",
+  "tags": ["type:service", "scope:organization"],
+  "targets": {
+    "test": {
+      "executor": "nx:run-commands",
+      "options": {
+        "command": "node --test --test-concurrency=1 \"tests/**/*.test.ts\"",
+        "cwd": "apps/services/organization-service"
+      }
+    },
+    "serve": {
+      "executor": "nx:run-commands",
+      "continuous": true,
+      "options": {
+        "command": "node src/server.ts",
+        "cwd": "apps/services/organization-service",
+        "env": {
+          "SERVICE_NAME": "organization-service",
+          "PORT": "3001"
+        }
+      }
+    },
+    "db:migrate": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node tools/scripts/db/migrate.mjs organization",
+        "cwd": "."
+      }
+    },
+    "docker-build": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "docker build -f apps/services/organization-service/Dockerfile -t pantryloop/organization-service:dev .",
+        "cwd": "."
+      }
+    }
+  }
+}

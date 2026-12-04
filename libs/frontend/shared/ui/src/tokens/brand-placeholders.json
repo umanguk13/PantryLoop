@@ -1,0 +1,128 @@
+{
+  "description": "Machine-readable list of placeholder brand tokens and assets (PL-001 Requirement 9.6). Every --pl-color-* and --pl-brand-* token defined in tokens.css must appear here. The Product Owner has not supplied brand assets yet. Task 31.1 added the web app manifest (apps/frontend/web/public/manifest.webmanifest) with 192/512px and maskable PWA icons, and those icons are placeholders until real assets arrive.",
+  "tokenFiles": ["tokens.css", "theme.css"],
+  "tokens": [
+    { "name": "--pl-brand-logo-url", "kind": "logo", "status": "placeholder" },
+    {
+      "name": "--pl-brand-icon-set",
+      "kind": "icon-set",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-primary",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-primary-hover",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-on-primary",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-surface",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-surface-alt",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-on-surface",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    { "name": "--pl-color-text", "kind": "palette", "status": "placeholder" },
+    {
+      "name": "--pl-color-text-muted",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-text-inverse",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    { "name": "--pl-color-border", "kind": "palette", "status": "placeholder" },
+    {
+      "name": "--pl-color-border-subtle",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-focus-ring",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    { "name": "--pl-color-error", "kind": "palette", "status": "placeholder" },
+    {
+      "name": "--pl-color-on-error",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-success",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-warning",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    { "name": "--pl-color-info", "kind": "palette", "status": "placeholder" },
+    {
+      "name": "--pl-color-disabled",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    {
+      "name": "--pl-color-disabled-surface",
+      "kind": "palette",
+      "status": "placeholder"
+    },
+    { "name": "--pl-color-scrim", "kind": "palette", "status": "placeholder" },
+    { "name": "--pl-color-shadow", "kind": "palette", "status": "placeholder" }
+  ],
+  "assets": [
+    {
+      "name": "logo",
+      "kind": "logo",
+      "status": "placeholder",
+      "plannedTask": null
+    },
+    {
+      "name": "icon-set",
+      "kind": "icon-set",
+      "status": "placeholder",
+      "plannedTask": null
+    },
+    {
+      "name": "pwa-icon-192",
+      "file": "apps/frontend/web/public/icons/placeholder-icon-192.png",
+      "kind": "web-manifest-icon",
+      "status": "placeholder",
+      "plannedTask": "31.1"
+    },
+    {
+      "name": "pwa-icon-512",
+      "file": "apps/frontend/web/public/icons/placeholder-icon-512.png",
+      "kind": "web-manifest-icon",
+      "status": "placeholder",
+      "plannedTask": "31.1"
+    },
+    {
+      "name": "pwa-icon-maskable",
+      "file": "apps/frontend/web/public/icons/placeholder-icon-maskable-512.png",
+      "kind": "web-manifest-icon",
+      "status": "placeholder",
+      "plannedTask": "31.1"
+    }
+  ]
+}

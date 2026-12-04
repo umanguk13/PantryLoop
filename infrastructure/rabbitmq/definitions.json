@@ -1,0 +1,820 @@
+{
+  "rabbit_version": "4.0",
+  "vhosts": [
+    {
+      "name": "/"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "pantryloop.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "pantryloop.events.dlx",
+      "vhost": "/",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "audit-read-model.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "audit-read-model.events"
+      }
+    },
+    {
+      "name": "audit-read-model.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "donation.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "donation.events"
+      }
+    },
+    {
+      "name": "donation.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "fulfillment.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "fulfillment.events"
+      }
+    },
+    {
+      "name": "fulfillment.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "impact.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "impact.events"
+      }
+    },
+    {
+      "name": "impact.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "matching.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "matching.events"
+      }
+    },
+    {
+      "name": "matching.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "notification.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "notification.events"
+      }
+    },
+    {
+      "name": "notification.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "reservation.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum",
+        "x-dead-letter-exchange": "pantryloop.events.dlx",
+        "x-dead-letter-routing-key": "reservation.events"
+      }
+    },
+    {
+      "name": "reservation.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "audit-read-model.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "audit-read-model.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "audit-read-model.events",
+      "destination_type": "queue",
+      "routing_key": "AuditEventRecorded",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "donation.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "donation.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "DonationReserved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCompleted",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "IncidentOpened",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "donation.events",
+      "destination_type": "queue",
+      "routing_key": "IncidentResolved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "fulfillment.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "fulfillment.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "MembershipChanged",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPaused",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationAccepted",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "fulfillment.events",
+      "destination_type": "queue",
+      "routing_key": "PickupDetailsAuthorized",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "impact.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "impact.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPublished",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationReserved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "FulfillmentPickedUp",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "FulfillmentDelivered",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "RecipientReceiptConfirmed",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCompleted",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "QuantityDiscrepancyReported",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "matching.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "matching.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationVerified",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "NgoCapabilitiesChanged",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationServiceAreaChanged",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPublished",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationUpdated",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPaused",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationReserved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "matching.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCompleted",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "notification.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "notification.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationVerified",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "MembershipChanged",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPublished",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPaused",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DonationReserved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationAccepted",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationRejectedByDonation",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "PickupDetailsAuthorized",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "PickupDetailsRevoked",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DeliveryTaskAssigned",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DeliveryTaskReassigned",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "FulfillmentPickedUp",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "FulfillmentDelivered",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "RecipientReceiptConfirmed",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCompleted",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "QuantityDiscrepancyReported",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "IncidentOpened",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "notification.events",
+      "destination_type": "queue",
+      "routing_key": "IncidentResolved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events.dlx",
+      "vhost": "/",
+      "destination": "reservation.events.dlq",
+      "destination_type": "queue",
+      "routing_key": "reservation.events",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "MembershipChanged",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "DonationUpdated",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "DonationPaused",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "DonationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationRejectedByDonation",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "RecipientReceiptConfirmed",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "IncidentOpened",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "reservation.events",
+      "destination_type": "queue",
+      "routing_key": "IncidentResolved",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationReactivated",
+      "arguments": {}
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "name": "fixture-boundary-b",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "library",
+  "sourceRoot": "tools/fixtures/boundary/b/src",
+  "tags": ["type:lib", "scope:fixture-b"],
+  "targets": {}
+}

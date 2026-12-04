@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://pantryloop.local/contracts/events/ReservationRejectedByDonation.v1.schema.json",
+  "title": "ReservationRejectedByDonation v1 payload",
+  "description": "Produced by donation-service when it refuses a DonationReserved event (stale version or not reservable).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["donationId", "reservationId", "aggregateVersion", "reasonCode"],
+  "properties": {
+    "donationId": { "type": "string", "format": "uuid" },
+    "reservationId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1 },
+    "reasonCode": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]{0,63}$" }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.frontend.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "electron/**/*.ts",
+    "playwright.config.ts",
+    "playwright.electron.config.ts"
+  ]
+}
