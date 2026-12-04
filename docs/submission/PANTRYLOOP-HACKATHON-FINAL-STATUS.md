@@ -23,9 +23,12 @@ variable names listed in the [delivery plan](../reviews/PANTRYLOOP-HACKATHON-DEL
 are absent, Matching has no active policy, and the service public-key registry
 contains the gateway identity but not the other required service identities.
 Gateway-to-organization signed identity and scope enforcement passed locally;
-reservation-to-donation identity failed with 401. Live user authentication,
-downstream routing and the donor-to-NGO journey remain unverified. These findings
-do not dispute the Product Owner's confirmation that approved values exist.
+reservation-to-donation identity failed with 401. Existing donor and NGO demo
+accounts authenticated through the gateway, and authenticated `/me` and
+organization reads returned 200. The donor donation and NGO marketplace reads
+returned 503 `UPSTREAM_UNAVAILABLE` both through the gateway and directly from
+their services. The donor-to-NGO journey remains unverified. These findings do
+not dispute the Product Owner's confirmation that approved values exist.
 
 ## Implemented
 
@@ -79,12 +82,13 @@ The frontend registry contains routes for Donor, NGO and Delivery roles; organiz
 self-service and Platform Admin verification screens are implemented. The full
 seven-role authorization/action matrix has not been accepted against live services.
 
-API-backed screens and synthetic-fixture tests demonstrate request mapping, not live
-service integration. Unauthenticated gateway probes returned 401, which does not
-verify downstream routing or service identity. There is no authenticated
-end-to-end, persistence-after-refresh, event-delivery or role-acceptance evidence.
-An actual browser screenshot of the unauthenticated sign-in page was captured
-during recovery; it is not evidence of an authenticated workflow.
+API-backed screens and synthetic-fixture tests demonstrate request mapping, not
+live workflow integration. Non-intercepted browser checks authenticated both
+demo roles, reached their donation and marketplace controls, and showed the
+503 error states. Screenshots of these error states and the earlier
+unauthenticated sign-in page were captured; none demonstrates a completed
+journey. There is no end-to-end, persistence-after-refresh, live application
+event-delivery or full role-acceptance evidence.
 
 Impact Service OpenAPI currently specifies only `/health`, `/ready` and `/metrics`.
 It explicitly has no domain summary endpoints. Until an approved contract exists,
@@ -111,7 +115,8 @@ records the unresolved receipt, tenant attribution and correction contracts.
 | Isolated PostgreSQL organization, donation and matching integration, Node 24 | 61 passed; disposable database and synthetic fixtures |
 | Matching RabbitMQ event consumption, Node 24 | 7 passed with isolated test exchanges and a disposable database; duplicate, ordering, malformed-message and retry/dead-letter cases |
 | Organization Service full suite               | Prior run interrupted during privacy integration test; full suite not completed |
-| Live non-intercepted donor-to-recipient E2E   | Not run; blocked by policy/event configuration and absent Impact API |
+| Live non-intercepted browser checks           | Donor and NGO sign-in and feature controls reached; both feature reads return 503 |
+| Live non-intercepted donor-to-recipient E2E   | Not completed; blocked by policy, identity and event configuration |
 | Database persistence after refresh/new session | Not verified |
 
 The PostgreSQL integration suites ran in disposable, independently bootstrapped
@@ -143,15 +148,16 @@ was not changed.
    readiness is degraded.
 2. RabbitMQ has no consumers; enabling relays can publish existing shared outbox
    rows and requires an isolation decision.
-3. End-user authenticated calls, required non-gateway service identities,
-   gateway downstream routing and the real donor/NGO journey remain unverified
-   or blocked.
+3. Required non-gateway service identities are absent; authenticated donation
+   and marketplace reads fail with `UPSTREAM_UNAVAILABLE`, and the real
+   donor/NGO journey remains blocked.
 4. Impact has no business read API; event attribution, reconciliation and
    authorization must be confirmed before a safe implementation.
 5. Self-collection, receipt, quantity reconciliation, verified completion and
    persistence after refresh have not passed live acceptance.
 6. AI image analysis remains blocked by the missing opaque image-reference contract.
-7. Browser evidence is limited to unauthenticated sign-in.
+7. Browser evidence covers sign-in and feature error states, not a successful
+   business journey.
 
 ## Submission decision
 
@@ -161,5 +167,6 @@ Reassess only after the service configuration and Impact API blockers in the
 non-intercepted donor-to-recipient journey passes with persisted backend state.
 
 No paid resources, shared database reset or migration, new seed, automatic
-commit/push, PL-009 or PL-015 work was initiated. Migrations were applied only
-to disposable integration-test databases.
+commit/push or PL-015 work was initiated. PL-009 backend foundation work began
+after Product Owner authorization; it is not yet a usable notification workflow.
+Migrations were applied only to disposable integration-test databases.

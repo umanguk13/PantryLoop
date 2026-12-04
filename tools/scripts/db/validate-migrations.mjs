@@ -32,6 +32,12 @@ const EXPECTED_TABLES = {
     "_prisma_migrations,audit_event,consent_record,donation_projection_checkpoint,idempotency_record,inbox,no_show_record,outbox,reservation,status_history",
   fulfillment:
     "_prisma_migrations,assignment,audit_event,consent_record,delivery_task,evidence_item,fulfillment,fulfillment_status_history,idempotency_record,inbox,incident,location_access_grant,otp,outbox,pickup_authorization,quantity_adjustment,source_event_checkpoint",
+  // PL-009 notification domain (migration 20261203000000_notification_domain).
+  notification:
+    "_prisma_migrations,audit_event,delivery_attempt,inbox,notification,outbox,preference,template",
+  // PL-010 impact domain (migration 20261203120000_impact_dashboards).
+  impact:
+    "_prisma_migrations,audit_event,dashboard_aggregate_daily,donation_impact_state,estimation_assumption,inbox,outbox,quantity_discrepancy_adjustment",
 };
 
 const failures = [];

@@ -2,7 +2,7 @@ export const REDACTED = "[REDACTED]";
 
 /** Normalised (lower-case, letters and digits only) key fragments that are always redacted. */
 const SENSITIVE_KEY =
-  /(authorization|cookie|token|secret|password|passwd|apikey|servicerole|otp|credential|signature|address|street|phone|mobile|email|contact|private(lat|lng|lon|location|coord)|exact(lat|lng|lon|location|coord))/;
+  /(authorization|cookie|token|secret|password|passwd|apikey|privatekey|servicerole|otp|credential|signature|address|street|phone|mobile|email|contact|private(lat|lng|lon|location|coord)|exact(lat|lng|lon|location|coord))/;
 
 const EMAIL = /[^\s@"']+@[^\s@"']+\.[^\s@"']+/g;
 const BEARER = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;

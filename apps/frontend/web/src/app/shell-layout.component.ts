@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from "@angular/core";
 import { ShellComponent } from "@pantryloop/frontend/core/layout";
+import { NotificationBellComponent } from "@pantryloop/frontend/features/notifications";
 import { RUNTIME_CONFIG } from "../bootstrap/runtime-config.token.ts";
 import { SignOutButtonComponent } from "./auth/sign-out-button.component.ts";
 import { ErrorNoticeComponent } from "./errors/error-notice.component.ts";
@@ -18,6 +19,7 @@ import { UpdateNoticeComponent } from "./pwa/update-notice.component.ts";
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ShellComponent,
+    NotificationBellComponent,
     ErrorNoticeComponent,
     SignOutButtonComponent,
     UpdateNoticeComponent,
@@ -28,6 +30,11 @@ import { UpdateNoticeComponent } from "./pwa/update-notice.component.ts";
       [contentReplaced]="errors.notice() !== null"
     >
       <pl-sign-out-button plShellHeaderActions />
+      <div plShellHeaderActions>
+        @defer (on immediate) {
+          <pl-notification-bell />
+        }
+      </div>
       <pl-update-notice plShellBanner />
       @if (errors.notice(); as notice) {
         <pl-error-notice

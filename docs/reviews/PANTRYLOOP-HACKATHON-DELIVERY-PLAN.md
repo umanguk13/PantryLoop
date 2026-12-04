@@ -6,6 +6,14 @@
 
 ## Product Owner configuration validation (2026-12-03)
 
+Subsequent non-intercepted checks authenticated the existing donor and NGO demo
+accounts: `/me` and organization reads returned 200, with verified active
+memberships. Both feature screens rendered in a browser, but donation and
+marketplace reads returned 503 `UPSTREAM_UNAVAILABLE` through the gateway and
+directly from their respective services. A read-only count found no matching
+policy versions, active or inactive. Screenshots record the real feature error
+states, not a successful donor-to-recipient journey.
+
 The Product Owner confirms the existing Supabase project and approved policy
 configuration already exist. No new project or configuration was created.
 The Nx 24 `serve` environment-file search for the web, gateway and all six
@@ -49,8 +57,8 @@ valid JSON, but it is not the backend service policy configuration.
   confirmation that approved values exist elsewhere.
 - `RABBITMQ_URL` and `REDIS_URL` are absent from the discovered configuration;
   RabbitMQ queues have zero consumers. Existing outbox events were not
-  published or cleaned. No end-user login, live donor/NGO journey or
-  persistence-after-refresh was verified in this validation.
+  published or cleaned. The live donor/NGO journey and persistence after
+  refresh remain unverified.
 
 ## Recovery update (2026-12-03)
 
@@ -69,8 +77,9 @@ services' checked-in migration directories. It also found two possible
 test-labelled organization profiles and pending organization/fulfillment outbox
 rows. No cleanup was attempted. RabbitMQ queues had zero consumers; connecting
 relays may publish existing events into a shared environment and needs an
-isolation decision. No authenticated downstream call, service identity or live
-event delivery has been verified.
+isolation decision. The gateway-to-organization identity and authenticated
+organization reads have since been verified, but application event delivery
+remains unverified.
 
 Approved Product Owner policy values must be located in the intended
 configuration for donation catalogs, declarations and public coordinate

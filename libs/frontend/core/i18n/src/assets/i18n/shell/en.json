@@ -13,6 +13,8 @@
   "reservationsTitle": "Reservations",
   "fulfillmentTitle": "Fulfillment",
   "deliveryOperationsTitle": "Delivery operations",
+  "notificationsTitle": "Notifications",
+  "impactTitle": "Impact",
   "homeAreasHeading": "Your areas",
   "homeNoModules": "No modules are enabled yet.",
   "homeHeadingDefault": "Welcome to PantryLoop",

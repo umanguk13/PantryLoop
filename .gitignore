@@ -110,5 +110,6 @@ apps/services/donation-service/src/modules/donation/infrastructure/prisma/genera
 apps/services/matching-service/src/modules/matching/infrastructure/prisma/generated/
 apps/services/reservation-service/src/modules/reservation/infrastructure/prisma/generated/
 apps/services/fulfillment-service/src/modules/fulfillment/infrastructure/prisma/generated/
+apps/services/notification-service/src/modules/notification/infrastructure/prisma/generated/
 # Generated Prisma clients (prisma generate)
 apps/services/*/src/generated/

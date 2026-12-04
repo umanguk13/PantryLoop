@@ -34,6 +34,7 @@ export const CLIENT_OUTPUT = {
   matching: "../src/modules/matching/infrastructure/prisma/generated",
   reservation: "../src/modules/reservation/infrastructure/prisma/generated",
   fulfillment: "../src/modules/fulfillment/infrastructure/prisma/generated",
+  notification: "../src/modules/notification/infrastructure/prisma/generated",
 };
 
 /**
@@ -45,6 +46,7 @@ export const EXTENDED_SCHEMAS = new Set([
   "matching",
   "reservation",
   "fulfillment",
+  "notification",
 ]);
 const BASELINE_END = `  @@map("audit_event")\n}\n`;
 

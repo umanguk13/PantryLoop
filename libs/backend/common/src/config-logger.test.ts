@@ -123,3 +123,12 @@ test("redact does not mutate its input and survives cycles", () => {
   assert.equal(out["password"], REDACTED);
   assert.equal(out["self"], "[CIRCULAR]");
 });
+
+test("redact removes service identity private keys from structured fields", () => {
+  const out = redact({
+    SERVICE_IDENTITY_PRIVATE_KEY: "synthetic-test-key",
+    privateKeyPem: "synthetic-test-key",
+  }) as Record<string, unknown>;
+  assert.equal(out["SERVICE_IDENTITY_PRIVATE_KEY"], REDACTED);
+  assert.equal(out["privateKeyPem"], REDACTED);
+});

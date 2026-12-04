@@ -767,6 +767,54 @@
       "destination_type": "queue",
       "routing_key": "IncidentResolved",
       "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "ReservationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationCancelled",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "DonationExpired",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationSuspended",
+      "arguments": {}
+    },
+    {
+      "source": "pantryloop.events",
+      "vhost": "/",
+      "destination": "impact.events",
+      "destination_type": "queue",
+      "routing_key": "OrganizationReactivated",
+      "arguments": {}
     }
   ]
 }

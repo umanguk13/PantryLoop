@@ -6,6 +6,8 @@ import type { FeatureRouteConfig } from "@pantryloop/frontend/core/layout";
 // i18n-used: shell.aiAssistanceTitle
 // i18n-used: shell.fulfillmentTitle
 // i18n-used: shell.deliveryOperationsTitle
+// i18n-used: shell.notificationsTitle
+// i18n-used: shell.impactTitle
 
 /**
  * The same lazy feature registrations feed the route table and role-aware Shell navigation.
@@ -106,5 +108,25 @@ export const APP_FEATURE_ROUTES: readonly FeatureRouteConfig[] = [
       import("@pantryloop/frontend/features/delivery-operations").then(
         (m) => m.routes,
       ),
+  },
+  {
+    path: "notifications",
+    titleKey: "shell.notificationsTitle",
+    navLabelKey: "shell.notificationsTitle",
+    iconToken: "notification",
+    order: 70,
+    loadChildren: () =>
+      import("@pantryloop/frontend/features/notifications").then(
+        (m) => m.routes,
+      ),
+  },
+  {
+    path: "impact",
+    titleKey: "shell.impactTitle",
+    navLabelKey: "shell.impactTitle",
+    iconToken: "impact",
+    order: 80,
+    loadChildren: () =>
+      import("@pantryloop/frontend/features/impact").then((m) => m.routes),
   },
 ];

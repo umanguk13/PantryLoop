@@ -118,6 +118,8 @@ describe("route table shape", () => {
       "reservations",
       "fulfillment",
       "delivery-operations",
+      "notifications",
+      "impact",
     ]);
     for (const route of [...children, ...branch]) {
       if (route.path === "" && route.children !== undefined) continue;

@@ -3,7 +3,8 @@
 ## Status and acceptance rules
 
 This is a new remediation record, not a rewrite of PL-001 through PL-008 task history.
-Backend completion does not mean business frontend completion. PL-009 has not started.
+Backend completion does not mean business frontend completion. The Product Owner
+authorized PL-009 implementation on 2026-12-03; its backend foundation has started.
 
 The current increment implements organization self-service, profile,
 membership/invitation, service-area and verification/review screens; a donor donation
@@ -41,9 +42,11 @@ no pending application events were replayed. These do not replace live acceptanc
 
 The existing web and required services now respond under Node 24. Reservation
 readiness is degraded, application RabbitMQ queues had no consumers at
-inspection, and policy, attribution and
-live workflow blockers remain. The actual browser reached the unauthenticated
-sign-in screen; this is not authenticated journey evidence. Node 24 web tests
+inspection, and policy, attribution and live workflow blockers remain.
+Non-intercepted browser checks authenticated the donor and NGO demo roles and
+rendered their feature controls, but both feature reads returned 503
+`UPSTREAM_UNAVAILABLE`. These error-state screenshots are not successful
+journey evidence. Node 24 web tests
 (106), fulfillment and delivery UI tests (2 each), and the production build
 passed; the existing 836-byte bundle warning remains. No frontend feature is
 accepted solely on this basis. See the current

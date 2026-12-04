@@ -116,6 +116,12 @@
       ],
       "@pantryloop/frontend/features/delivery-operations": [
         "./libs/frontend/features/delivery-operations/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/notifications": [
+        "./libs/frontend/features/notifications/src/index.ts"
+      ],
+      "@pantryloop/frontend/features/impact": [
+        "./libs/frontend/features/impact/src/index.ts"
       ]
     }
   }

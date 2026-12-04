@@ -2,7 +2,43 @@
 
 ## Overview
 
-Status: Proposed, waiting for Product Owner approval of `requirements.md`, `design.md` and this file, and specifically of the open decisions OD-01 to OD-11 in `requirements.md`. No task is complete. Implementation language is TypeScript (Node 24, Express, Zod, Prisma), matching `apps/services/impact-service` and the design, so no language selection is needed.
+Status: Proposed, waiting for Product Owner approval of `requirements.md`, `design.md` and this file, and specifically of the open decisions OD-01 to OD-11 in `requirements.md`. Implementation of the foundation waves was authorized and started on 2026-12-03. Implementation language is TypeScript (Node 24, Express, Zod, Prisma), matching `apps/services/impact-service` and the design, so no language selection is needed.
+
+### Implementation progress (2026-12-03)
+
+- Implemented configuration with fail-closed OD-06 report-range policy values,
+  the policy port, error factories and `no-store` helper (tasks 1.1-1.3), the
+  complete pure domain layer — funnel state machine with per-event-type version
+  watermarks, Asia/Kolkata time buckets, geography buckets, fulfillment-mode
+  partition, shared report filter and exact-decimal Estimate computation
+  (tasks 2.1-2.15, all optional properties included) — the Prisma schema delta,
+  verified migration `20261203120000_impact_dashboards` (applies cleanly,
+  repeatable, no drift), scope-mandatory repositories, append-only discrepancy
+  history, assumption lookup, daily rollup with read-time week/month summing,
+  and the transactional Inbox guard (tasks 4.1-4.5, 5.1-5.2).
+- Verification: 50/50 Node 24 tests passed, including repository and inbox
+  integration suites against disposable PostgreSQL; typecheck and lint clean;
+  workspace migration validation passed for all seven services with the new
+  impact table inventory. `quantity_discrepancy_adjustment` is registered
+  append-only in `database/impact/bootstrap.sql` and the runtime role's
+  UPDATE/DELETE are proven rejected. No shared database was touched.
+- Contract findings superseding assumption A-02: PL-008's event schemas now
+  exist under `libs/contracts/events`. `DonationCompleted` is fully correlated
+  (donationId, reservationId, fulfillmentId) and carries `verifiedQuantity`;
+  the domain transition uses it. `RecipientReceiptConfirmed` carries
+  `reservationId` (correlatable through this service's own DonationReserved
+  projection). However `FulfillmentPickedUp`, `FulfillmentDelivered` and
+  `QuantityDiscrepancyReported` identify only `fulfillmentId` with no
+  donationId/reservationId; `DeliveryTaskCreated` maps fulfillmentId to
+  donationId for the delivery-partner path only, leaving self-pickup
+  uncorrelatable. Tasks 5.4/5.5 therefore stay BLOCKED on an upstream
+  correlation field (donationId or reservationId on those payloads), not on
+  missing schemas. `DonationPublished` carries no public-location field, so
+  geography buckets resolve to "UNKNOWN" until PL-004 publishes one.
+- Pending: consumers and messaging tests (5.3-5.9), role-scope middleware and
+  report-range validation (7.x, 8.x), dashboard/report/audit routes (10, 11,
+  13), privacy and architecture checks (14), OpenAPI and contract suites (15),
+  wiring (16) and the completion gate (17).
 
 The plan extends the PL-000 `impact-service` skeleton (health, readiness, metrics, correlation, error envelope, baseline `outbox`, `inbox` and `audit_event`) without changing accepted PL-000 decisions. It uses PL-002 pieces (user-token middleware, service-identity verifier, route policy) that are not finished yet, and PL-003 pieces (real Membership_Snapshot/Eligibility_Snapshot internal routes) that are themselves only Proposed. Tasks that need them are marked BLOCKED and use the existing in-memory test doubles for development until the real pieces land, following the PL-003 precedent. It also depends on the Fulfillment Service's event payload shapes (planned PL-008, not yet specced); every consumer task that parses a Fulfillment-originated event is marked BLOCKED on OD-02 and is built against the assumed minimal schema of `requirements.md` A-02 behind a dedicated Zod parsing boundary, so a later contract change only touches that boundary.
 
@@ -21,8 +57,8 @@ Gates use the identifiers of `requirements.md` (for example `OD-01`). A gate on 
 
 ## Tasks
 
-- [ ] 1. Configuration, policy port and error factories
-  - [ ] 1.1 [REQUIRED] Extend service configuration and add the policy port
+- [x] 1. Configuration, policy port and error factories
+  - [x] 1.1 [REQUIRED] Extend service configuration and add the policy port
     - Depends on: none
     - Extend `src/config/config.ts` with the technical settings the service needs: JWKS URL, issuer, audience, service-identity public keys, list pagination bounds. Technical values are validated at startup and the service refuses to start on invalid values (NFR-006)
     - Create `src/modules/impact/infrastructure/policy/policy-config.ts` exposing `ImpactPolicyConfig` from the design, where `maxReportRangeDays` and `defaultReportRangeDays` are optional with no default (OD-06). Only pagination defaults may carry engineering defaults
@@ -31,7 +67,7 @@ Gates use the identifiers of `requirements.md` (for example `OD-01`). A gate on 
     - Tests: unit tests for startup validation (invalid technical value refuses start, unset policy value starts), and a test that `.env.example` holds no value for any policy variable
     - Acceptance: AC-009 groundwork, NFR-006
     - _Requirements: NFR-006, A-06, FS-010_
-  - [ ] 1.2 [REQUIRED] Add PL-010 error factories and response helpers
+  - [x] 1.2 [REQUIRED] Add PL-010 error factories and response helpers
     - Depends on: none
     - Create `src/modules/impact/presentation/errors.ts` with factories named in the design (`validationFailed`, `forbidden`, `notFound`, `policyNotConfigured`, `upstreamUnavailable`) built on `AppError` from `libs/backend/common`, with the exact codes and HTTP statuses of FS-001 to FS-011
     - Create `src/modules/impact/presentation/no-store.ts`, a helper that sets `Cache-Control: no-store` for the audit-history route (SEC-005)
@@ -39,91 +75,91 @@ Gates use the identifiers of `requirements.md` (for example `OD-01`). A gate on 
     - Tests: one unit test per factory asserting code, status and a body that contains no stack trace or submitted value
     - Acceptance: every stable code of the failure-scenario table is produced by exactly one factory
     - _Requirements: NFR-003, FS-001 to FS-011, SEC-005_
-  - [ ]* 1.3 [OPTIONAL] Add unit tests for configuration fail-closed behavior and error-envelope shape
+  - [x]* 1.3 [OPTIONAL] Add unit tests for configuration fail-closed behavior and error-envelope shape
     - Depends on: 1.1, 1.2
     - Cover boundary cases beyond 1.1 and 1.2: every policy field unset one at a time, envelope contains `correlationId`
     - _Requirements: NFR-006, NFR-003_
 
-- [ ] 2. Domain layer: funnel state machine (pure, no framework or ORM imports)
-  - [ ] 2.1 [REQUIRED] Define the DonationFunnelState type and SourceEventType union
+- [x] 2. Domain layer: funnel state machine (pure, no framework or ORM imports)
+  - [x] 2.1 [REQUIRED] Define the DonationFunnelState type and SourceEventType union
     - Depends on: none
     - Create `src/modules/impact/domain/funnel-state.ts` with the `DonationFunnelState`, `Quantity`, `FulfillmentModeCode`, `SourceEventType` and `CompletionOutcome` types from the design
     - Files: `apps/services/impact-service/src/modules/impact/domain/funnel-state.ts`
     - _Requirements: FR-003_
-  - [ ] 2.2 [REQUIRED] Implement `applyFunnelEvent` for the published/reserved/pickup/delivery/receipt transitions
+  - [x] 2.2 [REQUIRED] Implement `applyFunnelEvent` for the published/reserved/pickup/delivery/receipt transitions
     - Depends on: 2.1
     - Implement the pure transition rules for `DonationPublished`, `DonationReserved`, `FulfillmentPickedUp` (routing to `handedOverQuantity` or `partnerCollectedQuantity` by `fulfillmentMode`, per assumption A-02) and `FulfillmentDelivered`, each writing only its own field and leaving every other tracked quantity untouched. Return `"STALE_IGNORED"` when the event's version watermark is not newer than the stored one (FR-012)
     - Files: `.../domain/funnel-state.ts`
     - Acceptance: AC-001, AC-002
     - _Requirements: FR-003, FR-004, FR-012_
-  - [ ]* 2.3 [OPTIONAL] Write property test for quantity separation through the early funnel
+  - [x]* 2.3 [OPTIONAL] Write property test for quantity separation through the early funnel
     - Depends on: 2.2
     - **Property 2: Tracked quantities remain separate and independently correct through the funnel**
     - **Validates: Requirements FR-003, FR-004, FR-005, AC-001, AC-002**
-  - [ ] 2.4 [REQUIRED] Implement `applyFunnelEvent` for receipt confirmation and completion (including unreconciled completion)
+  - [x] 2.4 [REQUIRED] Implement `applyFunnelEvent` for receipt confirmation and completion (including unreconciled completion)
     - Depends on: 2.2
     - Implement `RecipientReceiptConfirmed` (sets `recipientConfirmedQuantity` only) and `DonationCompleted` (sets `verifiedCompletedQuantity` from `recipientConfirmedQuantity` when set, else marks `completionOutcome = "UNRECONCILED"` and signals `auditSignal: "UNRECONCILED_COMPLETION"`)
     - Files: `.../domain/funnel-state.ts`
     - Acceptance: AC-003
     - _Requirements: FR-005, FR-006, FR-007_
-  - [ ]* 2.5 [OPTIONAL] Write property test for completion-after-receipt vs. completion-before-receipt
+  - [x]* 2.5 [OPTIONAL] Write property test for completion-after-receipt vs. completion-before-receipt
     - Depends on: 2.4
     - **Property 3: Completion after confirmed receipt sets verified impact; completion before it does not**
     - **Validates: Requirements FR-006, FR-007, AC-003**
-  - [ ] 2.6 [REQUIRED] Implement `applyFunnelEvent` for discrepancy adjustment and non-completion endings
+  - [x] 2.6 [REQUIRED] Implement `applyFunnelEvent` for discrepancy adjustment and non-completion endings
     - Depends on: 2.4
     - Implement `QuantityDiscrepancyReported` (applies immediately with `auditSignal: "DISCREPANCY_ADJUSTMENT"` if `verifiedCompletedQuantity` is already set, else stores `pendingDiscrepancy` for later application at `DonationCompleted`) and `ReservationCancelled`/`ReservationExpired`/`DonationCancelled`/`DonationExpired` (marks `completionOutcome = "ENDED_WITHOUT_COMPLETION"` unless already `COMPLETED`)
     - Update the `DonationCompleted` branch of 2.4 to apply any stored `pendingDiscrepancy` in the same transition
     - Files: `.../domain/funnel-state.ts`
     - Acceptance: AC-004, AC-014
     - _Requirements: FR-008, FR-009, FR-010_
-  - [ ]* 2.7 [OPTIONAL] Write property test for discrepancy adjustment round-tripping through either event order
+  - [x]* 2.7 [OPTIONAL] Write property test for discrepancy adjustment round-tripping through either event order
     - Depends on: 2.6
     - **Property 4: Discrepancy adjustment round-trips through history, in either event order**
     - **Validates: Requirements FR-008, FR-009, FR-060, AC-004**
-  - [ ]* 2.8 [OPTIONAL] Write property test for non-completion exclusion
+  - [x]* 2.8 [OPTIONAL] Write property test for non-completion exclusion
     - Depends on: 2.6
     - **Property 5: A donation that never completes contributes nothing to completed counts or impact**
     - **Validates: Requirements FR-010, AC-014**
-  - [ ]* 2.9 [OPTIONAL] Write property test for stale/out-of-order event handling
+  - [x]* 2.9 [OPTIONAL] Write property test for stale/out-of-order event handling
     - Depends on: 2.2, 2.4, 2.6
     - **Property 6: Stale or out-of-order events never overwrite newer state**
     - **Validates: Requirements FR-012**
-  - [ ] 2.10 [REQUIRED] Implement bucketing, partitioning and filter predicate functions
+  - [x] 2.10 [REQUIRED] Implement bucketing, partitioning and filter predicate functions
     - Depends on: 2.1
     - Implement `bucketByTime` (UTC to Asia/Kolkata day/week/month, per assumption A-04), `bucketByGeography` (already-public locality/grid fields, `"UNKNOWN"` when absent), `partitionByFulfillmentMode` and `matchesFilter` (`ReportFilter` predicate where an omitted field always matches) from the design
     - Files: `src/modules/impact/domain/time-bucket.ts`, `.../geographic-bucket.ts`, `.../fulfillment-mode-partition.ts`, `.../report-filter.ts`
     - Tests: unit tests for midnight/week/month boundary cases in Asia/Kolkata
     - Acceptance: AC-008
     - _Requirements: FR-030, FR-031, FR-033, FR-034, FR-025_
-  - [ ]* 2.11 [OPTIONAL] Write property test for time-bucket partitioning
+  - [x]* 2.11 [OPTIONAL] Write property test for time-bucket partitioning
     - Depends on: 2.10
     - **Property 9: Time-bucket aggregation partitions events by their Asia/Kolkata-aligned bucket**
     - **Validates: Requirements FR-030, AC-008**
-  - [ ]* 2.12 [OPTIONAL] Write property test for fulfillment-mode partitioning
+  - [x]* 2.12 [OPTIONAL] Write property test for fulfillment-mode partitioning
     - Depends on: 2.10
     - **Property 10: Fulfillment-mode partition is exhaustive and non-overlapping**
     - **Validates: Requirements FR-033, AC-008**
-  - [ ]* 2.13 [OPTIONAL] Write property test for combined filter correctness
+  - [x]* 2.13 [OPTIONAL] Write property test for combined filter correctness
     - Depends on: 2.10
     - **Property 11: Combined filters return exactly the matching rows, with an omitted filter unrestricted**
     - **Validates: Requirements FR-025, FR-034, AC-008**
-  - [ ] 2.14 [REQUIRED] Implement the Estimate computation function
+  - [x] 2.14 [REQUIRED] Implement the Estimate computation function
     - Depends on: 2.1
     - Implement `computeEstimate(quantity, assumption)` from the design: returns a labelled `{ value, estimateType, assumptionId, assumptionVersion, isEstimate: true }` only when `assumption` is supplied and its effective date range covers the request; otherwise returns `undefined` (never a guessed value) (FR-040, FR-041, FR-042)
     - Files: `src/modules/impact/domain/estimate.ts`
     - Acceptance: AC-010, AC-011
     - _Requirements: FR-040, FR-041, FR-042_
-  - [ ]* 2.15 [OPTIONAL] Write property test for Estimate presence and labelling
+  - [x]* 2.15 [OPTIONAL] Write property test for Estimate presence and labelling
     - Depends on: 2.14
     - **Property 13: An Estimate is present if and only if an Estimation_Assumption is configured, and is always labelled**
     - **Validates: Requirements FR-040, FR-041, FR-042, AC-010, AC-011**
 
-- [ ] 3. Checkpoint: domain layer tests pass
+- [x] 3. Checkpoint: domain layer tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Prisma schema, migration and repositories
-  - [ ] 4.1 [REQUIRED] Add the Prisma schema delta for `DonationImpactState`, `QuantityDiscrepancyAdjustment`, `DashboardAggregateDaily` and `EstimationAssumption`
+- [x] 4. Prisma schema, migration and repositories
+  - [x] 4.1 [REQUIRED] Add the Prisma schema delta for `DonationImpactState`, `QuantityDiscrepancyAdjustment`, `DashboardAggregateDaily` and `EstimationAssumption`
     - Depends on: none
     - Add the models from the design's "Data Models" section to `prisma/schema.prisma` (schema `impact`), generate the migration under `prisma/migrations/`, and verify it runs cleanly through `impact_mig` against the local Docker Compose PostgreSQL container
     - Verify and, if needed, extend the PL-000 append-only trigger so `impact_rt` has only SELECT and INSERT on `audit_event` and on the new `quantity_discrepancy_adjustment` table
@@ -131,35 +167,35 @@ Gates use the identifiers of `requirements.md` (for example `OD-01`). A gate on 
     - Tests: migration applies cleanly on an empty database and is idempotent on re-run; `impact_rt` cannot UPDATE or DELETE `audit_event` or `quantity_discrepancy_adjustment`; `impact_mig` cannot run DDL outside schema `impact`
     - Acceptance: AC-013
     - _Requirements: DO-001, DO-002, SEC-004, AC-013_
-  - [ ] 4.2 [REQUIRED] Implement the `DonationImpactStateRepository`
+  - [x] 4.2 [REQUIRED] Implement the `DonationImpactStateRepository`
     - Depends on: 4.1
     - Implement `upsertFromEvent`, `findByDonationId`, and `aggregateForOrganizations(scope, filter)` using Prisma, with `RoleScope` (or `isPlatformAdmin`) as a mandatory argument on every aggregate read, mirroring PL-003's `TenantScope`-mandatory-argument pattern
     - Files: `src/modules/impact/infrastructure/prisma/donation-impact-state.repository.ts`
     - Tests: integration tests against the real PostgreSQL container for upsert idempotency at the row level and for scope-filtered aggregation
     - _Requirements: DO-001, FR-020 to FR-023, FR-032_
-  - [ ] 4.3 [REQUIRED] Implement the `QuantityDiscrepancyAdjustmentRepository` and `EstimationAssumptionRepository`
+  - [x] 4.3 [REQUIRED] Implement the `QuantityDiscrepancyAdjustmentRepository` and `EstimationAssumptionRepository`
     - Depends on: 4.1
     - Implement append-only insert for discrepancy adjustments and a read-only lookup by `(estimateType, effective date)` for Estimation_Assumptions, returning `undefined` when none matches (never defaulting)
     - Files: `src/modules/impact/infrastructure/prisma/{quantity-discrepancy-adjustment,estimation-assumption}.repository.ts`
     - _Requirements: FR-008, FR-040, FR-041_
-  - [ ] 4.4 [REQUIRED] Implement the `DashboardAggregateDailyRepository`
+  - [x] 4.4 [REQUIRED] Implement the `DashboardAggregateDailyRepository`
     - Depends on: 4.1
     - Implement `upsertRollupDelta(organizationId, timeBucket, fulfillmentMode, localityLabel, categoryCode, deltas)` and `queryRollups(scope, filter, granularity)`, summing daily rows into week/month buckets at read time using `bucketByTime` from task 2.10
     - Files: `src/modules/impact/infrastructure/prisma/dashboard-aggregate-daily.repository.ts`
     - _Requirements: FR-006, FR-030_
-  - [ ]* 4.5 [OPTIONAL] Write integration tests for repository-level transactional atomicity
+  - [x]* 4.5 [OPTIONAL] Write integration tests for repository-level transactional atomicity
     - Depends on: 4.2, 4.3, 4.4
     - Simulate a mid-transaction failure and assert no partial row is left in `donation_impact_state`, `quantity_discrepancy_adjustment` or `dashboard_aggregate_daily`
     - _Requirements: NFR-005_
 
 - [ ] 5. Inbox guard and event consumers
-  - [ ] 5.1 [REQUIRED] Implement the shared Inbox guard
+  - [x] 5.1 [REQUIRED] Implement the shared Inbox guard
     - Depends on: 4.1
     - Implement `withInboxGuard(eventId, consumer, work)` from the design: checks and writes the `(eventId, consumer)` Inbox row in the same transaction as `work`, returning `"ALREADY_PROCESSED"` without calling `work` again on redelivery
     - Files: `src/modules/impact/infrastructure/messaging/inbox-guard.ts`
     - Acceptance: AC-005
     - _Requirements: EVT-001, FR-001, FR-002_
-  - [ ]* 5.2 [OPTIONAL] Write property test for event-processing idempotency
+  - [x]* 5.2 [OPTIONAL] Write property test for event-processing idempotency
     - Depends on: 5.1, 2.2, 2.4, 2.6
     - **Property 1: Event processing is idempotent by eventId**
     - **Validates: Requirements FR-001, FR-002, EVT-001, AC-005**
